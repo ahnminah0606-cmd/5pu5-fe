@@ -586,3 +586,12 @@ html {
 /* # 2026-11-09 | 채팅 입력칸과 전송 버튼을 같은 60px 높이로 정렬 */
 .agent-chat-form textarea { height: 60px; }
 .agent-chat-form button { height: 60px; }
+
+/* # 2026-11-09 | 사용 시간 제목을 단위 글씨를 제외한 숫자 입력칸 중앙에 정렬 */
+.cost-calculator-hours { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
+.cost-calculator-hours label { grid-column: 1; text-align: center; }
+.cost-calculator-hours > div { display: contents; }
+.cost-calculator-hours input { grid-column: 1; }
+.cost-calculator-hours > div > span { grid-column: 2; align-self: center; }
+/* # 2026-11-09 | 계약 탭 오른쪽에 재고 미확인 숨김 토글 배치 */
+.provider-ranking-tabs .provider-stock-toggle { margin-left: auto; font-size: 11px; }

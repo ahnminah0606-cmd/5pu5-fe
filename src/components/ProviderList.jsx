@@ -6,6 +6,8 @@ const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['re
 
 export default function ProviderList({ model, billingType = 'on_demand' }) {
   const [selectedTab, setSelectedTab] = useState('all');
+  const [hideUnknown, setHideUnknown] = useState(false);
+  const knownStatuses = ['In stock', 'Out of stock', 'Pre-order', 'Waitlist'];
   if (model !== 'B300') return null;
   // # 2026-11-09 | All은 회사별 공개된 계약 유형 중 가장 낮은 시작 가격으로 정렬
   const offerFor = provider => {
@@ -13,7 +15,8 @@ export default function ProviderList({ model, billingType = 'on_demand' }) {
     const offers = Object.entries(provider.prices).filter(([, price]) => Number.isFinite(price)).sort((a, b) => a[1] - b[1]);
     return offers.length ? { type: offers[0][0], price: offers[0][1] } : { type: null, price: null };
   };
-  const ordered = [...providers].sort((a, b) => {
+  // # 2026-11-09 | 토글을 켜면 재고 미확인 회사만 제외하고 순위를 다시 계산
+  const ordered = providers.filter(provider => !hideUnknown || knownStatuses.includes(provider.status)).sort((a, b) => {
     const first = offerFor(a).price;
     const second = offerFor(b).price;
     return (Number.isFinite(first) ? first : Infinity) - (Number.isFinite(second) ? second : Infinity)
@@ -25,6 +28,7 @@ export default function ProviderList({ model, billingType = 'on_demand' }) {
   return <div className="provider-ranking">
     <div className="provider-ranking-tabs" role="group" aria-label="사업자 계약 유형">
       {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={selectedTab === key} onClick={() => setSelectedTab(key)}>{label}</button>)}
+      <button className="provider-stock-toggle" type="button" aria-pressed={hideUnknown} onClick={() => setHideUnknown(current => !current)}>재고 미확인 숨기기</button>
     </div>
     <div className="provider-ranking-heading"><span>{selectedTab === 'all' ? '계약 유형별 시작 가격' : tabs.find(([key]) => key === selectedTab)[1]}</span><span>USD/GPU-hour</span></div>
     <ol className="provider-ranking-list" aria-label="사업자 시작 가격 낮은 순">
