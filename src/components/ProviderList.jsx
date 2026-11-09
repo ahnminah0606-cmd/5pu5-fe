@@ -1,0 +1,45 @@
+// # 2026-11-09 | B300 사업자 로고와 회사명을 영문 이름순으로 표시
+import { providers } from '../services/providers.js';
+import { useState } from 'react';
+
+const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'], ['custom', 'Custom']];
+
+export default function ProviderList({ model, billingType = 'on_demand' }) {
+  const [selectedTab, setSelectedTab] = useState('all');
+  if (model !== 'B300') return null;
+  // # 2026-11-09 | All은 회사별 공개된 계약 유형 중 가장 낮은 시작 가격으로 정렬
+  const offerFor = provider => {
+    if (selectedTab !== 'all') return { type: selectedTab, price: provider.prices[selectedTab] };
+    const offers = Object.entries(provider.prices).filter(([, price]) => Number.isFinite(price)).sort((a, b) => a[1] - b[1]);
+    return offers.length ? { type: offers[0][0], price: offers[0][1] } : { type: null, price: null };
+  };
+  const ordered = [...providers].sort((a, b) => {
+    const first = offerFor(a).price;
+    const second = offerFor(b).price;
+    return (Number.isFinite(first) ? first : Infinity) - (Number.isFinite(second) ? second : Infinity)
+      || a.name.localeCompare(b.name);
+  });
+  let rank = 0;
+  let previous;
+  const status = { 'In stock': '재고 있음', 'Out of stock': '품절', 'Pre-order': '예약 판매', 'Not reported': '재고 미확인', 'Waitlist': '대기' };
+  return <div className="provider-ranking">
+    <div className="provider-ranking-tabs" role="group" aria-label="사업자 계약 유형">
+      {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={selectedTab === key} onClick={() => setSelectedTab(key)}>{label}</button>)}
+    </div>
+    <div className="provider-ranking-heading"><span>{selectedTab === 'all' ? '계약 유형별 시작 가격' : tabs.find(([key]) => key === selectedTab)[1]}</span><span>USD/GPU-hour</span></div>
+    <ol className="provider-ranking-list" aria-label="사업자 시작 가격 낮은 순">
+    {ordered.map((provider, index) => {
+      const { price, type } = offerFor(provider);
+      const priced = Number.isFinite(price);
+      if (priced && price !== previous) rank = index + 1;
+      previous = price;
+      return <li key={provider.name}>
+      <span className="provider-rank">{priced ? rank : '—'}</span>
+      <img src={provider.logo} alt="" width="32" height="32" loading="lazy" />
+      <div className="provider-ranking-name"><span>{provider.name}</span><small>{selectedTab === 'all' && type ? `${tabs.find(([key]) => key === type)?.[1]} · ` : ''}{status[provider.status] || '재고 미확인'}</small></div>
+      <strong>{priced ? `$${price.toFixed(2)}부터` : price === null ? '견적 문의' : '해당 요금 없음'}</strong>
+      <a href={provider.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${provider.name} 가격 출처`}>출처 ↗</a>
+    </li>; })}
+    </ol>
+  </div>;
+}
