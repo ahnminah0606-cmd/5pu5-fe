@@ -1,0 +1,457 @@
+/* # 2026-11-05 | 현재 사용 중인 상단 로고·GPU 탭과 빈 본문의 스타일 */
+
+/* # 2026-11-05 | 기본 설정: 테두리·여백을 포함해 크기 계산 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* # 2026-11-05 | 페이지 전체: 바깥 여백 제거, 현재 글꼴과 줄 간격 유지 */
+body {
+  margin: 0;
+  color: #080b0f;
+  background: #fff;
+  font-family:
+    'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui,
+    sans-serif;
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+
+/* # 2026-11-05 | 버튼 공통: 페이지 글꼴 사용, 마우스를 올리면 손 모양 표시 */
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* # 2026-11-05 | 키보드 접근성: Tab 키로 선택한 버튼에 파란 테두리 표시 */
+button:focus-visible {
+  outline: 3px solid rgba(20, 100, 244, 0.32);
+  outline-offset: 2px;
+}
+
+/* # 2026-11-05 | 이미지: 화면 너비보다 커지지 않도록 제한 */
+img {
+  max-width: 100%;
+}
+
+/* # 2026-11-05 | 화면 바탕: 브라우저 높이만큼 흰색 배경 표시 */
+.gpu-preview-shell {
+  min-height: 100svh;
+  background: #fff;
+}
+
+/* # 2026-11-05 | 본문을 화면 정중앙에 배치. 좌우 같은 너비의 여백 중 왼쪽에 인덱스 배치 */
+.gpu-preview-content {
+  min-height: calc(100svh - 54px);
+  max-width: 1200px; /* # 2026-11-05 | 중앙 정렬을 유지하며 최대 너비를 1200px로 조정 */
+  margin: 0 auto;
+  padding: 40px 32px;
+  display: grid;
+  grid-template-columns: 144px minmax(0, 1fr) 144px;
+  gap: 48px;
+  align-items: start;
+}
+
+/* # 2026-11-05 | 왼쪽 인덱스: 세 항목 묶음이 화면 세로 중앙 부근에서 스크롤을 따라옴 */
+.section-index {
+  position: sticky;
+  top: max(94px, calc(50svh - 70px));
+  margin-top: max(0px, calc(50svh - 164px));
+  display: flex;
+  flex-direction: column;
+  border-left: 2px solid #ececef;
+}
+.section-index-link {
+  margin-left: -2px;
+  padding: 12px 0 12px 20px;
+  border-left: 2px solid transparent;
+  color: #85858c;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.section-index-link:hover,
+.section-index-link.active {
+  color: #1d1d1f;
+}
+.section-index-link.active {
+  border-left-color: #1d1d1f;
+  font-weight: 700;
+}
+.section-index-link:focus-visible {
+  outline: 3px solid rgba(20, 100, 244, 0.32);
+  outline-offset: 2px;
+}
+
+/* # 2026-11-05 | 본문 구역: 현재는 제목만 표시. 스크롤 동작 확인을 위한 높이 확보 */
+.gpu-section-stack {
+  min-width: 0;
+}
+.gpu-content-section {
+  min-height: calc(100svh - 140px);
+  scroll-margin-top: 132px;
+  border-bottom: 1px solid #eeeef0;
+}
+.gpu-content-section:last-child {
+  border-bottom: 0;
+}
+.gpu-content-section h2 {
+  margin: 4px 0 24px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+/* # 2026-11-05 | 선택한 제품명: 본문과 왼쪽 기준선을 맞춘 큰 제목 */
+/* # 2026-11-06 | 가격 요약: 테두리 없이 여백으로 구분한 3개 열 */
+.price-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 40px 0 56px;
+  padding: 12px 0;
+  text-align: center;
+}
+.price-summary-item { min-width: 0; }
+/* # 2026-11-06 | 최저가 × 시간 계산: 테두리 없이 한 줄 수식으로 정렬 */
+.cost-calculator { margin: 0 0 48px; padding: 28px 24px; background: #fafafb; border-radius: 12px; text-align: center; }
+.cost-calculator h3 { margin: 0 0 24px; font-size: 14px; font-weight: 600; text-align: left; } /* # 2026-11-06 | 예상 이용요금 제목 왼쪽 정렬 */
+.cost-calculator-equation { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; align-items: center; max-width: 600px; margin: 0 auto; }
+.cost-calculator-rate, .cost-calculator-total { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cost-calculator-label, .cost-calculator-hours label { color: #85858c; font-size: 11px; }
+.cost-calculator-rate strong, .cost-calculator-total strong { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* # 2026-11-06 | 예상 이용요금 결과를 단가보다 크고 진하게 강조 */
+.cost-calculator-total strong { font-size: 32px; font-weight: 700; color: #080b0f; }
+.cost-calculator-total .cost-calculator-label:first-child { color: #1d1d1f; font-size: 12px; font-weight: 600; }
+.cost-calculator-symbol { color: #a1a1a6; font-size: 20px; }
+.cost-calculator-hours label { display: block; margin-bottom: 8px; }
+.cost-calculator-hours > div { display: flex; gap: 8px; align-items: center; }
+.cost-calculator-hours input { width: 100%; min-width: 0; padding: 10px; border: 0; border-radius: 7px; background: #fff; color: #1d1d1f; font: inherit; font-size: 16px; text-align: center; }
+.cost-calculator-hours input:focus-visible { outline: 2px solid #1464f4; outline-offset: 2px; }
+.cost-calculator-hours > div > span { flex-shrink: 0; color: #6e6e73; font-size: 11px; }
+@media (max-width: 600px) {
+  .cost-calculator { padding: 24px 16px; }
+  .cost-calculator-equation { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; }
+  .cost-calculator-equation > .cost-calculator-symbol:nth-of-type(2) { display: none; }
+  .cost-calculator-total { grid-column: 1 / -1; margin-top: 8px; }
+}
+/* # 2026-11-06 | 가격 현황 계약 유형 전환: 선택한 항목만 진하게 표시 */
+.price-billing-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
+.price-billing-tabs button { padding: 8px 16px; border: 0; border-radius: 7px; background: transparent; color: #85858c; font-size: 12px; }
+.price-billing-tabs button:hover { color: #1d1d1f; }
+.price-billing-tabs button[aria-pressed="true"] { background: #f6f6f8; color: #1d1d1f; font-weight: 600; }
+.price-summary dt { margin-bottom: 16px; font-size: 14px; font-weight: 500; color: #6e6e73; }
+.price-summary dd { margin: 0; }
+.price-summary-value { display: block; font-size: clamp(28px, 3.5vw, 44px); line-height: 1.2; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.price-summary-unit { display: block; margin-top: 10px; color: #85858c; font-size: 11px; }
+@media (max-width: 480px) {
+  .price-summary { gap: 12px; margin: 28px 0 40px; }
+  .price-summary-unit { font-size: 9px; }
+}
+
+.gpu-product-heading {
+  padding: 24px 0 56px;
+}
+.gpu-product-heading h1 {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.gpu-product-heading p {
+  margin: 12px 0 0;
+  color: #85858c;
+  font-size: 14px;
+}
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* # 2026-11-05 | 상단 바 전체: 로고·탭을 화면의 두 번째 1/4 구간 시작점에 배치 */
+.gpu-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 20px; /* 로고와 첫 탭 사이 간격 */
+  min-width: 0;
+  height: 54px; /* 상단 바 높이 */
+  padding: 0 24px 0 25%; /* 위 0, 오른쪽 24px, 아래 0, 왼쪽 화면 너비의 25% */
+  background: rgba(250, 250, 252, 0.96);
+  border-bottom: 1px solid #e5e5e7;
+  backdrop-filter: blur(16px);
+}
+/* # 2026-11-05 | 로고 버튼: 로고 정렬과 클릭 영역 설정 */
+.gpu-navigation-brand {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+/* # 2026-11-05 | 로고 이미지: 가로 76px, 세로 32px와 원본 비율 유지 */
+.gpu-navigation-brand img {
+  display: block;
+  width: 76px;
+  height: 32px;
+  object-fit: contain;
+}
+/* # 2026-11-05 | 탭 묶음: 동일한 너비의 칸을 간격 없이 배치. 좁은 화면에서는 가로 스크롤 */
+.gpu-navigation-tabs {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  height: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+/* # 2026-11-05 | 탭 버튼: 모델명 길이와 관계없이 모든 칸을 112px로 통일하고 글자를 가운데 정렬 */
+.gpu-navigation-tab {
+  position: relative;
+  flex: 0 0 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: #5c5c61;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
+  transition: color 0.15s, background-color 0.15s;
+}
+/* # 2026-11-05 | 마우스를 올린 탭: 글자와 배경색 변경 */
+.gpu-navigation-tab:hover {
+  color: #1d1d1f;
+  background: rgba(0, 0, 0, 0.035);
+}
+/* # 2026-11-05 | 현재 선택한 탭: 글자를 진하게 표시 */
+.gpu-navigation-tab.active {
+  color: #1d1d1f;
+  font-weight: 600;
+}
+
+/* # 2026-11-05 | GPU 탭 호버 박스: 상단 바 바로 아래 표시. 내부 필터는 아직 없음 */
+.gpu-hover-panel {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%); /* # 2026-11-05 | 박스 너비의 절반만큼 되돌려 화면 가로 중앙 정렬 */
+  width: min(780px, calc(75% - 24px)); /* # 2026-11-05 | 필터 박스 최대 너비를 780px로 조정 */
+  padding-top: 8px; /* 탭에서 박스로 이동할 때 마우스가 끊기지 않는 연결 영역 */
+  z-index: 21;
+}
+.gpu-hover-panel-box {
+  min-height: 220px;
+  border: 1px solid #e5e5e7;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+}
+@media (max-width: 768px) {
+  .gpu-hover-panel {
+    left: 50%;
+    width: calc(100% - 32px);
+  }
+}
+/* # 2026-11-05 | 작은 화면 전용: 너비 768px 이하에서는 상단·탭 여백을 줄임 */
+@media (max-width: 768px) {
+  /* # 2026-11-05 | 작은 화면에서는 인덱스를 가로 배치하여 본문 너비 확보 */
+  .gpu-preview-content {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    gap: 24px;
+  }
+  .section-index {
+    top: 54px;
+    margin-top: 0;
+    z-index: 10;
+    flex-direction: row;
+    border-left: 0;
+    border-bottom: 1px solid #ececef;
+    background: #fff;
+  }
+  .section-index-link {
+    margin: 0;
+    padding: 12px 16px;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+  }
+  .section-index-link.active {
+    border-bottom-color: #1d1d1f;
+  }
+  .gpu-navigation {
+    gap: 12px;
+    padding: 0 16px;
+  }
+  .gpu-navigation-tab {
+    padding: 0 10px;
+  }
+}
+
+/* # 2026-11-05 | 메인 하단 푸터: 본문과 같은 흰색 배경, 작은 글씨 */
+.dashboard-footer {
+  background: #fff;
+  color: #6e6e73;
+  font-size: 12px;
+}
+.dashboard-footer-inner {
+  position: relative;
+  /* # 2026-11-05 | 푸터 전체를 최대 700px로 중앙 정렬, 작은 화면은 좌우 24px 여백 */
+  width: min(700px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 0;
+}
+.dashboard-footer-brand {
+  /* # 2026-11-05 | 첫 번째 열에 작은 글자 로고를 메뉴 제목과 나란히 표시 */
+  display: flex;
+  justify-content: center;
+}
+/* # 2026-11-05 | 위아래 구분선을 푸터 너비와 동일하게 표시 */
+.dashboard-footer-inner::before,
+.dashboard-footer-bottom::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  border-top: 1px solid #e5e5e7;
+}
+.dashboard-footer-brand img {
+  justify-self: center;
+  object-fit: contain;
+  /* SVG 원본 안의 여백을 포함한 버튼 없이 로고를 기준선에 맞춤 */
+  width: 48px;
+  height: 20px;
+}
+.dashboard-footer-brand span { font-size: 10px; letter-spacing: 0.06em; }
+
+/* # 2026-11-05 | 로고와 메뉴를 같은 너비의 4칸에 가운데 정렬 */
+.dashboard-footer-columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+  padding: 28px 0;
+}
+.dashboard-footer-columns h2 {
+  text-align: center;
+  margin: 0 0 10px;
+  color: #1d1d1f;
+  font-size: 12px;
+  font-weight: 600;
+}
+.dashboard-footer-columns a,
+.dashboard-footer-columns button,
+.dashboard-footer-columns p {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 9px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #6e6e73;
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+.dashboard-footer-columns a:hover,
+.dashboard-footer-columns button:hover { color: #1d1d1f; text-decoration: underline; }
+.dashboard-footer a:focus-visible { outline: 3px solid rgba(20, 100, 244, 0.32); outline-offset: 2px; }
+
+/* # 2026-11-05 | 푸터 맨 아래: 저작권과 정책 문구를 가운데 정렬 */
+.dashboard-footer-bottom {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  gap: 16px;
+  padding: 16px 0 24px;
+  font-size: 11px;
+}
+@media (max-width: 768px) {
+  .dashboard-footer-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .dashboard-footer-brand,
+  .dashboard-footer-bottom { flex-wrap: wrap; }
+}
+
+/* # 2026-11-05 | 푸터 안내 창: 출처·환산 기준·제보 채널 준비 상태 표시 */
+.footer-notice {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100svh - 48px);
+  overflow-y: auto;
+  padding: 28px;
+  border: 1px solid #e5e5e7;
+  border-radius: 12px;
+  color: #1d1d1f;
+  background: #fff;
+}
+.footer-notice::backdrop { background: rgba(0, 0, 0, 0.28); }
+.footer-notice-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.footer-notice-heading h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.footer-notice-heading button { width: 44px; height: 44px; border: 0; border-radius: 6px; background: transparent; font-size: 24px; color: #6e6e73; }
+.footer-notice p { margin: 16px 0 0; font-size: 13px; line-height: 1.8; color: #6e6e73; }
+
+/* # 2026-11-05 | 호버 박스 내부: 기본 조건과 범위 필터를 작은 글씨로 배치 */
+.gpu-hover-panel-box { max-height: calc(100svh - 78px); overflow-y: auto; }
+/* # 2026-11-05 | 필터 박스 좌우 여백을 넉넉하게 확보 */
+.gpu-filter-form { padding: 24px 40px; color: #1d1d1f; }
+.gpu-filter-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.gpu-filter-heading h2 { margin: 0; font-size: 17px; font-weight: 600; } /* # 2026-11-05 | 필터 상단 모델명 크기 확대 */
+.filter-reset { border: 0; background: transparent; color: #6e6e73; font-size: 12px; padding: 8px; }
+.gpu-filter-form fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+.gpu-filter-form legend { padding: 0; margin-bottom: 10px; font-size: 12px; font-weight: 600; }
+.gpu-filter-selects { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; margin: 0 0 32px; }
+/* # 2026-11-05 | 운영체제 기본 팝업 대신 입력칸 아래에 정돈된 목록 표시 */
+.filter-select { position: relative; min-width: 0; }
+.filter-select-label { display: block; margin-bottom: 8px; font-size: 11px; color: #6e6e73; }
+.filter-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 40px; padding: 10px 12px; border: 0; border-radius: 7px; background: #f6f6f8; color: #1d1d1f; font-size: 12px; text-align: left; }
+.filter-select-chevron { color: #85858c; transition: transform 150ms; }
+.filter-select-chevron.is-open { transform: rotate(180deg); }
+.filter-select-options { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 5; padding: 6px; border-radius: 9px; background: #fff; box-shadow: 0 6px 24px #00000014; }
+.filter-select-options button { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 8px 10px; border: 0; border-radius: 5px; background: transparent; color: #6e6e73; text-align: left; font-size: 12px; }
+.filter-select-options button:hover,
+.filter-select-options button[aria-pressed="true"] { background: #f6f6f8; color: #1d1d1f; }
+.gpu-filter-selects label { display: flex; flex-direction: column; gap: 6px; font-size: 11px; font-weight: 400; color: #6e6e73; }
+/* # 2026-11-05 | 테두리 대신 옅은 바탕과 여백으로 입력 영역 구분 */
+.gpu-filter-selects select { width: 100%; min-height: 40px; border: 0; border-radius: 7px; padding: 0 12px; background: #f6f6f8; color: #1d1d1f; font: inherit; font-weight: 400; }
+.gpu-filter-ranges { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 36px; padding: 0 0 24px; }
+.range-filter legend span { display: inline; margin-left: 4px; font-size: 10px; font-weight: 400; color: #85858c; }
+.range-values { display: flex; align-items: flex-end; gap: 6px; }
+.range-values label { flex: 1; min-width: 0; color: #85858c; font-size: 10px; }
+.range-values input { display: block; width: 100%; min-width: 0; margin-top: 6px; padding: 9px 10px; border: 0; border-radius: 7px; color: #1d1d1f; background: #f6f6f8; font: inherit; font-size: 12px; }
+.range-values > span { padding-bottom: 7px; color: #85858c; }
+/* # 2026-11-05 | 겹친 두 슬라이더: 손잡이만 드래그 가능하게 하여 최소·최대 독립 조절 */
+.dual-range { position: relative; height: 32px; margin-top: 8px; }
+.dual-range-track { position: absolute; top: 14px; left: 0; right: 0; height: 4px; border-radius: 4px; background: linear-gradient(to right,#e5e5e7 0%,#e5e5e7 var(--range-start),#1d1d1f var(--range-start),#1d1d1f var(--range-end),#e5e5e7 var(--range-end),#e5e5e7 100%); }
+.dual-range input { position: absolute; inset: 0; width: 100%; height: 32px; margin: 0; appearance: none; background: transparent; pointer-events: none; z-index: 3; }
+.dual-range input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border: 1px solid #a1a1a6; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0002; cursor: ew-resize; pointer-events: auto; }
+.dual-range input::-moz-range-thumb { width: 16px; height: 16px; border: 1px solid #a1a1a6; border-radius: 50%; background: #fff; cursor: ew-resize; pointer-events: auto; }
+.gpu-filter-form input:focus-visible,
+.gpu-filter-form select:focus-visible { outline: 2px solid #1464f4; outline-offset: 2px; }
+.range-limits { display: flex; justify-content: space-between; font-size: 10px; color: #85858c; }
+.gpu-filter-actions { display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding-top: 8px; }
+.filter-apply { flex-shrink: 0; min-height: 38px; padding: 0 18px; border: 0; border-radius: 7px; background: #1d1d1f; color: #fff; font-size: 12px; }
+.gpu-product-heading .applied-filter-summary { max-width: 720px; font-size: 12px; line-height: 1.8; }
+@media (max-width: 600px) {
+  .gpu-filter-form { padding: 18px; }
+  .gpu-filter-selects { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .gpu-filter-ranges { grid-template-columns: minmax(0,1fr); gap: 20px; }
+  .gpu-filter-actions { align-items: flex-start; }
+}
