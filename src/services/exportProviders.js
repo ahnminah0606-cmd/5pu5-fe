@@ -8,7 +8,7 @@ export async function createProviderWorkbook({ model, tab, hideUnknown, rows }) 
     { header: '회사', key: 'company', width: 24 },
     { header: 'GPU 모델', key: 'model', width: 20 },
     { header: '계약 유형', key: 'billing', width: 18 },
-    { header: '시작 가격 (USD/GPU-hour)', key: 'price', width: 28 },
+    { header: '시작 가격 (USD / GPU 1장 / 1시간)', key: 'price', width: 28 },
     { header: '가격 상태', key: 'priceStatus', width: 20 },
     { header: '재고', key: 'stock', width: 18 },
     { header: '출처', key: 'source', width: 65 },

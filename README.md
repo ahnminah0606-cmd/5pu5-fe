@@ -43,3 +43,11 @@ npm run preview
 ```
 
 `dist/`에 배포용 파일이 생성됩니다. 현재 프로젝트는 로컬 개발용이며 자동으로 공개 사이트에 배포되지 않습니다.
+
+## 가격 데이터 API 연결
+
+기본은 고정 데이터를 사용하는 `demo` 모드입니다. `.env.example`의 `VITE_PRICE_DATA_MODE`와 `VITE_PRICE_API_BASE_URL`로 실제 서버 조회를 선택합니다. API 모드에서는 오류가 나도 데모 데이터로 대체하지 않습니다.
+
+요청·응답 예시, 필터 전달, 빈 데이터·오류 처리 및 팀 합의 항목은 [가격 API 연동 안내](docs/price-api.md)를 참고하세요. 채팅은 [Agent API 연동 안내](docs/agent-api.md)를 따릅니다.
+
+연결 코드 검증: `node --test tests/priceApi.test.mjs`

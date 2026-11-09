@@ -1,17 +1,23 @@
 // # 2026-11-09 | B300 사업자 로고와 회사명을 영문 이름순으로 표시
-import { providersByModel } from '../services/modelData.js';
+import usePriceData from '../hooks/usePriceData.js';
+import { priceFilterQuery } from '../services/priceApi.js';
+import PriceDataState from './PriceDataState.jsx';
 import { useState } from 'react';
 import { downloadProviderWorkbook } from '../services/exportProviders.js';
+import ProviderDetails from './ProviderDetails.jsx';
 
 const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'], ['custom', 'Custom']];
 
-export default function ProviderList({ model, billingType = 'on_demand' }) {
+export default function ProviderList({ model, filters }) {
   const [selectedTab, setSelectedTab] = useState('all');
   const [hideUnknown, setHideUnknown] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
   const knownStatuses = ['In stock', 'Out of stock', 'Pre-order', 'Waitlist'];
-  const providers = providersByModel[model] || [];
+  const state = usePriceData('providers', { ...priceFilterQuery(model, filters),
+    billing_type: selectedTab, contract_months: filters?.contractMonths === 'all' ? null : Number(filters?.contractMonths) || null,
+    include_unknown_stock: !hideUnknown });
+  const providers = state.data || [];
   // # 2026-11-09 | All은 회사별 공개된 계약 유형 중 가장 낮은 시작 가격으로 정렬
   const offerFor = provider => {
     if (selectedTab !== 'all') return { type: selectedTab, price: provider.prices[selectedTab] };
@@ -47,27 +53,31 @@ export default function ProviderList({ model, billingType = 'on_demand' }) {
     finally { setExporting(false); }
   }
   return <div className="provider-ranking">
-    <div className="provider-export-toolbar"><button type="button" onClick={exportExcel} disabled={exporting || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드 ↓'}</button></div>
+    <div className="provider-export-toolbar"><button type="button" onClick={exportExcel} disabled={exporting || state.status !== 'success' || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드 ↓'}</button></div>
     {exportError && <p role="alert">{exportError}</p>}
     <div className="provider-ranking-tabs" role="group" aria-label="사업자 계약 유형">
       {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={selectedTab === key} onClick={() => setSelectedTab(key)}>{label}</button>)}
       <button className="provider-stock-toggle" type="button" aria-pressed={hideUnknown} onClick={() => setHideUnknown(current => !current)}>재고 미확인 숨기기</button>
     </div>
-    <div className="provider-ranking-heading"><span>{selectedTab === 'all' ? '계약 유형별 시작 가격' : tabs.find(([key]) => key === selectedTab)[1]}</span><span>USD/GPU-hour</span></div>
+    <div className="provider-ranking-heading"><span>{selectedTab === 'all' ? '계약 유형별 시작 가격' : tabs.find(([key]) => key === selectedTab)[1]}</span><span>USD / GPU 1장 / 1시간</span></div>
+    <PriceDataState state={state} empty={!ordered.length}>
     <ol className="provider-ranking-list" aria-label="사업자 시작 가격 낮은 순">
     {ordered.map((provider, index) => {
       const { price, type } = offerFor(provider);
       const priced = Number.isFinite(price);
       if (priced && price !== previous) rank = index + 1;
       previous = price;
-      return <li key={provider.name}>
+      return <li key={provider.id || provider.name}>
+      <div className="provider-card-main">
       <span className="provider-rank">{priced ? rank : '—'}</span>
       {provider.logo ? <img src={provider.logo} alt="" width="32" height="32" loading="lazy" /> : <span className="provider-logo-fallback" aria-hidden="true">{provider.name[0]}</span>}
       <div className="provider-ranking-name"><span>{provider.name}</span><small>{selectedTab === 'all' && type ? `${tabs.find(([key]) => key === type)?.[1]} · ` : ''}{status[provider.status] || '재고 미확인'}</small></div>
-      <strong>{priced ? `$${price.toFixed(2)}부터` : price === null ? '견적 문의' : '해당 요금 없음'}</strong>
-      <a href={provider.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${provider.name} 가격 출처`}>출처 ↗</a>
+      <div className="provider-card-price"><strong>{priced ? `$${price.toFixed(2)}` : price === null ? '견적 문의' : '해당 요금 없음'}</strong>{priced && <small>부터 · USD / GPU 1장 / 1시간</small>}</div>
+      {provider.sourceUrl && <a href={provider.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${provider.name} 공식 가격 출처`}>출처 ↗</a>}
+      </div>
+      <ProviderDetails configurations={provider.configurations} billingType={selectedTab} hideUnknown={hideUnknown} />
     </li>; })}
     </ol>
-    {!ordered.length && <p className="model-empty">확인된 사업자 가격 없음</p>}
+    </PriceDataState>
   </div>;
 }

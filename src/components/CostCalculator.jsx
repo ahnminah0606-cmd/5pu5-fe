@@ -15,7 +15,7 @@ export default function CostCalculator({ minimumPrice }) {
       <div className="cost-calculator-rate">
         <span className="cost-calculator-label">최저가 · GPU 1장</span>
         <strong>{Number.isFinite(minimumPrice) ? `$${money(minimumPrice)}` : '—'}</strong>
-        <span className="cost-calculator-label">USD/GPU-hour</span>
+        <span className="cost-calculator-label">USD / GPU 1장 / 1시간</span>
       </div>
       <span className="cost-calculator-symbol" aria-hidden="true">×</span>
       <div className="cost-calculator-hours">

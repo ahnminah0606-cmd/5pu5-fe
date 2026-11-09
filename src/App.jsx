@@ -117,11 +117,12 @@ export default function App() {
           {sections.map((section) => (
             <section key={section.id} id={section.id} className="gpu-content-section" aria-labelledby={`${section.id}-title`}>
               <h2 id={`${section.id}-title`}>{section.label}</h2>
-              {section.id === 'price-comparison' && <MarketPriceHistory model={selectedGpu} />}
-              {section.id === 'comparison-guide' && <ProviderList model={selectedGpu} billingType={filtersByModel[selectedGpu]?.billingType || 'on_demand'} />}
+              {section.id === 'price-comparison' && <MarketPriceHistory model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()} />}
+              {section.id === 'comparison-guide' && <ProviderList model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()} />}
               {/* # 2026-11-06 | 가격추이 상단에 선택 모델의 가격 요약 표시 */}
               {section.id === 'price-history' && <PriceSummary
                 model={selectedGpu}
+                filters={filtersByModel[selectedGpu] || createDefaultFilters()}
                 billingType={filtersByModel[selectedGpu]?.billingType || 'on_demand'}
                 contractMonths={filtersByModel[selectedGpu]?.contractMonths}
                 onBillingTypeChange={(billingType, months) => setFiltersByModel(current => ({

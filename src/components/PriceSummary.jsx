@@ -1,33 +1,24 @@
 // # 2026-11-06 | 가격 표본을 정렬해 최저가·중앙값·최고가를 3열로 표시
-import { demoPrices } from '../services/demoPrices.js';
 import CostCalculator from './CostCalculator.jsx';
-import { getModelPriceSample } from '../services/modelData.js';
+import usePriceData from '../hooks/usePriceData.js';
+import { priceFilterQuery } from '../services/priceApi.js';
+import PriceDataState from './PriceDataState.jsx';
 
 const billingTypes = [
   ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'],
 ];
 
-export default function PriceSummary({ model, billingType, contractMonths, onBillingTypeChange }) {
-  const sample = demoPrices[model] || getModelPriceSample(model);
-
-  // # 2026-11-06 | 계약 유형별 임시 표본에서 가격 요약 계산
-  const candidates = sample.billingType === billingType
-    ? sample.offers
-    : (sample.billingOffers?.[billingType] || []);
-  // # 2026-11-09 | 1년·3년 표본을 분리하고 기간 미확인·다른 기간은 집계에서 제외
+export default function PriceSummary({ model, filters, billingType, contractMonths, onBillingTypeChange }) {
   const selectedMonths = Number(contractMonths) === 36 ? 36 : 12;
-  const offers = billingType === 'reserved'
-    ? candidates.filter(offer => offer.contractMonths === selectedMonths)
-    : candidates;
-  const prices = offers.map(offer => offer.price).sort((a, b) => a - b);
-  const middle = Math.floor(prices.length / 2);
-  const median = prices.length % 2
-    ? prices[middle]
-    : (prices[middle - 1] + prices[middle]) / 2;
+  const state = usePriceData('summary', {
+    ...priceFilterQuery(model, filters), billing_type: billingType,
+    contract_months: billingType === 'reserved' ? selectedMonths : null,
+  });
+  const summary = state.data;
   const values = [
-    { label: '최저가', value: prices[0] },
-    { label: '중앙값', value: median },
-    { label: '최고가', value: prices[prices.length - 1] },
+    { label: '최저가', value: summary?.min },
+    { label: '중앙값', value: summary?.median },
+    { label: '최고가', value: summary?.max },
   ];
 
   return <>
@@ -38,15 +29,17 @@ export default function PriceSummary({ model, billingType, contractMonths, onBil
     <div className={`price-reserved-terms${billingType !== 'reserved' ? ' is-hidden' : ''}`} role="group" aria-label="약정기간" aria-hidden={billingType !== 'reserved'}>
       {[12, 36].map(months => <button key={months} type="button" aria-pressed={selectedMonths === months} onClick={() => onBillingTypeChange('reserved', months)}>{months / 12}년</button>)}
     </div>
+    <PriceDataState state={state} empty={summary?.empty}>
     <dl className="price-summary">
     {values.map(({ label, value }) => <div key={label} className="price-summary-item">
       <dt>{label}</dt>
       <dd>
         <span className="price-summary-value">{Number.isFinite(value) ? value.toFixed(2) : '—'}</span>
-        <span className="price-summary-unit">{sample.unit}</span>
+        <span className="price-summary-unit">USD / GPU 1장 / 1시간</span>
       </dd>
     </div>)}
   </dl>
-    <CostCalculator minimumPrice={prices[0]} />
+    <CostCalculator minimumPrice={summary?.min} />
+    </PriceDataState>
   </>;
 }

@@ -1,6 +1,8 @@
 // # 2026-11-09 | 공개 주간 중앙값 이력. 날짜 비례 축과 진입 시 선 그리기 애니메이션
 import { useEffect, useId, useRef, useState } from 'react';
-import { historiesByModel } from '../services/modelData.js';
+import usePriceData from '../hooks/usePriceData.js';
+import { priceFilterQuery } from '../services/priceApi.js';
+import PriceDataState from './PriceDataState.jsx';
 
 const kinds = [
   { key: 'ON_DEMAND', label: 'On-Demand', color: '#2864ed' },
@@ -15,8 +17,7 @@ const dateLabel = date => {
   return `${value.getUTCMonth() + 1}/${value.getUTCDate()}`;
 };
 
-export default function MarketPriceHistory({ model }) {
-  const history = historiesByModel[model];
+export default function MarketPriceHistory({ model, filters }) {
   const [months, setMonths] = useState(3);
   const [term, setTerm] = useState(12);
   const [visible, setVisible] = useState({ ON_DEMAND: true, SPOT: true, RESERVATION: true });
@@ -24,6 +25,9 @@ export default function MarketPriceHistory({ model }) {
   const [replay, setReplay] = useState(0);
   const [hoverDate, setHoverDate] = useState(null);
   const root = useRef(null);
+  const state = usePriceData('history', { ...priceFilterQuery(model, filters),
+    billing_type: 'all', contract_months: term, period_months: months, interval: 'weekly', statistic: 'median' });
+  const history = state.data;
   const clipId = useId().replace(/:/g, '');
 
   useEffect(() => {
@@ -32,9 +36,9 @@ export default function MarketPriceHistory({ model }) {
     const observer = new IntersectionObserver(([entry]) => setEntered(entry.isIntersecting), { threshold: 0.2 });
     if (root.current) observer.observe(root.current);
     return () => observer.disconnect();
-  }, [model]);
+  }, [model, state.status]);
 
-  if (!history?.rows.length) return <div ref={root} className="model-empty">확인된 가격 이력 없음</div>;
+  if (state.status !== 'success' || !history?.rows.length) return <div ref={root}><PriceDataState state={state} empty={!history?.rows.length} /></div>;
   const end = Math.max(...history.rows.map(row => timestamp(row.date)));
   const start = end - months * 30 * day;
   const rows = history.rows.filter(row => timestamp(row.date) >= start
@@ -62,7 +66,7 @@ export default function MarketPriceHistory({ model }) {
         <div role="group" aria-label="조회 기간">{[1, 3, 6, 12].map(m => <button type="button" key={m} aria-pressed={months === m} onClick={() => { setMonths(m); setHoverDate(null); setReplay(current => current + 1); }}>{m === 12 ? '1년' : `${m}개월`}</button>)}</div>
       </div>
     </div>
-    <div className="market-history-unit">USD/GPU-hour · 주간 중앙값</div>
+    <div className="market-history-unit">USD / GPU 1장 / 1시간 · 주간 중앙값</div>
     <div className="market-history-plot">
     <svg className="market-history-svg" viewBox="0 0 760 320" role="img" aria-label={`${model} 시장 전체 계약 유형별 주간 중앙값 가격 추이`}
       onPointerMove={event => {
