@@ -115,7 +115,7 @@ img {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
-  margin: 40px 0 56px;
+  margin: 40px 0 82px; /* # 2026-11-09 | 위쪽 약정 버튼 예약 공간 42px만큼 아래 여백에도 반영 */
   padding: 12px 0;
   text-align: center;
 }
@@ -152,7 +152,7 @@ img {
 .price-summary-value { display: block; font-size: clamp(28px, 3.5vw, 44px); line-height: 1.2; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .price-summary-unit { display: block; margin-top: 10px; color: #85858c; font-size: 11px; }
 @media (max-width: 480px) {
-  .price-summary { gap: 12px; margin: 28px 0 40px; }
+  .price-summary { gap: 12px; margin: 28px 0 70px; }
   .price-summary-unit { font-size: 9px; }
 }
 
@@ -595,3 +595,42 @@ html {
 .cost-calculator-hours > div > span { grid-column: 2; align-self: center; }
 /* # 2026-11-09 | 계약 탭 오른쪽에 재고 미확인 숨김 토글 배치 */
 .provider-ranking-tabs .provider-stock-toggle { margin-left: auto; font-size: 11px; }
+
+/* # 2026-11-09 | 모델별 미확인 데이터와 원본 로고가 없는 사업자 표시 */
+.model-empty { padding: 40px 0; color: #85858c; font-size: 12px; text-align: center; }
+.provider-logo-fallback { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 5px; background: #f6f6f8; color: #85858c; font-size: 14px; }
+
+/* # 2026-11-09 | Reserved 하위 약정기간 선택: 작은 1년·3년 버튼 */
+.price-reserved-terms { display: flex; gap: 8px; height: 30px; margin-top: 12px; }
+/* # 2026-11-09 | 약정 선택을 숨겨도 공간은 유지해 가격·계산기의 위치 이동 방지 */
+.price-reserved-terms.is-hidden { visibility: hidden; pointer-events: none; }
+.price-reserved-terms button { padding: 6px 14px; border: 0; border-radius: 6px; background: transparent; color: #85858c; font-size: 11px; }
+.price-reserved-terms button[aria-pressed="true"] { background: #f6f6f8; color: #1d1d1f; font-weight: 600; }
+
+/* # 2026-11-09 | 비교기준 제목 오른쪽 엑셀 다운로드 */
+.provider-export-toolbar { display: flex; justify-content: flex-end; margin-top: -54px; margin-bottom: 28px; }
+.provider-export-toolbar button { border: 0; border-radius: 7px; padding: 8px 12px; background: #f6f6f8; color: #1d1d1f; font-size: 11px; }
+.provider-export-toolbar button:disabled { opacity: .45; cursor: default; }
+
+/* # 2026-11-09 | 회사 목록 계약 탭의 너비와 사이 간격 통일 */
+.provider-ranking-tabs { gap: 8px; }
+.provider-ranking-tabs > button:not(.provider-stock-toggle) { flex: 0 0 96px; text-align: center; padding: 9px 8px; }
+
+/* # 2026-11-09 | 채팅 입력부를 작게 줄이고 초기 추천 질문 표시 */
+.agent-chat-form { padding: 10px 12px; gap: 8px; }
+.agent-chat-form textarea { height: 42px; padding: 11px 10px; font-size: 12px; }
+.agent-chat-form button { height: 42px; width: 32px; font-size: 18px; }
+.agent-chat-faq { padding: 10px 18px 14px; }
+.agent-chat-faq p { margin: 0 0 12px; color: #85858c; font-size: 11px; }
+.agent-chat-faq button { display: block; width: 100%; margin-bottom: 8px; padding: 11px 12px; border: 0; border-radius: 8px; background: #f6f6f8; color: #1d1d1f; font-size: 12px; text-align: left; }
+.agent-chat-faq button:hover { background: #eeeef1; }
+.agent-chat-faq button:disabled { opacity: .5; cursor: default; }
+
+/* # 2026-11-09 | 추천 질문을 한 그룹으로 묶고 얇은 구분선으로 정돈 */
+.agent-chat-faq { padding: 12px 18px 14px; }
+.agent-chat-faq p { margin-bottom: 10px; font-weight: 500; }
+.agent-chat-faq-group { overflow: hidden; border-radius: 12px; background: #f6f6f8; }
+.agent-chat-faq-group button { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 14px; border-radius: 0; background: transparent; line-height: 1.6; }
+.agent-chat-faq-group button + button { border-top: 1px solid #e9e9ed; }
+.agent-chat-faq-group button > span:first-child { flex: 1; }
+.agent-chat-faq-group button > span:last-child { flex-shrink: 0; color: #a1a1a6; }

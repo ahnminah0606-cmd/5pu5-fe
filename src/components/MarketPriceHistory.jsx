@@ -1,6 +1,6 @@
 // # 2026-11-09 | 공개 주간 중앙값 이력. 날짜 비례 축과 진입 시 선 그리기 애니메이션
 import { useEffect, useId, useRef, useState } from 'react';
-import history from '../services/b300History.json';
+import { historiesByModel } from '../services/modelData.js';
 
 const kinds = [
   { key: 'ON_DEMAND', label: 'On-Demand', color: '#2864ed' },
@@ -16,6 +16,7 @@ const dateLabel = date => {
 };
 
 export default function MarketPriceHistory({ model }) {
+  const history = historiesByModel[model];
   const [months, setMonths] = useState(3);
   const [term, setTerm] = useState(12);
   const [visible, setVisible] = useState({ ON_DEMAND: true, SPOT: true, RESERVATION: true });
@@ -33,7 +34,7 @@ export default function MarketPriceHistory({ model }) {
     return () => observer.disconnect();
   }, [model]);
 
-  if (model !== 'B300') return null;
+  if (!history?.rows.length) return <div ref={root} className="model-empty">확인된 가격 이력 없음</div>;
   const end = Math.max(...history.rows.map(row => timestamp(row.date)));
   const start = end - months * 30 * day;
   const rows = history.rows.filter(row => timestamp(row.date) >= start
@@ -114,6 +115,5 @@ export default function MarketPriceHistory({ model }) {
       </table>
     </div>}
     </div>
-    <p className="market-history-source"><a href={history.source} target="_blank" rel="noreferrer">GetDeploying</a> · <a href={history.license} target="_blank" rel="noreferrer">CC BY 4.0</a> · 기준 {history.snapshotDate}</p>
   </div>;
 }

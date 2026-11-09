@@ -14,7 +14,7 @@ import { createDefaultFilters } from './utils/filterDefaults.js';
 const sections = [
   { id: 'price-history', label: '가격 현황' },
   { id: 'price-comparison', label: '가격 추이' }, // # 2026-11-09 | 두 번째 구역과 인덱스 제목 변경
-  { id: 'comparison-guide', label: '비교기준' },
+  { id: 'comparison-guide', label: '가격 비교' }, // # 2026-11-09 | 가격 순위 목록 제목
 ];
 
 export default function App() {
@@ -123,12 +123,13 @@ export default function App() {
               {section.id === 'price-history' && <PriceSummary
                 model={selectedGpu}
                 billingType={filtersByModel[selectedGpu]?.billingType || 'on_demand'}
-                onBillingTypeChange={billingType => setFiltersByModel(current => ({
+                contractMonths={filtersByModel[selectedGpu]?.contractMonths}
+                onBillingTypeChange={(billingType, months) => setFiltersByModel(current => ({
                   ...current,
                   [selectedGpu]: {
                     ...(current[selectedGpu] || createDefaultFilters()),
                     billingType,
-                    contractMonths: 'all',
+                    contractMonths: months ? String(months) : 'all',
                   },
                 }))}
               />}

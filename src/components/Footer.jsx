@@ -1,5 +1,6 @@
 // # 2026-11-05 | 하단 모델 선택·데이터 안내·사업 소개와 오류 제보 안내
 import { useRef, useState } from 'react';
+import history from '../services/b300History.json';
 
 const models = ['B300', 'GB300 NVL72', 'VR200 NVL72', 'GB200 NVL72', 'H100', 'H200'];
 const notices = {
@@ -62,6 +63,8 @@ export default function Footer({ onAbout, onGpuChange }) {
           <button type="button" aria-label="안내 닫기" onClick={() => dialogRef.current.close()}>×</button>
         </div>
         {notices[notice].paragraphs.map(text => <p key={text}>{text}</p>)}
+        {/* # 2026-11-09 | 그래프 출처·라이선스는 데이터 출처 안내에 모아 표시 */}
+        {notice === 'source' && <p>B300·H100·H200 가격 추이: <a href={history.source} target="_blank" rel="noreferrer">GetDeploying, GPU rental price history</a> · <a href={history.license} target="_blank" rel="noreferrer">CC BY 4.0</a> · 기준 {history.snapshotDate}. 원본 주간 이력에서 계약 유형과 기간을 선택해 표시합니다. 회사별 가격은 GetDeploying과 GPU Finder에서 확인한 일부 공개 표본입니다.</p>}
       </dialog>
     </footer>
   );

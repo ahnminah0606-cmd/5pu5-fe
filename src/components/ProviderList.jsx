@@ -1,14 +1,17 @@
 // # 2026-11-09 | B300 사업자 로고와 회사명을 영문 이름순으로 표시
-import { providers } from '../services/providers.js';
+import { providersByModel } from '../services/modelData.js';
 import { useState } from 'react';
+import { downloadProviderWorkbook } from '../services/exportProviders.js';
 
 const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'], ['custom', 'Custom']];
 
 export default function ProviderList({ model, billingType = 'on_demand' }) {
   const [selectedTab, setSelectedTab] = useState('all');
   const [hideUnknown, setHideUnknown] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
   const knownStatuses = ['In stock', 'Out of stock', 'Pre-order', 'Waitlist'];
-  if (model !== 'B300') return null;
+  const providers = providersByModel[model] || [];
   // # 2026-11-09 | All은 회사별 공개된 계약 유형 중 가장 낮은 시작 가격으로 정렬
   const offerFor = provider => {
     if (selectedTab !== 'all') return { type: selectedTab, price: provider.prices[selectedTab] };
@@ -25,7 +28,27 @@ export default function ProviderList({ model, billingType = 'on_demand' }) {
   let rank = 0;
   let previous;
   const status = { 'In stock': '재고 있음', 'Out of stock': '품절', 'Pre-order': '예약 판매', 'Not reported': '재고 미확인', 'Waitlist': '대기' };
+  async function exportExcel() {
+    setExporting(true);
+    setExportError('');
+    let exportRank = 0;
+    let lastPrice;
+    const rows = ordered.map((provider, index) => {
+      const { price, type } = offerFor(provider);
+      if (Number.isFinite(price) && price !== lastPrice) exportRank = index + 1;
+      lastPrice = price;
+      return { rank: Number.isFinite(price) ? exportRank : null, company: provider.name,
+        billing: tabs.find(([key]) => key === type)?.[1] || '', price: Number.isFinite(price) ? price : null,
+        priceStatus: Number.isFinite(price) ? '공개 시작 가격' : price === null ? '견적 문의' : '해당 요금 없음',
+        stock: status[provider.status] || '재고 미확인', source: provider.sourceUrl, checkedAt: provider.checkedAt || '' };
+    });
+    try { await downloadProviderWorkbook({ model, tab: selectedTab, hideUnknown, rows }); }
+    catch { setExportError('다운로드하지 못했어요. 다시 시도해 주세요.'); }
+    finally { setExporting(false); }
+  }
   return <div className="provider-ranking">
+    <div className="provider-export-toolbar"><button type="button" onClick={exportExcel} disabled={exporting || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드 ↓'}</button></div>
+    {exportError && <p role="alert">{exportError}</p>}
     <div className="provider-ranking-tabs" role="group" aria-label="사업자 계약 유형">
       {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={selectedTab === key} onClick={() => setSelectedTab(key)}>{label}</button>)}
       <button className="provider-stock-toggle" type="button" aria-pressed={hideUnknown} onClick={() => setHideUnknown(current => !current)}>재고 미확인 숨기기</button>
@@ -39,11 +62,12 @@ export default function ProviderList({ model, billingType = 'on_demand' }) {
       previous = price;
       return <li key={provider.name}>
       <span className="provider-rank">{priced ? rank : '—'}</span>
-      <img src={provider.logo} alt="" width="32" height="32" loading="lazy" />
+      {provider.logo ? <img src={provider.logo} alt="" width="32" height="32" loading="lazy" /> : <span className="provider-logo-fallback" aria-hidden="true">{provider.name[0]}</span>}
       <div className="provider-ranking-name"><span>{provider.name}</span><small>{selectedTab === 'all' && type ? `${tabs.find(([key]) => key === type)?.[1]} · ` : ''}{status[provider.status] || '재고 미확인'}</small></div>
       <strong>{priced ? `$${price.toFixed(2)}부터` : price === null ? '견적 문의' : '해당 요금 없음'}</strong>
       <a href={provider.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${provider.name} 가격 출처`}>출처 ↗</a>
     </li>; })}
     </ol>
+    {!ordered.length && <p className="model-empty">확인된 사업자 가격 없음</p>}
   </div>;
 }

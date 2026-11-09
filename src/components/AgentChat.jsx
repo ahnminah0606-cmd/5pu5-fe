@@ -9,6 +9,12 @@ export default function AgentChat({ model, filters }) {
   const field = useRef(null);
   const launcher = useRef(null);
   const bottom = useRef(null);
+  // # 2026-11-09 | 모델에 맞는 자주 묻는 질문. 선택 후 직접 전송하며 답변은 API에서 처리
+  const questions = [
+    `${model} 최저가 사업자는 어디인가요?`,
+    `${model} 1년·3년 약정 가격을 비교해 주세요.`,
+    `${model} 최근 가격은 어떻게 변했나요?`,
+  ];
   // # 2026-11-09 | 전송 순간 선택 조건을 요청에 첨부. BE·AI와 합의할 제안 형식
   const chat = useAgentChat({
     gpu_model: model,
@@ -27,6 +33,12 @@ export default function AgentChat({ model, filters }) {
   return <>
     {open && <section id={id} className="agent-chat" role="dialog" aria-label="GPU 가격 질문" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } }}>
       <header className="agent-chat-header"><button type="button" onClick={close} aria-label="채팅 닫기">×</button></header>
+      {!chat.messages.length && <div className="agent-chat-faq">
+        <p>자주 묻는 질문</p>
+        <div className="agent-chat-faq-group">
+          {questions.map(question => <button key={question} type="button" disabled={chat.pending} onClick={() => { setInput(question); field.current?.focus(); }}><span>{question}</span><span aria-hidden="true">↗</span></button>)}
+        </div>
+      </div>}
       <div className="agent-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
         {chat.messages.map(message => <div key={message.id} className={`agent-message agent-message-${message.role}`}>
           <p>{message.content}</p>
@@ -37,7 +49,7 @@ export default function AgentChat({ model, filters }) {
       </div>
       {chat.error && <p className="agent-chat-error" role="alert">{chat.error}</p>}
       <form className="agent-chat-form" onSubmit={async event => { event.preventDefault(); if (await chat.send(input)) setInput(''); }}>
-        <textarea ref={field} value={input} onChange={event => setInput(event.target.value)} disabled={chat.pending} rows={2} maxLength={4000} placeholder="GPU 가격에 대해 질문해 보세요" aria-label="질문 입력" />
+        <textarea ref={field} value={input} onChange={event => setInput(event.target.value)} disabled={chat.pending} rows={1} maxLength={4000} placeholder="GPU 가격에 대해 질문해 보세요" aria-label="질문 입력" />
         <button type="submit" disabled={chat.pending || !input.trim()} aria-label="질문 전송">↑</button>
       </form>
     </section>}
