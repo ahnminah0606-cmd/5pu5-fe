@@ -54,6 +54,8 @@ export default function AgentChat({ model, filters }) {
       </form>
     </section>}
     <button ref={launcher} className="agent-chat-launcher" type="button" aria-label={open ? '채팅 닫기' : '채팅 열기'} aria-expanded={open} aria-controls={id} onClick={() => open ? close() : setOpen(true)}>
+      {/* # 2026-11-10 | 채팅이 닫혀 있을 때 마스코트 옆 질문 안내 말풍선 */}
+      {!open && <span className="agent-chat-invitation" aria-hidden="true">GPU 비교, 제가 도와드릴게요</span>}
       <img src="/favicon.svg" alt="" width="48" height="48" />
     </button>
   </>;

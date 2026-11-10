@@ -698,8 +698,9 @@ html {
   padding-inline: max(var(--page-gutter), calc((100% - var(--page-content-width)) / 2));
   gap: 16px;
 }
-.gpu-navigation-tabs { flex: 1; }
-.gpu-navigation-tab { flex: 0 0 100px; justify-content: center; padding-inline: 8px; }
+/* # 2026-11-10 | 본문 너비를 6등분해 호버 배경·클릭 영역을 같은 크기로 표시 */
+.gpu-navigation-tabs { flex: 1; justify-content: flex-start; gap: 0; }
+.gpu-navigation-tab { flex: 1 0 104px; justify-content: center; padding-inline: 8px; }
 .dashboard-footer-inner {
   width: min(var(--page-content-width), calc(100% - var(--page-gutter) * 2));
 }
@@ -750,8 +751,8 @@ html {
   }
   .gpu-navigation-brand { grid-column: 1; justify-self: start; transform: translateX(-14px); }
   .gpu-navigation-tabs { grid-column: 2; width: 100%; }
-  /* # 2026-11-10 | 제품 탭 클릭 영역을 100px로 줄이고 글자를 가운데 정렬 */
-  .gpu-navigation-tab { flex: 0 0 100px; min-width: 0; justify-content: center; padding-inline: 8px; }
+  /* # 2026-11-10 | 넓은 화면에서 모든 탭을 정확히 같은 너비로 분배 */
+  .gpu-navigation-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 8px; }
 }
 
 /* # 2026-11-10 | 그래프 계약 유형 버튼 세 개를 동일한 크기로 가운데 정렬 */
@@ -783,3 +784,43 @@ html {
 
 /* # 2026-11-10 | 견적 문의 문구는 숫자 가격보다 작은 14px로 표시 */
 .provider-ranking-list .provider-card-price strong.provider-quote-label { font-size: 14px; font-weight: 500; letter-spacing: 0; }
+
+/* # 2026-11-10 | 첫 탭의 가운데 정렬된 B300 글자를 본문 제목 시작선에 맞춤 */
+@media (min-width: 1200px) {
+  .gpu-navigation-tabs { transform: translateX(-48px); }
+}
+
+/* # 2026-11-10 | 긴 사업자 목록은 선택창 안에서 스크롤 */
+.filter-select-options { max-height: 260px; overflow-y: auto; overscroll-behavior: contain; }
+.filter-select-trigger:disabled, .filter-apply:disabled { opacity: .55; cursor: default; }
+.filter-provider-error { font-size: 12px; color: #a23838; }
+.filter-provider-error button { border: 0; background: transparent; font-size: inherit; text-decoration: underline; }
+
+/* # 2026-11-10 | 마스코트 왼쪽에 질문 안내 말풍선 표시 */
+.agent-chat-invitation {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 10px 14px;
+  border: 1px solid #ececef;
+  border-radius: 12px;
+  background: #fff;
+  color: #1d1d1f;
+  box-shadow: 0 3px 14px #0000000a;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.agent-chat-invitation::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  top: calc(50% - 5px);
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  border-top: 1px solid #ececef;
+  border-right: 1px solid #ececef;
+  background: #fff;
+}
