@@ -1,4 +1,4 @@
-// # 2026-11-09 | B300 사업자 로고와 회사명을 영문 이름순으로 표시
+// # 2026-11-10 | 사업자 가격순 목록과 10개씩 더보기 표시
 import usePriceData from '../hooks/usePriceData.js';
 import { priceFilterQuery } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
@@ -13,6 +13,10 @@ export default function ProviderList({ model, filters }) {
   const [hideUnknown, setHideUnknown] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
+  // # 2026-11-10 | 모델·필터·탭이 바뀌면 처음 10개부터 표시
+  const [pagination, setPagination] = useState({ key: '', count: 10 });
+  const listKey = JSON.stringify([model, filters, selectedTab, hideUnknown]);
+  const visibleCount = pagination.key === listKey ? pagination.count : 10;
   const knownStatuses = ['In stock', 'Out of stock', 'Pre-order', 'Waitlist'];
   const state = usePriceData('providers', { ...priceFilterQuery(model, filters),
     billing_type: selectedTab, contract_months: filters?.contractMonths === 'all' ? null : Number(filters?.contractMonths) || null,
@@ -62,7 +66,7 @@ export default function ProviderList({ model, filters }) {
     <div className="provider-ranking-heading"><span>{selectedTab === 'all' ? '계약 유형별 시작 가격' : tabs.find(([key]) => key === selectedTab)[1]}</span><span>USD / GPU 1장 / 1시간</span></div>
     <PriceDataState state={state} empty={!ordered.length}>
     <ol className="provider-ranking-list" aria-label="사업자 시작 가격 낮은 순">
-    {ordered.map((provider, index) => {
+    {ordered.slice(0, visibleCount).map((provider, index) => {
       const { price, type } = offerFor(provider);
       const priced = Number.isFinite(price);
       if (priced && price !== previous) rank = index + 1;
@@ -72,12 +76,15 @@ export default function ProviderList({ model, filters }) {
       <span className="provider-rank">{priced ? rank : '—'}</span>
       {provider.logo ? <img src={provider.logo} alt="" width="32" height="32" loading="lazy" /> : <span className="provider-logo-fallback" aria-hidden="true">{provider.name[0]}</span>}
       <div className="provider-ranking-name"><span>{provider.name}</span><small>{selectedTab === 'all' && type ? `${tabs.find(([key]) => key === type)?.[1]} · ` : ''}{status[provider.status] || '재고 미확인'}</small></div>
-      <div className="provider-card-price"><strong>{priced ? `$${price.toFixed(2)}` : price === null ? '견적 문의' : '해당 요금 없음'}</strong>{priced && <small>부터 · USD / GPU 1장 / 1시간</small>}</div>
+      <div className="provider-card-price"><strong className={price === null ? 'provider-quote-label' : undefined}>{priced ? `$${price.toFixed(2)}` : price === null ? '견적 문의' : '해당 요금 없음'}</strong>{priced && <small>부터 · USD / GPU 1장 / 1시간</small>}</div>
       {provider.sourceUrl && <a href={provider.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${provider.name} 공식 가격 출처`}>출처 ↗</a>}
       </div>
       <ProviderDetails configurations={provider.configurations} billingType={selectedTab} hideUnknown={hideUnknown} />
     </li>; })}
     </ol>
+    {visibleCount < ordered.length && <div className="provider-show-more">
+      <button type="button" onClick={() => setPagination({ key: listKey, count: visibleCount + 10 })}>Show more</button>
+    </div>}
     </PriceDataState>
   </div>;
 }

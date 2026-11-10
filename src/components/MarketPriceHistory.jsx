@@ -68,7 +68,8 @@ export default function MarketPriceHistory({ model, filters }) {
     </div>
     <div className="market-history-unit">USD / GPU 1장 / 1시간 · 주간 중앙값</div>
     <div className="market-history-plot">
-    <svg className="market-history-svg" viewBox="0 0 760 320" role="img" aria-label={`${model} 시장 전체 계약 유형별 주간 중앙값 가격 추이`}
+    {/* # 2026-11-10 | 가격 눈금은 왼쪽으로, 날짜 눈금은 아래로 띄워 그래프와 간격 확보 */}
+    <svg className="market-history-svg" viewBox="0 0 760 340" role="img" aria-label={`${model} 시장 전체 계약 유형별 주간 중앙값 가격 추이`}
       onPointerMove={event => {
         const bounds = event.currentTarget.getBoundingClientRect();
         const position = (event.clientX - bounds.left) / bounds.width * 760;
@@ -78,9 +79,9 @@ export default function MarketPriceHistory({ model, filters }) {
       <defs><clipPath id={clipId}><rect key={replay} className={`history-reveal${entered ? ' is-visible' : ''}`} x="49" y="0" width="694" height="300" /></clipPath></defs>
       {[0, 1, 2, 3, 4].map(tick => <g key={tick}>
         <line x1={plot.left} x2={740} y1={y(ceiling * tick / 4)} y2={y(ceiling * tick / 4)} stroke="#e9e9ed" strokeDasharray="3 5" />
-        <text x="38" y={y(ceiling * tick / 4) + 4} textAnchor="end">${(ceiling * tick / 4).toFixed(1)}</text>
+        <text x="24" y={y(ceiling * tick / 4) + 4} textAnchor="end">${(ceiling * tick / 4).toFixed(1)}</text>
       </g>)}
-      {[0, 1, 2, 3, 4].map(tick => { const time = start + (end - start) * tick / 4; return <text key={tick} x={plot.left + plot.width * tick / 4} y="302" textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(time)}</text>; })}
+      {[0, 1, 2, 3, 4].map(tick => { const time = start + (end - start) * tick / 4; return <text key={tick} x={plot.left + plot.width * tick / 4} y="320" textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(time)}</text>; })}
       <g clipPath={`url(#${clipId})`}>
         {series.filter(s => visible[s.key]).map(s => <path key={s.key} d={path(s.rows)} fill="none" stroke={s.color} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.key === 'ON_DEMAND' ? undefined : '6 4'} />)}
       </g>
