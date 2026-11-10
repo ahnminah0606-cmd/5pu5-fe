@@ -33,7 +33,8 @@ export default function AgentChat({ model, filters }) {
   return <>
     {open && <section id={id} className="agent-chat" role="dialog" aria-label="GPU 가격 질문" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } }}>
       <header className="agent-chat-header"><button type="button" onClick={close} aria-label="채팅 닫기">×</button></header>
-      {<div className="agent-chat-faq">
+      {/* # 2026-11-10 | 첫 질문을 보내면 추천 목록을 숨겨 대화 공간 확보 */}
+      {!chat.messages.length && !chat.pending && <div className="agent-chat-faq">
         <p>자주 묻는 질문</p>
         <div className="agent-chat-faq-group">
           {questions.map(question => <button key={question} type="button" disabled={chat.pending} onClick={() => { chat.send(question); }}><span>{question}</span><span aria-hidden="true">↗</span></button>)}
