@@ -144,7 +144,8 @@ img {
 }
 /* # 2026-11-06 | 가격 현황 계약 유형 전환: 선택한 항목만 진하게 표시 */
 .price-billing-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
-.price-billing-tabs button { padding: 8px 16px; border: 0; border-radius: 7px; background: transparent; color: #85858c; font-size: 12px; }
+/* # 2026-11-10 | 가격 현황 계약 버튼 크기 통일과 가운데 정렬 */
+.price-billing-tabs button { width: 104px; height: 36px; flex: 0 0 104px; display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; border: 0; border-radius: 7px; background: transparent; color: #85858c; font-size: 12px; }
 .price-billing-tabs button:hover { color: #1d1d1f; }
 .price-billing-tabs button[aria-pressed="true"] { background: #f6f6f8; color: #1d1d1f; font-weight: 600; }
 .price-summary dt { margin-bottom: 16px; font-size: 14px; font-weight: 500; color: #6e6e73; }
@@ -618,8 +619,9 @@ html {
 
 /* # 2026-11-09 | 채팅 입력부를 작게 줄이고 초기 추천 질문 표시 */
 .agent-chat-form { padding: 10px 12px; gap: 8px; }
-.agent-chat-form textarea { height: 42px; padding: 11px 10px; font-size: 12px; }
-.agent-chat-form button { height: 42px; width: 32px; font-size: 18px; }
+/* # 2026-11-10 | 채팅 입력칸과 전송 버튼 높이를 34px로 함께 축소 */
+.agent-chat-form textarea { height: 34px; padding: 7px 10px; line-height: 20px; font-size: 12px; }
+.agent-chat-form button { height: 34px; width: 32px; font-size: 18px; }
 .agent-chat-faq { padding: 10px 18px 14px; }
 .agent-chat-faq p { margin: 0 0 12px; color: #85858c; font-size: 11px; }
 .agent-chat-faq button { display: block; width: 100%; margin-bottom: 8px; padding: 11px 12px; border: 0; border-radius: 8px; background: #f6f6f8; color: #1d1d1f; font-size: 12px; text-align: left; }

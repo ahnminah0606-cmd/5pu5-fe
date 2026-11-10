@@ -49,7 +49,7 @@ export default function AgentChat({ model, filters }) {
       </div>
       {chat.error && <p className="agent-chat-error" role="alert">{chat.error}</p>}
       <form className="agent-chat-form" onSubmit={async event => { event.preventDefault(); if (await chat.send(input)) setInput(''); }}>
-        <textarea ref={field} value={input} onChange={event => setInput(event.target.value)} disabled={chat.pending} rows={1} maxLength={4000} placeholder="GPU 가격에 대해 질문해 보세요" aria-label="질문 입력" />
+        <textarea ref={field} value={input} onChange={event => setInput(event.target.value)} disabled={chat.pending} rows={1} maxLength={4000} aria-label="질문 입력" />
         <button type="submit" disabled={chat.pending || !input.trim()} aria-label="질문 전송">↑</button>
       </form>
     </section>}
