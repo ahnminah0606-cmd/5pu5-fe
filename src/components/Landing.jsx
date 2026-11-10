@@ -11,7 +11,7 @@ export default function Landing({
       {' '}
       <div
         id="opening"
-        aria-label="5PU5 오프닝"
+        aria-label="5PUS 오프닝"
         className={opening ? 'opening' : 'opening done'}
       >
         <svg className="opening-fan" viewBox="0 0 400 400" aria-hidden="true">
@@ -21,7 +21,7 @@ export default function Landing({
             <path d="M204 164C230 76 324 66 342 119c13 39-42 87-107 92 81 28 99 121 48 146-38 18-91-31-99-99-24 82-116 105-144 57-21-36 25-94 93-106-84-20-112-109-66-141 34-24 95 18 111 84 5 20 19 29 26 12Z"></path>
           </g>
         </svg>
-        <img src="assets/5PU5-master.svg" width="142" height="60" alt="5PU5" />
+        <img src="assets/5PUS-master.svg" width="142" height="60" alt="5PUS" />
         <p>GPU CLOUD PRICE INTELLIGENCE</p>
         <button
           id="skip-opening"
@@ -217,7 +217,7 @@ export default function Landing({
             <br />
             <em>더 명확하게.</em>
           </h2>
-          <p>가격 비교부터 변동 추적까지. 5PU5에서 한 번에.</p>
+          <p>가격 비교부터 변동 추적까지. 5PUS에서 한 번에.</p>
           <button
             className="primary-button"
             type="button"

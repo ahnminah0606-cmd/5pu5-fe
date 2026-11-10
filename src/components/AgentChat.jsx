@@ -9,7 +9,7 @@ export default function AgentChat({ model, filters }) {
   const field = useRef(null);
   const launcher = useRef(null);
   const bottom = useRef(null);
-  // # 2026-11-09 | 모델에 맞는 자주 묻는 질문. 선택 후 직접 전송하며 답변은 API에서 처리
+  // # 2026-11-10 | 추천 질문은 클릭 즉시 전송하고 대화에 답변 표시
   const questions = [
     `${model} 최저가 사업자는 어디인가요?`,
     `${model} 1년·3년 약정 가격을 비교해 주세요.`,
@@ -33,10 +33,10 @@ export default function AgentChat({ model, filters }) {
   return <>
     {open && <section id={id} className="agent-chat" role="dialog" aria-label="GPU 가격 질문" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } }}>
       <header className="agent-chat-header"><button type="button" onClick={close} aria-label="채팅 닫기">×</button></header>
-      {!chat.messages.length && <div className="agent-chat-faq">
+      {<div className="agent-chat-faq">
         <p>자주 묻는 질문</p>
         <div className="agent-chat-faq-group">
-          {questions.map(question => <button key={question} type="button" disabled={chat.pending} onClick={() => { setInput(question); field.current?.focus(); }}><span>{question}</span><span aria-hidden="true">↗</span></button>)}
+          {questions.map(question => <button key={question} type="button" disabled={chat.pending} onClick={() => { chat.send(question); }}><span>{question}</span><span aria-hidden="true">↗</span></button>)}
         </div>
       </div>}
       <div className="agent-chat-messages" role="log" aria-live="polite" aria-relevant="additions">

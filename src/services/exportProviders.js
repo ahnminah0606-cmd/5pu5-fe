@@ -34,7 +34,7 @@ export async function downloadProviderWorkbook(options) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `5PU5_${options.model.replace(/\s+/g, '_')}_${options.tab}.xlsx`;
+  link.download = `5PUS_${options.model.replace(/\s+/g, '_')}_${options.tab}.xlsx`;
   document.body.appendChild(link);
   link.click();
   link.remove();

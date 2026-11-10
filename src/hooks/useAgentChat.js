@@ -17,12 +17,13 @@ export default function useAgentChat(context) {
     request.current = controller;
     setPending(true);
     setError('');
+    // # 2026-11-10 | 보낸 질문을 먼저 표시하고 같은 대화에 답변을 추가
+    setMessages(current => [...current, { id: crypto.randomUUID(), role: 'user', content: message }]);
     try {
       const result = await sendAgentMessage({ message, messages, context, conversationId: conversation.current, signal: controller.signal });
       if (controller.signal.aborted) return false;
       conversation.current = result.conversationId;
       setMessages(current => [...current,
-        { id: crypto.randomUUID(), role: 'user', content: message },
         { id: crypto.randomUUID(), role: 'assistant', content: result.answer, sources: result.sources },
       ]);
       return true;

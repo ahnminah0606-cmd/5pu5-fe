@@ -1,7 +1,13 @@
 // # 2026-11-09 | Agent HTTP 연결 전용. UI와 분리하고 API 키는 브라우저에 보관하지 않음
 const endpoint = import.meta.env?.VITE_AGENT_ENDPOINT || '';
+// # 2026-11-10 | 명시적 데모 또는 미연결일 때만 데모 사용. 실제 API 실패는 그대로 오류 처리
+const mode = import.meta.env?.VITE_AGENT_MODE || (endpoint ? 'api' : 'demo');
 
 export async function sendAgentMessage({ message, messages, context, conversationId, signal }) {
+  if (mode === 'demo') {
+    const { sendDemoMessage } = await import('./demoAgent.js');
+    return sendDemoMessage({ message, context, conversationId, signal });
+  }
   if (!endpoint) throw new Error('아직 채팅 서비스가 연결되지 않았어요.');
   const response = await fetch(endpoint, {
     method: 'POST',

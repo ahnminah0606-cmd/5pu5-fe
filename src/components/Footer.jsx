@@ -32,9 +32,9 @@ export default function Footer({ onAbout, onGpuChange }) {
     <footer className="dashboard-footer">
       <div className="dashboard-footer-inner">
         <div className="dashboard-footer-columns">
-          {/* # 2026-11-05 | 작은 5PU5 글자 로고를 GPU 모델 메뉴 왼쪽에 배치 */}
+          {/* # 2026-11-05 | 작은 5PUS 글자 로고를 GPU 모델 메뉴 왼쪽에 배치 */}
           <div className="dashboard-footer-brand">
-            <img src="/assets/5PU5-master.svg" width="48" height="20" alt="5PU5" />
+            <img src="/assets/5PUS-master.svg" width="48" height="20" alt="5PUS" />
           </div>
           <nav aria-label="GPU 모델">
             <h2>GPU 모델</h2>
@@ -45,14 +45,14 @@ export default function Footer({ onAbout, onGpuChange }) {
             <button type="button" onClick={() => openNotice('source')}>데이터 출처</button>
             <button type="button" onClick={() => openNotice('pricing')}>가격·환산 기준</button>
           </nav>
-          <nav aria-label="5PU5 소개">
-            <h2>5PU5</h2>
+          <nav aria-label="5PUS 소개">
+            <h2>5PUS</h2>
             <button type="button" onClick={onAbout}>사업 소개</button>
             <button type="button" onClick={() => openNotice('report')}>오류 제보</button>
           </nav>
         </div>
         <div className="dashboard-footer-bottom">
-          <span>© 2026 5PU5</span>
+          <span>© 2026 5PUS</span>
           {/* # 2026-11-05 | 정책 항목 이름만 표시하며 아직 링크는 연결하지 않음 */}
           <span>개인정보 처리방침 | 이용약관</span>
         </div>

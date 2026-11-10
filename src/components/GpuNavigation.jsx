@@ -1,6 +1,7 @@
-// # 2026-11-05 | 5PU5 로고와 GPU 모델 탭 표시 및 선택·키보드 이동 처리
+// # 2026-11-05 | 5PUS 로고와 GPU 모델 탭 표시 및 선택·키보드 이동 처리
 import { useEffect, useRef, useState } from 'react';
 import GpuFilterPanel from './GpuFilterPanel.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 const models = ['B300', 'GB300 NVL72', 'VR200 NVL72', 'GB200 NVL72', 'H100', 'H200'];
 
 export default function GpuNavigation({ selectedGpu, onGpuChange, onHome, filtersByModel, onApplyFilters }) {
@@ -32,8 +33,8 @@ export default function GpuNavigation({ selectedGpu, onGpuChange, onHome, filter
 
   return (
     <header className="gpu-navigation" onMouseLeave={closeLater}>
-      <button className="gpu-navigation-brand" type="button" aria-label="5PU5 홈" onClick={onHome}>
-        <img src="/assets/5PU5-master.svg" alt="5PU5" width="76" height="32" />
+      <button className="gpu-navigation-brand" type="button" aria-label="5PUS 홈" onClick={onHome}>
+        <img src="/assets/5PUS-master.svg" alt="5PUS" width="76" height="32" />
       </button>
       <div className="gpu-navigation-tabs" role="tablist" aria-label="GPU 모델">
         {models.map((model, index) => (
@@ -46,6 +47,7 @@ export default function GpuNavigation({ selectedGpu, onGpuChange, onHome, filter
           </button>
         ))}
       </div>
+      <ThemeToggle />
       {hoveredModel && (
         <div className="gpu-hover-panel" onMouseEnter={keepOpen} onMouseLeave={closeLater}
           aria-label={`${hoveredModel} 필터 영역`}>
