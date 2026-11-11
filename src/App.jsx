@@ -111,7 +111,7 @@ export default function App() {
           {/* # 2026-11-05 | 클릭으로 선택한 GPU 모델명을 본문 상단에 크게 표시 */}
           <header className="gpu-product-heading">
             <h1>{selectedGpu}</h1>
-            <p>GPU 클라우드 가격 비교</p>
+
 
           </header>
           {sections.map((section) => (
