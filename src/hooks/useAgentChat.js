@@ -1,39 +1,62 @@
-// # 2026-11-09 | 대화 상태·중복 전송 방지·취소·오류 처리. API 응답은 서비스에서 해석
+// # 2026-11-10 | 요청별 assistant 한 개 갱신. 완료·실패·취소 구분과 이전 요청 이벤트 차단
 import { useEffect, useRef, useState } from 'react';
 import { sendAgentMessage } from '../services/agentApi.js';
+const stageLabels = { accepted: '질문을 접수했어요…', analyzing: '질문을 분석하고 있어요…', querying: '가격을 조회하고 있어요…', clarifying: '필요한 조건을 확인하고 있어요…', formatting: '근거를 확인하고 있어요…', generating: '답변을 작성하고 있어요…' };
 
 export default function useAgentChat(context) {
   const [messages, setMessages] = useState([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const conversation = useRef(null);
+  const [stage, setStage] = useState('');
   const request = useRef(null);
-  useEffect(() => () => request.current?.abort(), []);
+  const lastQuestion = useRef('');
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; request.current?.abort(); }; }, []);
 
   async function send(raw) {
     const message = raw.trim();
     if (!message || request.current) return false;
     const controller = new AbortController();
     request.current = controller;
-    setPending(true);
-    setError('');
-    // # 2026-11-10 | 보낸 질문을 먼저 표시하고 같은 대화에 답변을 추가
-    setMessages(current => [...current, { id: crypto.randomUUID(), role: 'user', content: message }]);
+    lastQuestion.current = message;
+    const assistantId = crypto.randomUUID();
+    const current = () => mounted.current && request.current === controller;
+    const update = fields => { if (current()) setMessages(all => all.map(row => row.id === assistantId ? { ...row, ...fields } : row)); };
+    setPending(true); setError(''); setStage('질문을 보내고 있어요…');
+    setMessages(all => [...all,
+      { id: crypto.randomUUID(), role: 'user', content: message },
+      { id: assistantId, role: 'assistant', content: '', status: 'streaming', sources: [] },
+    ]);
     try {
-      const result = await sendAgentMessage({ message, messages, context, conversationId: conversation.current, signal: controller.signal });
-      if (controller.signal.aborted) return false;
-      conversation.current = result.conversationId;
-      setMessages(current => [...current,
-        { id: crypto.randomUUID(), role: 'assistant', content: result.answer, sources: result.sources },
-      ]);
+      const result = await sendAgentMessage({ message, context, signal: controller.signal, onEvent(event, payload) {
+        if (!current() || controller.signal.aborted) return;
+        if (event === 'status') setStage(stageLabels[payload.stage]);
+        if (event === 'delta') {
+          setStage('답변을 작성하고 있어요…');
+          setMessages(all => all.map(row => row.id === assistantId ? { ...row, content: row.content + payload.text } : row));
+        }
+        if (event === 'result') update({ content: payload.answer, evidence: payload.data });
+      } });
+      if (!current() || controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      update({ content: result.answer, sources: result.sources, evidence: result.evidence, status: 'completed' });
       return true;
     } catch (failure) {
-      if (failure.name !== 'AbortError') setError(failure.message || '연결을 확인해 주세요.');
+      if (current()) {
+        const cancelled = failure.name === 'AbortError';
+        update({ status: cancelled ? 'cancelled' : 'failed', sources: [] });
+        if (!cancelled) setError(failure.message || '연결을 확인해 주세요.');
+      }
       return false;
     } finally {
-      if (!controller.signal.aborted) setPending(false);
-      request.current = null;
+      // 취소를 포함한 모든 종료에서 해제. 과거 요청이 새 요청을 해제하지 않음
+      if (request.current === controller) {
+        request.current = null;
+        if (mounted.current) { setPending(false); setStage(''); }
+      }
     }
   }
-  return { messages, pending, error, send };
+  return { messages, pending, error, stage, send,
+    stop: () => request.current?.abort(),
+    retry: () => lastQuestion.current ? send(lastQuestion.current) : Promise.resolve(false),
+  };
 }

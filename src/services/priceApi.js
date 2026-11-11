@@ -1,4 +1,5 @@
 // # 2026-11-09 | 가격 데이터 진입점. 데모/API 전환, 요청 취소·시간제한·응답 검증 담당
+import { readApiResponse } from './apiResponse.js';
 import { demoPrices } from './demoPrices.js';
 import { getModelPriceSample, historiesByModel, providersByModel } from './modelData.js';
 import { providerSourceUrls } from './providerSourceUrls.js';
@@ -101,8 +102,13 @@ export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = global
       const params = new URLSearchParams();
       Object.entries(query).forEach(([key, value]) => { if (value !== null && value !== undefined) params.set(key, String(value)); });
       const response = await fetchImpl(`${baseUrl.replace(/\/$/, '')}/${resources[resource]}?${params}`, { signal: controller.signal, headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new Error(`가격 데이터를 불러오지 못했어요. (${response.status})`);
-      return normalizePriceResponse(resource, await response.json());
+      const data = await readApiResponse(response);
+      // 공통 응답의 빈 배열은 정상 빈 조회. 가격 상세 필드는 별도 명세 확정 필요
+      if (Array.isArray(data) && data.length === 0) {
+        if (resource === 'providers') return [];
+        if (resource === 'history') return { rows: [] };
+      }
+      return normalizePriceResponse(resource, data);
     } catch (error) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       if (timedOut) throw new Error('응답이 늦어지고 있어요. 다시 시도해 주세요.');

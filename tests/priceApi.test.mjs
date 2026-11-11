@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 const compiled = await build({ entryPoints: ['src/services/priceApi.js'], bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent' });
 const { createPriceApi, normalizePriceResponse } = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString('base64')}`);
 const summary = { min_price: 1, median_price: 2, max_price: 3, unit: 'USD/GPU-hour' };
-const json = value => ({ ok: true, json: async () => value });
+const json = value => ({ ok: true, status: 200, json: async () => ({ success: true, data: value }) });
 
 test('선택 모델·약정·리전 쿼리 및 서버 중앙값을 유지', async () => {
   let requested;

@@ -8,7 +8,7 @@
 
 ```dotenv
 VITE_PRICE_DATA_MODE=api
-VITE_PRICE_API_BASE_URL=http://localhost:8000/api/prices
+VITE_PRICE_API_BASE_URL=http://localhost:8080/api/prices
 ```
 
 - 기본값 `demo`: 기존 고정 데이터로 화면 확인. 리전·사업자·범위 필터에 대한 실제 데이터 검색은 하지 않습니다.
@@ -30,6 +30,16 @@ VITE_PRICE_API_BASE_URL=http://localhost:8000/api/prices
 | `ProviderList.jsx` | 회사 목록·가격 정렬·재고 토글·엑셀 다운로드 |
 
 경로나 응답 필드가 바뀌면 우선 `priceApi.js`의 엔드포인트와 정규화 함수를 수정합니다. UI 컴포넌트에는 서버 URL을 넣지 않습니다.
+
+## Spring 공통 응답 (2026-11-10 반영)
+
+일반 가격 API는 `{ "success": true, "data": ... }` 형식으로 받습니다. 아래 각 API의 JSON 예시는 **data 내부**입니다. 경로와 가격 내부 필드는 아직 FE 제안이며 실제 BE 명세와 확인해야 합니다. `8080`은 Spring, `8000`은 AI 전용입니다.
+
+- `services/apiResponse.js`에서 HTTP 성공 여부와 `success === true`를 모두 검사합니다.
+- 실패는 `error.code`, `error.message`, `error.details`와 HTTP 상태를 유지합니다. 필드 검증 오류는 기존 오류 영역에 사유를 표시합니다.
+- `data: []`는 사업자·이력에서 정상 빈 목록으로 표시합니다. 요약 값은 아래 명시적 null 계약을 사용하며 추측해서 0으로 채우지 않습니다.
+- 네트워크·취소·시간 초과·JSON 파싱 오류는 서버 업무 오류와 구분합니다.
+- AI SSE는 이 공통 래퍼로 해석하지 않습니다.
 
 ## 공통 쿼리
 

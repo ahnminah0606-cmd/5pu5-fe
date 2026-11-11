@@ -601,7 +601,8 @@ html {
 .agent-chat-form textarea { flex: 1; min-width: 0; resize: none; border: 0; border-radius: 8px; padding: 10px; background: var(--theme-soft); font: inherit; font-size: 13px; color: var(--theme-text); }
 .agent-chat-form textarea:focus-visible { outline: 2px solid #1464f4; outline-offset: 1px; }
 .agent-chat-form button { flex-shrink: 0; width: 36px; height: 36px; border: 0; border-radius: 9px; background: var(--theme-text); color: var(--theme-surface); font-size: 20px; }
-.agent-chat-form button:disabled { opacity: .3; cursor: default; }
+/* # 2026-11-11 | 입력 전에도 B안 색상 유지. 전송 가능 여부는 disabled로 제어 */
+.agent-chat-form button:disabled { opacity: 1; cursor: default; }
 @media(max-width: 600px) {
   .agent-chat-launcher { right: 16px; bottom: 16px; }
   .agent-chat { right: 16px; bottom: 92px; height: min(600px, calc(100dvh - 116px)); }
@@ -923,3 +924,36 @@ html {
 :root[data-theme="dark"] .market-history-svg text { fill: #b7bbc7; }
 :root[data-theme="dark"] .market-history-extrema text { stroke: #1b1c21; }
 :root[data-theme="dark"] .market-history-svg circle[stroke="#fff"] { stroke: #1b1c21; }
+
+/* # 2026-11-10 | 채팅 기존 배치 유지. 실패·중단과 명시적 재시도만 안내 */
+.agent-message > small { display: block; margin-top: 6px; font-size: 11px; color: var(--theme-muted); }
+.agent-chat-error button { padding: 0; border: 0; background: transparent; color: inherit; font-size: inherit; text-decoration: underline; }
+
+/* # 2026-11-11 | 기존 말풍선 색·여백 유지, 답변 내부 문단·목록·표만 정리 */
+.agent-answer { padding: 12px 14px; border-radius: 12px; background: var(--theme-soft); line-height: 1.65; }
+.agent-answer p { padding: 0; border-radius: 0; background: none; white-space: normal; }
+.agent-answer > * { margin: 0 0 12px; }
+.agent-answer > :last-child { margin-bottom: 0; }
+.agent-answer :is(h1,h2,h3,h4,h5,h6) { font-size: 14px; font-weight: 700; line-height: 1.5; margin: 16px 0 8px; }
+.agent-answer > :first-child { margin-top: 0; }
+.agent-answer strong { font-weight: 700; }
+.agent-answer :is(ul,ol) { list-style: revert; padding: 0 0 0 18px; margin: 8px 0 12px; font-size: inherit; color: inherit; }
+.agent-answer li + li { margin-top: 6px; }
+.agent-answer li > p { margin: 0; }
+.agent-answer blockquote { margin-left: 0; padding-left: 10px; border-left: 2px solid var(--theme-line); color: var(--theme-muted); }
+.agent-answer code { font-size: 0.9em; font-family: ui-monospace, monospace; }
+.agent-answer pre { overflow-x: auto; white-space: pre; padding: 8px; }
+.agent-answer-table { max-width: 100%; overflow-x: auto; margin: 12px 0; }
+.agent-answer table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.agent-answer :is(th,td) { padding: 7px 9px; border-bottom: 1px solid var(--theme-line); text-align: left; min-width: 70px; }
+.agent-answer th { font-weight: 700; }
+.agent-answer hr { border: 0; border-top: 1px solid var(--theme-line); }
+
+.agent-answer > p:not(:last-child) { margin-bottom: 12px; }
+
+/* # 2026-11-11 | B안 원형 보내기 버튼: 입력창과 같은 34px 높이, 아이콘 중앙 정렬 */
+.agent-chat-form button { width: 34px; height: 34px; padding: 0; border-radius: 50%; display: grid; place-items: center; transition: opacity .15s ease, transform .15s ease; }
+.agent-chat-form button:not(:disabled):hover { opacity: .85; }
+.agent-chat-form button:not(:disabled):active { transform: scale(.94); }
+.agent-chat-form button:focus-visible { outline: 2px solid #1464f4; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .agent-chat-form button { transition: none; } }

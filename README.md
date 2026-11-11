@@ -50,4 +50,6 @@ npm run preview
 
 요청·응답 예시, 필터 전달, 빈 데이터·오류 처리 및 팀 합의 항목은 [가격 API 연동 안내](docs/price-api.md)를 참고하세요. 채팅은 [Agent API 연동 안내](docs/agent-api.md)를 따릅니다.
 
-연결 코드 검증: `node --test tests/priceApi.test.mjs`
+연결 코드 검증: `node --test tests/*.test.mjs`
+
+실제 AI는 `/ai-api/api/v1/chat/stream` 개발 프록시로 SSE를 수신합니다. 환경변수와 서버 준비 확인은 Agent API 연동 안내를 참고하세요. 일반 Spring 응답은 `success/data/error` 규격을 사용하며 Agent SSE와 구분합니다.

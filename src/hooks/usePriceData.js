@@ -13,7 +13,7 @@ export default function usePriceData(resource, query) {
     getPriceData(resource, parsed, { signal: controller.signal }).then(data => {
       if (!controller.signal.aborted) setState({ key, attempt, status: 'success', data, error: '' });
     }).catch(error => {
-      if (!controller.signal.aborted) setState({ key, attempt, status: 'error', data: null, error: error.message });
+      if (!controller.signal.aborted) setState({ key, attempt, status: 'error', data: null, error: error.message, errorCode: error.code || null, httpStatus: error.status || null, details: error.details || [] });
     });
     return () => controller.abort();
   }, [key, resource, attempt]);
