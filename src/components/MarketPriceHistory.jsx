@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import usePriceData from '../hooks/usePriceData.js';
 import { priceFilterQuery } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
+import { historyPeriodStart, utcWeekStart } from '../utils/historyPeriod.js';
 
 const kinds = [
   { key: 'ON_DEMAND', label: 'On-Demand', color: '#2864ed' },
@@ -39,10 +40,15 @@ export default function MarketPriceHistory({ model, filters }) {
   }, [model, state.status]);
 
   if (state.status !== 'success' || !history?.rows.length) return <div ref={root}><PriceDataState state={state} empty={!history?.rows.length} /></div>;
-  const end = Math.max(...history.rows.map(row => timestamp(row.date)));
-  const start = end - months * 30 * day;
-  const rows = history.rows.filter(row => timestamp(row.date) >= start
+  // # 2026-11-11 | PRICE-002: 날짜 축은 최신 관측일 기준. 기준일 없는 기존 데모만 마지막 주간 날짜 사용
+  const end = history.snapshotDate
+    ? timestamp(history.snapshotDate)
+    : Math.max(...history.rows.map(row => timestamp(row.date)));
+  // # 2026-11-11 | 개월×30일 재절삭 제거. 조회 시작일이 속한 주의 월요일 행도 보존
+  const cutoff = historyPeriodStart(end, months);
+  const rows = history.rows.filter(row => timestamp(row.date) >= utcWeekStart(cutoff) && timestamp(row.date) <= end
     && (row.billing_type !== 'RESERVATION' || row.reservation_months === term));
+  const start = Math.min(cutoff, ...rows.map(row => timestamp(row.date)));
   const dates = [...new Set(rows.map(row => row.date))].sort();
   const series = kinds.map(kind => ({ ...kind, rows: rows.filter(row => row.billing_type === kind.key).sort((a, b) => a.date.localeCompare(b.date)) }));
   const plot = { left: 50, top: 24, width: 690, height: 250 };

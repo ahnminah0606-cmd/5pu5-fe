@@ -30,7 +30,8 @@ export default function PriceSummary({ model, filters, billingType, contractMont
     <div className={`price-reserved-terms${billingType !== 'reserved' ? ' is-hidden' : ''}`} role="group" aria-label="약정기간" aria-hidden={billingType !== 'reserved'}>
       {[12, 36].map(months => <button key={months} type="button" aria-pressed={selectedMonths === months} onClick={() => onBillingTypeChange('reserved', months)}>{months / 12}년</button>)}
     </div>
-    <PriceDataState state={state} empty={summary?.empty}>
+    {/* # 2026-11-11 | PRICE-001: 정상 빈 응답도 기존 세 칸과 계산기를 유지하고 가격을 —로 표시 */}
+    <PriceDataState state={state}>
     {/* # 2026-11-11 | 조건별 새 데이터에만 애니메이션을 다시 시작. 계산에는 최종 원본 가격 사용 */}
     <AnimatedPriceValues key={JSON.stringify([model, billingType, selectedMonths, values])} values={values} />
     <CostCalculator minimumPrice={summary?.min} />

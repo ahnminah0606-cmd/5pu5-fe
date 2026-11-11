@@ -4,6 +4,7 @@ import { demoPrices } from './demoPrices.js';
 import { getModelPriceSample, historiesByModel, providersByModel } from './modelData.js';
 import { providerSourceUrls } from './providerSourceUrls.js';
 import { getDemoConfigurations } from './demoConfigurations.js';
+import { createDefaultFilters } from '../utils/filterDefaults.js';
 
 const resources = { summary: 'summary', history: 'history', providers: 'providers' };
 const price = value => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
@@ -123,9 +124,13 @@ export const getPriceData = createPriceApi({ mode: import.meta.env?.VITE_PRICE_D
 
 // # 2026-11-09 | 현재 상단 필터를 BE와 공유할 쿼리 이름으로 변환
 export function priceFilterQuery(model, filters = {}) {
+  // # 2026-11-11 | PRICE-001 FE-03: 기본 경계는 제한 없음. 변경한 쪽만 전송하며 H100 메모리 처리는 유지
+  const defaults = createDefaultFilters();
+  const changed = (key, index) => filters[key]?.[index] != null && filters[key][index] !== defaults[key][index]
+    ? filters[key][index] : undefined;
   return { gpu_model: model, region: filters.region || 'all', provider: filters.provider || 'all',
-    gpu_count_min: filters.gpuCount?.[0], gpu_count_max: filters.gpuCount?.[1],
-    price_min: filters.price?.[0], price_max: filters.price?.[1],
+    gpu_count_min: changed('gpuCount', 0), gpu_count_max: changed('gpuCount', 1),
+    price_min: changed('price', 0), price_max: changed('price', 1),
     memory_gb_min: model === 'H100' ? Math.max(80, Math.min(94, filters.memory?.[0] ?? 80)) : null,
     memory_gb_max: model === 'H100' ? Math.max(80, Math.min(94, filters.memory?.[1] ?? 94)) : null };
 }
