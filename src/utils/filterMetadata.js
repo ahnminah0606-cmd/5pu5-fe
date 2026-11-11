@@ -1,0 +1,20 @@
+// # 2026-11-11 | PRICE-005 응답만으로 모델별 초기값·유효 선택값 결정
+export function filtersFromMetadata(metadata, previous = {}) {
+  const ranges = metadata.ranges;
+  const billing = metadata.billing_types.some(item => item.code === previous.billingType)
+    ? previous.billingType : metadata.billing_types[0]?.code || 'on_demand';
+  const terms = metadata.billing_types.find(item => item.code === billing)?.contract_months || [];
+  const selection = (list, key, value) => list.some(item => item[key] === value) ? value : 'all';
+  const range = (name, value) => {
+    const bounds = ranges[name];
+    if (!bounds) return null;
+    return Array.isArray(value) && value.length === 2 && value.every(Number.isFinite)
+      && value[0] >= bounds.min && value[1] <= bounds.max && value[0] <= value[1]
+      ? value : [bounds.min, bounds.max];
+  };
+  return { billingType: billing, region: selection(metadata.regions, 'code', previous.region),
+    provider: selection(metadata.providers, 'id', previous.provider),
+    contractMonths: billing === 'reserved' && terms.includes(Number(previous.contractMonths)) ? String(previous.contractMonths) : 'all',
+    gpuCount: range('gpu_count', previous.gpuCount), price: range('price', previous.price), memory: range('memory_gb', previous.memory),
+    ranges };
+}

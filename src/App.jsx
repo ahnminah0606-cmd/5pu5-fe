@@ -10,6 +10,8 @@ import MarketPriceHistory from './components/MarketPriceHistory.jsx';
 import ProviderList from './components/ProviderList.jsx';
 import AgentChat from './components/AgentChat.jsx';
 import { createDefaultFilters } from './utils/filterDefaults.js';
+import usePriceData from './hooks/usePriceData.js';
+import { visibleGpuModels } from './utils/gpuModels.js';
 
 const sections = [
   { id: 'price-history', label: '가격 현황' },
@@ -21,7 +23,11 @@ export default function App() {
   // # 2026-11-05 | 로그인 없이 랜딩과 메인 화면 사이를 전환
   const [dashboard, setDashboard] = useState(() => new URLSearchParams(window.location.search).get('landing') !== '1');
   const [opening, setOpening] = useState(true);
-  const [selectedGpu, setSelectedGpu] = useState('B300');
+  // # 2026-11-11 | 공통 모델 목록을 한 번 조회하고 상단·푸터에 공유. 첫 선택은 응답 목록의 첫 모델
+  const modelState = usePriceData('models', {});
+  const models = visibleGpuModels(modelState.status === 'success' ? modelState.data : null);
+  const [selectedModel, setSelectedGpu] = useState(null);
+  const selectedGpu = models.includes(selectedModel) ? selectedModel : models[0];
   // # 2026-11-05 | 적용한 조건은 모델별로 부모에서 보관. 실제 가격 조회는 API 연결 후 구현
   const [filtersByModel, setFiltersByModel] = useState({});
   const [activeSection, setActiveSection] = useState(sections[0].id);
@@ -67,6 +73,7 @@ export default function App() {
       <>
       {/* # 2026-11-05 | 사업 소개와 메인이 같은 GPU 상단바 사용 */}
       <GpuNavigation
+        models={models}
         selectedGpu={selectedGpu}
         onGpuChange={(gpu) => {
           setSelectedGpu(gpu);
@@ -85,7 +92,7 @@ export default function App() {
           showDashboard={showDashboard} />
       </div>
       {/* # 2026-11-05 | 사업 소개에서도 메인과 동일한 공통 푸터 사용 */}
-      <Footer onAbout={showLanding} onGpuChange={(gpu) => {
+      <Footer models={models} onAbout={showLanding} onGpuChange={(gpu) => {
         setSelectedGpu(gpu);
         showDashboard();
       }} />
@@ -96,6 +103,7 @@ export default function App() {
   return (
     <div className="gpu-preview-shell">
       <GpuNavigation
+        models={models}
         selectedGpu={selectedGpu}
         onGpuChange={setSelectedGpu}
         onHome={showDashboard}
@@ -139,7 +147,7 @@ export default function App() {
         </div>
       </main>
       <AgentChat model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()} />
-      <Footer onAbout={showLanding} onGpuChange={(gpu) => {
+      <Footer models={models} onAbout={showLanding} onGpuChange={(gpu) => {
         setSelectedGpu(gpu);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }} />

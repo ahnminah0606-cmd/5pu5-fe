@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 
 // 기존 데모 JSON도 사용하는 브라우저 모듈을 Node에서 동일하게 로드
 const compiled = await build({ entryPoints: ['src/services/priceApi.js'], bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent' });
-const { createPriceApi, normalizePriceResponse, priceFilterQuery } = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString('base64')}`);
+const { createPriceApi, normalizePriceResponse, priceFilterQuery, providerPriceQuery } = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString('base64')}`);
 const summary = { min_price: 1, median_price: 2, max_price: 3, unit: 'USD/GPU-hour' };
 const json = value => ({ ok: true, status: 200, json: async () => ({ success: true, data: value }) });
 
@@ -110,4 +110,85 @@ test('H100 메모리 쿼리는 기존 동작 유지', () => {
   assert.equal(query.memory_gb_min, 80);
   assert.equal(query.memory_gb_max, 94);
   assert.equal(priceFilterQuery('B300', { memory: [80, 94] }).memory_gb_min, null);
+});
+
+// # 2026-11-11 | PRICE-003 계약 탭을 바꿀 때 잘못된 약정기간 전송 방지
+ test('사업자 목록 약정기간은 All/Reserved에만 전송하고 전체는 생략', () => {
+  for (const tab of ['on_demand', 'spot', 'custom']) {
+    assert.equal(providerPriceQuery('B300', { contractMonths: 12 }, tab).contract_months, null);
+  }
+  for (const tab of ['all', 'reserved']) {
+    for (const term of [12, 36]) assert.equal(providerPriceQuery('B300', { contractMonths: String(term) }, tab).contract_months, term);
+    assert.equal(providerPriceQuery('B300', { contractMonths: 'all' }, tab).contract_months, null);
+  }
+  assert.equal(providerPriceQuery('B300', {}, 'all', true).include_unknown_stock, false);
+});
+test('선택적 상품 구성 생략·null과 공식 URL을 처리하고 잘못된 배열은 거부', () => {
+  const provider = { id: 'one', name: '회사', prices: { on_demand: 0, custom: null }, source_url: 'https://example.com/pricing' };
+  for (const config of [undefined, null, []]) {
+    const [result] = normalizePriceResponse('providers', { unit: 'USD/GPU-hour', providers: [{ ...provider, configurations: config }] });
+    assert.deepEqual(result.configurations, []);
+    assert.equal(result.sourceUrl, provider.source_url);
+    assert.equal(result.prices.on_demand, 0);
+  }
+  assert.throws(() => normalizePriceResponse('providers', { unit: 'USD/GPU-hour', providers: [{ ...provider, configurations: {} }] }));
+});
+
+// # 2026-11-11 | PRICE-004는 GPU 수량 없이 받아 003 수량과 별도로 사용
+const offering = { id: 'b300-secure-2', name: 'B300 Secure', memory_gb_per_gpu: 288, vcpu: 52, ram_gb: 240,
+  billing_type: 'on_demand', contract_months: null, normalized_price_usd_per_gpu_hour: 8.99, node_price_usd_per_hour: 17.98, availability: 'unknown' };
+test('상품 상세는 URL 경로로 ID를 전달하고 필터를 보내지 않음', async () => {
+  let requested;
+  const api = createPriceApi({ mode: 'api', baseUrl: 'https://example.com/api/v1/prices', fetchImpl: async url => { requested = new URL(url); return json({ ...offering, id: 'id/한글' }); } });
+  const data = await api('offering', { offering_id: 'id/한글', gpu_model: 'B300' });
+  assert.equal(requested.pathname, '/api/v1/prices/offerings/id%2F%ED%95%9C%EA%B8%80');
+  assert.equal(requested.search, '');
+  assert.equal(data.node_price_usd_per_hour, 17.98);
+  assert.equal('gpu_count' in data, false);
+});
+test('상품 상세 null·0원 보존, 다른 상품 응답·잘못된 가격 거부', async () => {
+  const data = normalizePriceResponse('offering', { ...offering, memory_gb_per_gpu: null, normalized_price_usd_per_gpu_hour: 0, node_price_usd_per_hour: null });
+  assert.equal(data.normalized_price_usd_per_gpu_hour, 0);
+  assert.equal(data.node_price_usd_per_hour, null);
+  assert.throws(() => normalizePriceResponse('offering', { ...offering, node_price_usd_per_hour: '17.98' }));
+  const api = createPriceApi({ mode: 'api', baseUrl: '/api/v1/prices', fetchImpl: async () => json(offering) });
+  await assert.rejects(api('offering', { offering_id: 'different' }), /형식/);
+});
+test('데모 상품 상세는 기존 구성만 사용하고 API 404는 데모로 대체하지 않음', async () => {
+  const demo = createPriceApi();
+  const data = await demo('offering', { gpu_model: 'B300', offering_id: offering.id });
+  assert.equal(data.normalized_price_usd_per_gpu_hour, 8.99);
+  const api = createPriceApi({ mode: 'api', baseUrl: '/api/v1/prices', fetchImpl: async () => ({ ok: false, status: 404, json: async () => ({ success: false, error: { code: 'RESOURCE_NOT_FOUND', message: '상품을 찾을 수 없어요.' } }) }) });
+  await assert.rejects(api('offering', { offering_id: offering.id }), error => error.code === 'RESOURCE_NOT_FOUND');
+});
+
+test('005 빈 범위는 정상, 잘못된 범위는 오류', () => {
+  const metadata = { gpu_model: 'B300', regions: [], providers: [], billing_types: [], ranges: { gpu_count: null, price: null, memory_gb: null } };
+  assert.equal(normalizePriceResponse('filters', metadata).empty, true);
+  assert.throws(() => normalizePriceResponse('filters', { ...metadata, ranges: { ...metadata.ranges, gpu_count: { min: 8, max: 2 } } }));
+});
+test('005 서버 경계는 전송 생략, 바꾼 쪽만 전송', () => {
+  const filters = { ranges: { gpu_count: { min: 2, max: 8 }, price: { min: 3, max: 100 }, memory_gb: { min: 80, max: 94 } }, gpuCount: [2, 8], price: [3, 100], memory: [80, 94] };
+  const query = priceFilterQuery('H100', filters);
+  for (const key of ['gpu_count_min', 'gpu_count_max', 'price_min', 'price_max', 'memory_gb_min', 'memory_gb_max']) assert.equal(query[key], undefined);
+  assert.equal(priceFilterQuery('H100', { ...filters, price: [3, 20] }).price_max, 20);
+});
+test('005 데모도 모델별 메타데이터 형식 제공', async () => {
+  const api = createPriceApi();
+  const result = await api('filters', { gpu_model: 'B300' });
+  assert.equal(result.gpu_model, 'B300');
+  assert.ok(result.providers.length);
+  assert.equal(result.ranges.memory_gb, null);
+});
+
+test('006은 파라미터 없이 조회하고 배열 응답·빈 목록 허용', async () => {
+  let requested;
+  const rows = [{ gpu_model_id: 'database-h100', model_name: 'H100' }];
+  const api = createPriceApi({ mode: 'api', baseUrl: 'https://example.com/api/v1/prices', fetchImpl: async url => { requested = new URL(url); return json(rows); } });
+  assert.deepEqual(await api('models', {}), rows);
+  assert.equal(requested.pathname, '/api/v1/prices/models');
+  assert.equal(requested.search, '');
+  assert.deepEqual(normalizePriceResponse('models', []), []);
+  assert.throws(() => normalizePriceResponse('models', [rows[0], rows[0]]));
+  assert.throws(() => normalizePriceResponse('models', [{ gpu_model_id: '', model_name: 'H100' }]));
 });

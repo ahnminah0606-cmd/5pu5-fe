@@ -681,6 +681,14 @@ html {
 .provider-spec-toggle button { border: 0; border-radius: 5px; padding: 6px 10px; background: transparent; color: var(--theme-muted); font-size: 11px; }
 .provider-spec-toggle button[aria-pressed="true"] { background: var(--theme-selected); color: var(--theme-text); }
 .provider-details-scroll { overflow-x: auto; }
+/* # 2026-11-11 | 기존 상품 구성의 색상·서체를 유지한 클릭 진입점과 상세 영역 */
+.provider-offering-button { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.provider-offering-panel { margin-top: 16px; padding: 16px; border: 1px solid var(--theme-line); border-radius: 8px; background: var(--theme-surface); font-size: 11px; }
+.provider-offering-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.provider-offering-heading button { font: inherit; color: var(--theme-muted); border: 0; background: transparent; cursor: pointer; padding: 4px 0; }
+.provider-offering-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin: 16px 0 0; }
+.provider-offering-fields dt { color: var(--theme-muted); margin-bottom: 6px; }
+.provider-offering-fields dd { margin: 0; overflow-wrap: anywhere; }
 .provider-details table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 11px; text-align: left; }
 .provider-details th { color: var(--theme-muted); font-weight: 500; font-size: 10px; }
 .provider-details th, .provider-details td { padding: 12px 10px; border-bottom: 1px solid var(--theme-line); }

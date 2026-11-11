@@ -5,8 +5,9 @@ import { getModelPriceSample, historiesByModel, providersByModel } from './model
 import { providerSourceUrls } from './providerSourceUrls.js';
 import { getDemoConfigurations } from './demoConfigurations.js';
 import { createDefaultFilters } from '../utils/filterDefaults.js';
+import { GPU_MODELS } from '../utils/gpuModels.js';
 
-const resources = { summary: 'summary', history: 'history', providers: 'providers' };
+const resources = { summary: 'summary', history: 'history', providers: 'providers', offering: 'offerings', filters: 'filters', models: 'models' };
 const price = value => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
 const count = value => Number.isInteger(value) && value >= 0;
 const safeUrl = value => {
@@ -17,6 +18,45 @@ const invalid = () => { throw new Error('가격 데이터 형식을 확인할 �
 // # 2026-11-09 | API 응답을 화면 전용 형식으로 변환. 가격 미공개는 null 유지
 export function normalizePriceResponse(resource, data) {
   if (!data || typeof data !== 'object') return invalid();
+  // # 2026-11-11 | PRICE-006은 data 자체가 배열. 모델 ID와 PRICE 요청용 이름을 구분
+  if (resource === 'models') {
+    if (!Array.isArray(data) || !data.every(row => row && typeof row.gpu_model_id === 'string' && row.gpu_model_id.trim()
+      && GPU_MODELS.includes(row.model_name))
+      || new Set(data.map(row => row.gpu_model_id)).size !== data.length
+      || new Set(data.map(row => row.model_name)).size !== data.length) return invalid();
+    return data.map(row => ({ gpu_model_id: row.gpu_model_id, model_name: row.model_name }));
+  }
+  if (resource === 'filters') {
+    const text = value => typeof value === 'string' && value.trim().length > 0;
+    const list = (items, key, label) => Array.isArray(items) && items.every(item => item && text(item[key]) && text(item[label]))
+      && new Set(items.map(item => item[key])).size === items.length;
+    if (!text(data.gpu_model) || !list(data.regions, 'code', 'label') || !list(data.providers, 'id', 'name')
+      || !Array.isArray(data.billing_types) || !data.billing_types.every(item => item
+        && ['on_demand', 'spot', 'reserved'].includes(item.code) && Array.isArray(item.contract_months)
+        && item.contract_months.every(months => [12, 36].includes(months))
+        && (item.code === 'reserved' || item.contract_months.length === 0))
+      || new Set(data.billing_types.map(item => item.code)).size !== data.billing_types.length || !data.ranges) return invalid();
+    for (const key of ['gpu_count', 'price', 'memory_gb']) {
+      const bounds = data.ranges[key];
+      if (bounds !== null && (!bounds || ![bounds.min, bounds.max].every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0)
+        || bounds.min > bounds.max || (key === 'gpu_count' && (!Number.isInteger(bounds.min) || !Number.isInteger(bounds.max) || bounds.min < 1)))) return invalid();
+    }
+    return { ...data, empty: !data.providers.length && !data.regions.length && !data.billing_types.length
+      && Object.values(data.ranges).every(value => value === null) };
+  }
+  // # 2026-11-11 | PRICE-004 확정 계약: 사양·가격만 검증. GPU 수량은 003에서 제공
+  if (resource === 'offering') {
+    if (typeof data.id !== 'string' || !data.id.trim() || typeof data.name !== 'string' || !data.name.trim()
+      || !['on_demand', 'spot', 'reserved', 'custom'].includes(data.billing_type)
+      || ![data.normalized_price_usd_per_gpu_hour, data.node_price_usd_per_hour].every(price)
+      || ![data.memory_gb_per_gpu, data.vcpu, data.ram_gb].every(value => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0))
+      || !(data.contract_months === null || (Number.isInteger(data.contract_months) && data.contract_months > 0))
+      || !['in_stock', 'out_of_stock', 'preorder', 'waitlist', 'unknown'].includes(data.availability)) return invalid();
+    return { id: data.id, name: data.name, billing_type: data.billing_type, contract_months: data.contract_months,
+      memory_gb_per_gpu: data.memory_gb_per_gpu, vcpu: data.vcpu, ram_gb: data.ram_gb,
+      normalized_price_usd_per_gpu_hour: data.normalized_price_usd_per_gpu_hour,
+      node_price_usd_per_hour: data.node_price_usd_per_hour, availability: data.availability };
+  }
   if (resource === 'summary') {
     const values = [data.min_price, data.median_price, data.max_price];
     if (!values.every(price) || data.unit !== 'USD/GPU-hour') return invalid();
@@ -71,7 +111,27 @@ export function normalizePriceResponse(resource, data) {
 
 // # 2026-11-09 | 데모는 기존 고정값을 반환. API 오류 시 대체값으로 사용하지 않음
 function demoResponse(resource, query) {
+  if (resource === 'models') return GPU_MODELS.map(name => ({ gpu_model_id: name.toLowerCase().replaceAll(' ', '-'), model_name: name }));
   const model = query.gpu_model;
+  if (resource === 'filters') {
+    const providers = providersByModel[model] || [];
+    const configurations = providers.flatMap(provider => getDemoConfigurations(model, provider));
+    const bounds = values => values.length ? { min: Math.min(...values), max: Math.max(...values) } : null;
+    return normalizePriceResponse('filters', { gpu_model: model,
+      regions: providers.length ? [{ code: 'us-east', label: 'US East' }, { code: 'us-west', label: 'US West' }, { code: 'eu', label: 'EU' }] : [],
+      providers: providers.map(provider => ({ id: provider.id || provider.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), name: provider.name })).sort((a, b) => a.name.localeCompare(b.name)),
+      billing_types: ['on_demand', 'spot', 'reserved'].filter(code => configurations.some(row => row.billing_type === code))
+        .map(code => ({ code, contract_months: code === 'reserved' ? [12, 36] : [] })),
+      ranges: { gpu_count: bounds(configurations.map(row => row.gpu_count)),
+        price: bounds(configurations.map(row => row.normalized_price_usd_per_gpu_hour).filter(Number.isFinite)),
+        memory_gb: model === 'H100' ? bounds(configurations.map(row => row.memory_gb_per_gpu).filter(Number.isFinite)) : null } });
+  }
+  if (resource === 'offering') {
+    const configuration = (providersByModel[model] || []).flatMap(provider => getDemoConfigurations(model, provider))
+      .find(row => row.id === query.offering_id);
+    if (!configuration) throw new Error('상품 상세 정보를 찾을 수 없어요.');
+    return normalizePriceResponse('offering', configuration);
+  }
   if (resource === 'summary') {
     const sample = demoPrices[model] || getModelPriceSample(model);
     let offers = query.billing_type === sample.billingType ? sample.offers : (sample.billingOffers?.[query.billing_type] || []);
@@ -91,6 +151,7 @@ function demoResponse(resource, query) {
 export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = globalThis.fetch, timeoutMs = 15000 } = {}) {
   return async function getPriceData(resource, query, { signal } = {}) {
     if (!resources[resource]) throw new Error('지원하지 않는 가격 조회예요.');
+    if (resource === 'offering' && (typeof query.offering_id !== 'string' || !query.offering_id.trim())) throw new Error('상품 ID를 확인해 주세요.');
     if (mode === 'demo') return demoResponse(resource, query);
     if (mode !== 'api' || !baseUrl) throw new Error('가격 API 연결 설정을 확인해 주세요.');
     const controller = new AbortController();
@@ -101,15 +162,19 @@ export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = global
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
     try {
       const params = new URLSearchParams();
-      Object.entries(query).forEach(([key, value]) => { if (value !== null && value !== undefined) params.set(key, String(value)); });
-      const response = await fetchImpl(`${baseUrl.replace(/\/$/, '')}/${resources[resource]}?${params}`, { signal: controller.signal, headers: { Accept: 'application/json' } });
+      if (resource !== 'offering') Object.entries(query).forEach(([key, value]) => { if (value !== null && value !== undefined) params.set(key, String(value)); });
+      const path = resource === 'offering' ? `offerings/${encodeURIComponent(query.offering_id)}` : resources[resource];
+      const response = await fetchImpl(`${baseUrl.replace(/\/$/, '')}/${path}${params.size ? `?${params}` : ''}`, { signal: controller.signal, headers: { Accept: 'application/json' } });
       const data = await readApiResponse(response);
       // 공통 응답의 빈 배열은 정상 빈 조회. 가격 상세 필드는 별도 명세 확정 필요
       if (Array.isArray(data) && data.length === 0) {
         if (resource === 'providers') return [];
         if (resource === 'history') return { rows: [] };
       }
-      return normalizePriceResponse(resource, data);
+      const result = normalizePriceResponse(resource, data);
+      if (resource === 'filters' && result.gpu_model.toLowerCase() !== query.gpu_model.toLowerCase()) return invalid();
+      if (resource === 'offering' && result.id !== query.offering_id) return invalid();
+      return result;
     } catch (error) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       if (timedOut) throw new Error('응답이 늦어지고 있어요. 다시 시도해 주세요.');
@@ -126,11 +191,21 @@ export const getPriceData = createPriceApi({ mode: import.meta.env?.VITE_PRICE_D
 export function priceFilterQuery(model, filters = {}) {
   // # 2026-11-11 | PRICE-001 FE-03: 기본 경계는 제한 없음. 변경한 쪽만 전송하며 H100 메모리 처리는 유지
   const defaults = createDefaultFilters();
-  const changed = (key, index) => filters[key]?.[index] != null && filters[key][index] !== defaults[key][index]
+  const names = { gpuCount: 'gpu_count', price: 'price', memory: 'memory_gb' };
+  const boundary = (key, index) => filters.ranges ? filters.ranges[names[key]]?.[index === 0 ? 'min' : 'max'] : defaults[key][index];
+  const changed = (key, index) => filters[key]?.[index] != null && filters[key][index] !== boundary(key, index)
     ? filters[key][index] : undefined;
   return { gpu_model: model, region: filters.region || 'all', provider: filters.provider || 'all',
     gpu_count_min: changed('gpuCount', 0), gpu_count_max: changed('gpuCount', 1),
     price_min: changed('price', 0), price_max: changed('price', 1),
-    memory_gb_min: model === 'H100' ? Math.max(80, Math.min(94, filters.memory?.[0] ?? 80)) : null,
-    memory_gb_max: model === 'H100' ? Math.max(80, Math.min(94, filters.memory?.[1] ?? 94)) : null };
+    memory_gb_min: model === 'H100' ? (filters.ranges ? changed('memory', 0) : Math.max(80, Math.min(94, filters.memory?.[0] ?? 80))) : null,
+    memory_gb_max: model === 'H100' ? (filters.ranges ? changed('memory', 1) : Math.max(80, Math.min(94, filters.memory?.[1] ?? 94))) : null };
+}
+
+// # 2026-11-11 | PRICE-003: 약정기간은 All/Reserved에서만 사용. 전체 기간은 생략
+export function providerPriceQuery(model, filters = {}, billingType = 'all', hideUnknown = false) {
+  const months = Number(filters.contractMonths);
+  return { ...priceFilterQuery(model, filters), billing_type: billingType,
+    contract_months: ['all', 'reserved'].includes(billingType) && [12, 36].includes(months) ? months : null,
+    include_unknown_stock: !hideUnknown };
 }
