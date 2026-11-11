@@ -1,0 +1,977 @@
+/* # 2026-11-10 | 공통 색상: 화면 모드에 따라 배경·글자·경계선 일괄 전환 */
+:root {
+  color-scheme: light;
+  --theme-surface: #fff;
+  --theme-soft: #f6f6f8;
+  --theme-selected: #eaeaf0;
+  --theme-text: #080b0f;
+  --theme-secondary: #6e6e73;
+  --theme-muted: #85858c;
+  --theme-line: #e5e5e7;
+  --theme-nav: rgba(250, 250, 252, .96);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --theme-surface: #141518;
+  --theme-soft: #202126;
+  --theme-selected: #30323a;
+  --theme-text: #f3f3f5;
+  --theme-secondary: #b8bac4;
+  --theme-muted: #a0a3af;
+  --theme-line: #34363e;
+  --theme-nav: rgba(24, 25, 29, .96);
+}
+/* # 2026-11-05 | 현재 사용 중인 상단 로고·GPU 탭과 빈 본문의 스타일 */
+
+/* # 2026-11-05 | 기본 설정: 테두리·여백을 포함해 크기 계산 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* # 2026-11-05 | 페이지 전체: 바깥 여백 제거, 현재 글꼴과 줄 간격 유지 */
+body {
+  margin: 0;
+  color: var(--theme-text);
+  background: var(--theme-surface);
+  font-family:
+    'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui,
+    sans-serif;
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+
+/* # 2026-11-05 | 버튼 공통: 페이지 글꼴 사용, 마우스를 올리면 손 모양 표시 */
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* # 2026-11-05 | 키보드 접근성: Tab 키로 선택한 버튼에 파란 테두리 표시 */
+button:focus-visible {
+  outline: 3px solid rgba(20, 100, 244, 0.32);
+  outline-offset: 2px;
+}
+
+/* # 2026-11-05 | 이미지: 화면 너비보다 커지지 않도록 제한 */
+img {
+  max-width: 100%;
+}
+
+/* # 2026-11-05 | 화면 바탕: 브라우저 높이만큼 흰색 배경 표시 */
+.gpu-preview-shell {
+  min-height: 100svh;
+  background: var(--theme-surface);
+}
+
+/* # 2026-11-05 | 본문을 화면 정중앙에 배치. 좌우 같은 너비의 여백 중 왼쪽에 인덱스 배치 */
+.gpu-preview-content {
+  min-height: calc(100svh - 54px);
+  max-width: 1200px; /* # 2026-11-05 | 중앙 정렬을 유지하며 최대 너비를 1200px로 조정 */
+  margin: 0 auto;
+  padding: 40px 32px;
+  display: grid;
+  grid-template-columns: 144px minmax(0, 1fr) 144px;
+  gap: 48px;
+  align-items: start;
+}
+
+/* # 2026-11-05 | 왼쪽 인덱스: 세 항목 묶음이 화면 세로 중앙 부근에서 스크롤을 따라옴 */
+.section-index {
+  position: sticky;
+  top: max(94px, calc(50svh - 70px));
+  margin-top: max(0px, calc(50svh - 164px));
+  display: flex;
+  flex-direction: column;
+  border-left: 2px solid var(--theme-line);
+}
+.section-index-link {
+  margin-left: -2px;
+  padding: 12px 0 12px 20px;
+  border-left: 2px solid transparent;
+  color: var(--theme-muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.section-index-link:hover,
+.section-index-link.active {
+  color: var(--theme-text);
+}
+.section-index-link.active {
+  border-left-color: var(--theme-text);
+  font-weight: 700;
+}
+.section-index-link:focus-visible {
+  outline: 3px solid rgba(20, 100, 244, 0.32);
+  outline-offset: 2px;
+}
+
+/* # 2026-11-05 | 본문 구역: 현재는 제목만 표시. 스크롤 동작 확인을 위한 높이 확보 */
+.gpu-section-stack {
+  min-width: 0;
+}
+.gpu-content-section {
+  min-height: calc(100svh - 140px);
+  scroll-margin-top: 132px;
+  border-bottom: 1px solid var(--theme-line);
+}
+/* # 2026-11-09 | 가격 현황·추이는 내용 높이에 맞춰 다음 구역 위의 빈 공간 제거 */
+#price-history.gpu-content-section,
+#price-comparison.gpu-content-section {
+  min-height: 0;
+}
+.gpu-content-section:last-child {
+  border-bottom: 0;
+}
+.gpu-content-section h2 {
+  margin: 24px 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+/* # 2026-11-05 | 선택한 제품명: 본문과 왼쪽 기준선을 맞춘 큰 제목 */
+/* # 2026-11-06 | 가격 요약: 테두리 없이 여백으로 구분한 3개 열 */
+.price-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 16px 0 58px; /* # 2026-11-11 | 위 약정 예약 공간 42+16px와 아래 58px를 동일하게 배치 */
+  padding: 0;
+  text-align: center;
+}
+.price-summary-item { min-width: 0; }
+/* # 2026-11-06 | 최저가 × 시간 계산: 테두리 없이 한 줄 수식으로 정렬 */
+.cost-calculator { margin: 0 0 24px; padding: 24px; background: var(--theme-soft); border-radius: 12px; text-align: center; }
+.cost-calculator h3 { margin: 0 0 24px; font-size: 14px; font-weight: 600; text-align: left; } /* # 2026-11-06 | 예상 이용요금 제목 왼쪽 정렬 */
+.cost-calculator-equation { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; align-items: center; max-width: 600px; margin: 0 auto; }
+.cost-calculator-rate, .cost-calculator-total { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cost-calculator-label, .cost-calculator-hours label { color: var(--theme-muted); font-size: 11px; }
+.cost-calculator-rate strong, .cost-calculator-total strong { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* # 2026-11-06 | 예상 이용요금 결과를 단가보다 크고 진하게 강조 */
+.cost-calculator-total strong { font-size: 32px; font-weight: 700; color: var(--theme-text); }
+.cost-calculator-total .cost-calculator-label:first-child { color: var(--theme-text); font-size: 12px; font-weight: 600; }
+.cost-calculator-symbol { color: var(--theme-muted); font-size: 20px; }
+.cost-calculator-hours label { display: block; margin-bottom: 8px; }
+.cost-calculator-hours > div { display: flex; gap: 8px; align-items: center; }
+.cost-calculator-hours input { width: 100%; min-width: 0; padding: 10px; border: 0; border-radius: 7px; background: var(--theme-surface); color: var(--theme-text); font: inherit; font-size: 16px; text-align: center; }
+.cost-calculator-hours input:focus-visible { outline: 2px solid #1464f4; outline-offset: 2px; }
+.cost-calculator-hours > div > span { flex-shrink: 0; color: var(--theme-secondary); font-size: 11px; }
+@media (max-width: 600px) {
+  .cost-calculator { padding: 16px; }
+  .cost-calculator-equation { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; }
+  .cost-calculator-equation > .cost-calculator-symbol:nth-of-type(2) { display: none; }
+  .cost-calculator-total { grid-column: 1 / -1; margin-top: 8px; }
+}
+/* # 2026-11-06 | 가격 현황 계약 유형 전환: 선택한 항목만 진하게 표시 */
+.price-billing-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
+/* # 2026-11-10 | 가격 현황 계약 버튼 크기 통일과 가운데 정렬 */
+.price-billing-tabs button { width: 104px; height: 36px; flex: 0 0 104px; display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; border: 0; border-radius: 7px; background: transparent; color: var(--theme-muted); font-size: 12px; }
+.price-billing-tabs button:hover { color: var(--theme-text); }
+.price-billing-tabs button[aria-pressed="true"] { background: var(--theme-soft); color: var(--theme-text); font-weight: 600; }
+.price-summary dt { margin-bottom: 16px; font-size: 14px; font-weight: 500; color: var(--theme-secondary); }
+.price-summary dd { margin: 0; }
+.price-summary-value { display: block; font-size: clamp(28px, 3.5vw, 44px); line-height: 1.2; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.price-summary-unit { display: block; margin-top: 10px; color: var(--theme-muted); font-size: 11px; }
+@media (max-width: 480px) {
+  .price-summary { gap: 12px; margin: 16px 0 58px; }
+  .price-summary-unit { font-size: 9px; }
+}
+
+.gpu-product-heading {
+  padding: 16px 0 32px; /* # 2026-11-11 | 모델명과 가격 현황 사이 여백 축소 */
+}
+.gpu-product-heading h1 {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.gpu-product-heading p {
+  margin: 12px 0 0;
+  color: var(--theme-muted);
+  font-size: 14px;
+}
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* # 2026-11-05 | 상단 바 전체: 로고·탭을 화면의 두 번째 1/4 구간 시작점에 배치 */
+.gpu-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 20px; /* 로고와 첫 탭 사이 간격 */
+  min-width: 0;
+  height: 54px; /* 상단 바 높이 */
+  padding: 0 24px 0 25%; /* 위 0, 오른쪽 24px, 아래 0, 왼쪽 화면 너비의 25% */
+  background: var(--theme-nav);
+  border-bottom: 1px solid var(--theme-line);
+  backdrop-filter: blur(16px);
+}
+/* # 2026-11-05 | 로고 버튼: 로고 정렬과 클릭 영역 설정 */
+.gpu-navigation-brand {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+/* # 2026-11-05 | 로고 이미지: 가로 76px, 세로 32px와 원본 비율 유지 */
+.gpu-navigation-brand img {
+  display: block;
+  width: 76px;
+  height: 32px;
+  object-fit: contain;
+}
+/* # 2026-11-05 | 탭 묶음: 동일한 너비의 칸을 간격 없이 배치. 좁은 화면에서는 가로 스크롤 */
+.gpu-navigation-tabs {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  height: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+/* # 2026-11-05 | 탭 버튼: 모델명 길이와 관계없이 모든 칸을 112px로 통일하고 글자를 가운데 정렬 */
+.gpu-navigation-tab {
+  position: relative;
+  flex: 0 0 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--theme-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
+  transition: color 0.15s, background-color 0.15s;
+}
+/* # 2026-11-05 | 마우스를 올린 탭: 글자와 배경색 변경 */
+.gpu-navigation-tab:hover {
+  color: var(--theme-text);
+  background: rgba(0, 0, 0, 0.035);
+}
+/* # 2026-11-05 | 현재 선택한 탭: 글자를 진하게 표시 */
+.gpu-navigation-tab.active {
+  color: var(--theme-text);
+  font-weight: 600;
+}
+
+/* # 2026-11-05 | GPU 탭 호버 박스: 상단 바 바로 아래 표시. 내부 필터는 아직 없음 */
+.gpu-hover-panel {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%); /* # 2026-11-05 | 박스 너비의 절반만큼 되돌려 화면 가로 중앙 정렬 */
+  width: min(780px, calc(75% - 24px)); /* # 2026-11-05 | 필터 박스 최대 너비를 780px로 조정 */
+  padding-top: 8px; /* 탭에서 박스로 이동할 때 마우스가 끊기지 않는 연결 영역 */
+  z-index: 21;
+}
+.gpu-hover-panel-box {
+  min-height: 220px;
+  border: 1px solid var(--theme-line);
+  border-radius: 12px;
+  background: var(--theme-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+}
+@media (max-width: 768px) {
+  .gpu-hover-panel {
+    left: 50%;
+    width: calc(100% - 32px);
+  }
+}
+/* # 2026-11-05 | 작은 화면 전용: 너비 768px 이하에서는 상단·탭 여백을 줄임 */
+@media (max-width: 768px) {
+  /* # 2026-11-05 | 작은 화면에서는 인덱스를 가로 배치하여 본문 너비 확보 */
+  .gpu-preview-content {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    gap: 24px;
+  }
+  .section-index {
+    top: 54px;
+    margin-top: 0;
+    z-index: 10;
+    flex-direction: row;
+    border-left: 0;
+    border-bottom: 1px solid var(--theme-line);
+    background: var(--theme-surface);
+  }
+  .section-index-link {
+    margin: 0;
+    padding: 12px 16px;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+  }
+  .section-index-link.active {
+    border-bottom-color: var(--theme-text);
+  }
+  .gpu-navigation {
+    gap: 12px;
+    padding: 0 16px;
+  }
+  .gpu-navigation-tab {
+    padding: 0 10px;
+  }
+}
+
+/* # 2026-11-05 | 메인 하단 푸터: 본문과 같은 흰색 배경, 작은 글씨 */
+.dashboard-footer {
+  background: var(--theme-surface);
+  color: var(--theme-secondary);
+  font-size: 12px;
+}
+.dashboard-footer-inner {
+  position: relative;
+  /* # 2026-11-05 | 푸터 전체를 최대 700px로 중앙 정렬, 작은 화면은 좌우 24px 여백 */
+  width: min(700px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 0;
+}
+.dashboard-footer-brand {
+  /* # 2026-11-05 | 첫 번째 열에 작은 글자 로고를 메뉴 제목과 나란히 표시 */
+  display: flex;
+  justify-content: center;
+}
+/* # 2026-11-05 | 위아래 구분선을 푸터 너비와 동일하게 표시 */
+.dashboard-footer-inner::before,
+.dashboard-footer-bottom::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  border-top: 1px solid var(--theme-line);
+}
+.dashboard-footer-brand img {
+  justify-self: center;
+  object-fit: contain;
+  /* SVG 원본 안의 여백을 포함한 버튼 없이 로고를 기준선에 맞춤 */
+  width: 48px;
+  height: 20px;
+}
+.dashboard-footer-brand span { font-size: 10px; letter-spacing: 0.06em; }
+
+/* # 2026-11-05 | 로고와 메뉴를 같은 너비의 4칸에 가운데 정렬 */
+.dashboard-footer-columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+  padding: 28px 0;
+}
+.dashboard-footer-columns h2 {
+  text-align: center;
+  margin: 0 0 10px;
+  color: var(--theme-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dashboard-footer-columns a,
+.dashboard-footer-columns button,
+.dashboard-footer-columns p {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 9px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--theme-secondary);
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+.dashboard-footer-columns a:hover,
+.dashboard-footer-columns button:hover { color: var(--theme-text); text-decoration: underline; }
+.dashboard-footer a:focus-visible { outline: 3px solid rgba(20, 100, 244, 0.32); outline-offset: 2px; }
+
+/* # 2026-11-05 | 푸터 맨 아래: 저작권과 정책 문구를 가운데 정렬 */
+.dashboard-footer-bottom {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  gap: 16px;
+  padding: 16px 0 24px;
+  font-size: 11px;
+}
+@media (max-width: 768px) {
+  .dashboard-footer-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .dashboard-footer-brand,
+  .dashboard-footer-bottom { flex-wrap: wrap; }
+}
+
+/* # 2026-11-05 | 푸터 안내 창: 출처·환산 기준·제보 채널 준비 상태 표시 */
+.footer-notice {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100svh - 48px);
+  overflow-y: auto;
+  padding: 28px;
+  border: 1px solid var(--theme-line);
+  border-radius: 12px;
+  color: var(--theme-text);
+  background: var(--theme-surface);
+}
+.footer-notice::backdrop { background: rgba(0, 0, 0, 0.28); }
+.footer-notice-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.footer-notice-heading h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.footer-notice-heading button { width: 44px; height: 44px; border: 0; border-radius: 6px; background: transparent; font-size: 24px; color: var(--theme-secondary); }
+.footer-notice p { margin: 16px 0 0; font-size: 13px; line-height: 1.8; color: var(--theme-secondary); }
+
+/* # 2026-11-05 | 호버 박스 내부: 기본 조건과 범위 필터를 작은 글씨로 배치 */
+.gpu-hover-panel-box { max-height: calc(100svh - 78px); overflow-y: auto; }
+/* # 2026-11-05 | 필터 박스 좌우 여백을 넉넉하게 확보 */
+.gpu-filter-form { padding: 24px 40px; color: var(--theme-text); }
+.gpu-filter-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.gpu-filter-heading h2 { margin: 0; font-size: 17px; font-weight: 600; } /* # 2026-11-05 | 필터 상단 모델명 크기 확대 */
+.filter-reset { border: 0; background: transparent; color: var(--theme-secondary); font-size: 12px; padding: 8px; }
+.gpu-filter-form fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+.gpu-filter-form legend { padding: 0; margin-bottom: 10px; font-size: 12px; font-weight: 600; }
+.gpu-filter-selects { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; margin: 0 0 32px; }
+/* # 2026-11-05 | 운영체제 기본 팝업 대신 입력칸 아래에 정돈된 목록 표시 */
+.filter-select { position: relative; min-width: 0; }
+.filter-select-label { display: block; margin-bottom: 8px; font-size: 11px; color: var(--theme-secondary); }
+.filter-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 40px; padding: 10px 12px; border: 0; border-radius: 7px; background: var(--theme-soft); color: var(--theme-text); font-size: 12px; text-align: left; }
+.filter-select-chevron { color: var(--theme-muted); transition: transform 150ms; }
+.filter-select-chevron.is-open { transform: rotate(180deg); }
+.filter-select-options { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 5; padding: 6px; border-radius: 9px; background: var(--theme-surface); box-shadow: 0 6px 24px #00000014; }
+.filter-select-options button { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 8px 10px; border: 0; border-radius: 5px; background: transparent; color: var(--theme-secondary); text-align: left; font-size: 12px; }
+.filter-select-options button:hover,
+.filter-select-options button[aria-pressed="true"] { background: var(--theme-soft); color: var(--theme-text); }
+.gpu-filter-selects label { display: flex; flex-direction: column; gap: 6px; font-size: 11px; font-weight: 400; color: var(--theme-secondary); }
+/* # 2026-11-05 | 테두리 대신 옅은 바탕과 여백으로 입력 영역 구분 */
+.gpu-filter-selects select { width: 100%; min-height: 40px; border: 0; border-radius: 7px; padding: 0 12px; background: var(--theme-soft); color: var(--theme-text); font: inherit; font-weight: 400; }
+.gpu-filter-ranges { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 36px; padding: 0 0 24px; }
+.range-filter legend span { display: inline; margin-left: 4px; font-size: 10px; font-weight: 400; color: var(--theme-muted); }
+.range-values { display: flex; align-items: flex-end; gap: 6px; }
+.range-values label { flex: 1; min-width: 0; color: var(--theme-muted); font-size: 10px; }
+.range-values input { display: block; width: 100%; min-width: 0; margin-top: 6px; padding: 9px 10px; border: 0; border-radius: 7px; color: var(--theme-text); background: var(--theme-soft); font: inherit; font-size: 12px; }
+.range-values > span { padding-bottom: 7px; color: var(--theme-muted); }
+/* # 2026-11-05 | 겹친 두 슬라이더: 손잡이만 드래그 가능하게 하여 최소·최대 독립 조절 */
+.dual-range { position: relative; height: 32px; margin-top: 8px; }
+.dual-range-track { position: absolute; top: 14px; left: 0; right: 0; height: 4px; border-radius: 4px; background: linear-gradient(to right,var(--theme-line) 0%,var(--theme-line) var(--range-start),var(--theme-text) var(--range-start),var(--theme-text) var(--range-end),var(--theme-line) var(--range-end),var(--theme-line) 100%); }
+.dual-range input { position: absolute; inset: 0; width: 100%; height: 32px; margin: 0; appearance: none; background: transparent; pointer-events: none; z-index: 3; }
+.dual-range input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border: 1px solid var(--theme-muted); border-radius: 50%; background: var(--theme-surface); box-shadow: 0 1px 3px #0002; cursor: ew-resize; pointer-events: auto; }
+.dual-range input::-moz-range-thumb { width: 16px; height: 16px; border: 1px solid var(--theme-muted); border-radius: 50%; background: var(--theme-surface); cursor: ew-resize; pointer-events: auto; }
+.gpu-filter-form input:focus-visible,
+.gpu-filter-form select:focus-visible { outline: 2px solid #1464f4; outline-offset: 2px; }
+.range-limits { display: flex; justify-content: space-between; font-size: 10px; color: var(--theme-muted); }
+.gpu-filter-actions { display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding-top: 8px; }
+.filter-apply { flex-shrink: 0; min-height: 38px; padding: 0 18px; border: 0; border-radius: 7px; background: var(--theme-text); color: var(--theme-surface); font-size: 12px; }
+.gpu-product-heading .applied-filter-summary { max-width: 720px; font-size: 12px; line-height: 1.8; }
+@media (max-width: 600px) {
+  .gpu-filter-form { padding: 18px; }
+  .gpu-filter-selects { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .gpu-filter-ranges { grid-template-columns: minmax(0,1fr); gap: 20px; }
+  .gpu-filter-actions { align-items: flex-start; }
+}
+
+/* # 2026-11-09 | 시장 전체 가격 추이: 여백 중심 그래프와 재진입 시 선 그리기 */
+.market-history { padding: 0 0 24px; }
+.market-history-controls, .market-history-settings, .market-history-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.market-history-controls { justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+.market-history button { border: 0; border-radius: 6px; padding: 7px 10px; background: transparent; color: var(--theme-muted); font-size: 11px; }
+.market-history button[aria-pressed="true"] { color: var(--theme-text); background: var(--theme-soft); }
+.market-history i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; }
+.market-history-legend button[aria-pressed="false"] i { opacity: .3; }
+.market-history label { font-size: 11px; color: var(--theme-muted); }
+.market-history select { padding: 6px; border: 0; border-radius: 5px; background: var(--theme-soft); color: var(--theme-text); font: inherit; }
+.market-history-unit { color: var(--theme-muted); font-size: 10px; margin-bottom: 12px; }
+.market-history-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.market-history-svg text { fill: var(--theme-muted); font-size: 11px; font-family: inherit; }
+.history-reveal { width: 0; }
+.history-reveal.is-visible { animation: market-history-draw 1.8s ease-in-out forwards; }
+@keyframes market-history-draw { from { width: 0; } to { width: 694px; } }
+.market-history-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; min-height: 66px; margin-top: 8px; }
+.market-history-detail > span { color: var(--theme-secondary); font-size: 11px; }
+.market-history-detail strong { color: var(--theme-text); margin-left: 4px; }
+.market-history-detail small { display: block; margin: 4px 0 0 14px; font-size: 10px; color: var(--theme-muted); }
+.market-history-source { margin: 16px 0 0; color: var(--theme-muted); font-size: 10px; }
+.market-history-source a { color: inherit; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .history-reveal.is-visible { animation: none; width: 694px; }
+}
+@media (max-width: 600px) {
+  .market-history-controls { gap: 12px; }
+  .market-history-settings { width: 100%; justify-content: space-between; }
+  .market-history-legend { gap: 4px; }
+}
+
+/* # 2026-11-09 | 그래프 호버 값: 커서 날짜 근처에 띄우고 마우스 이동을 방해하지 않음 */
+.market-history-plot { position: relative; }
+.market-history-tooltip { position: absolute; top: 12px; z-index: 2; display: flex; flex-direction: column; gap: 12px; min-width: 170px; max-width: min(220px, 85%); padding: 16px; border-radius: 10px; background: var(--theme-surface); box-shadow: 0 4px 24px #00000014; pointer-events: none; color: var(--theme-text); font-size: 11px; }
+.market-history-tooltip > strong { font-size: 12px; }
+.market-history-tooltip > span > strong { float: right; margin-left: 16px; }
+.market-history-tooltip small { display: block; margin: 4px 0 0 14px; color: var(--theme-muted); font-size: 10px; }
+/* # 2026-11-09 | 호버 상세를 계약별 중앙값·범위·사업자 수 표로 표시 */
+.market-history-tooltip { width: 390px; min-width: 0; max-width: 100%; gap: 14px; }
+.market-history-tooltip table { width: 100%; border-collapse: collapse; font-size: 10px; white-space: nowrap; }
+.market-history-tooltip th, .market-history-tooltip td { padding: 8px 4px; text-align: right; }
+.market-history-tooltip th:first-child { text-align: left; }
+.market-history-tooltip thead th { color: var(--theme-muted); font-weight: 500; }
+.market-history-tooltip tbody th { font-weight: 400; }
+.market-history-tooltip td:nth-child(3) { color: var(--theme-secondary); }
+@media (max-width: 480px) {
+  .market-history-tooltip { padding: 12px 8px; }
+  .market-history-tooltip table { font-size: 9px; }
+  .market-history-tooltip th, .market-history-tooltip td { padding: 7px 2px; }
+}
+/* # 2026-11-09 | 최고·최저점 가격은 흰색 외곽으로 선과 구분 */
+.market-history-extrema text { font-size: 10px; font-weight: 600; paint-order: stroke; stroke: var(--theme-surface); stroke-width: 4px; stroke-linejoin: round; }
+
+/* # 2026-11-09 | 상세값을 그래프 밖 오른쪽 영역에 배치하여 선을 가리지 않음 */
+.market-history-plot { display: block; position: relative; }
+.market-history-tooltip { position: absolute; left: calc(100% + 16px); top: 20px; width: 270px; max-width: none; margin-top: 0; padding: 14px 10px; box-shadow: none; background: var(--theme-soft); }
+.market-history-tooltip table { font-size: 9px; }
+.market-history-tooltip th, .market-history-tooltip td { padding: 8px 2px; }
+@media (max-width: 1100px) {
+  .market-history-tooltip { position: static; width: min(390px, 100%); margin: 12px 0 0 auto; }
+}
+
+/* # 2026-11-09 | 비교기준 아래 사업자 목록: 테두리 없이 로고와 이름을 일정한 간격으로 정렬 */
+.provider-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 28px; list-style: none; margin: 32px 0 48px; padding: 0; }
+.provider-list li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 0; }
+.provider-list img { width: 32px; height: 32px; flex-shrink: 0; object-fit: contain; border-radius: 5px; }
+.provider-list span { color: var(--theme-text); font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .provider-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; }
+}
+@media (max-width: 360px) {
+  .provider-list { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* # 2026-11-09 | 회사별 시작 가격 순위: 계약 유형 내 오름차순, 동률은 같은 순위 */
+.provider-ranking { margin: 24px 0 48px; }
+.provider-ranking-heading { display: flex; justify-content: space-between; color: var(--theme-muted); font-size: 11px; margin-bottom: 16px; }
+.provider-ranking-list { list-style: none; padding: 0; margin: 0; }
+.provider-ranking-list li { display: grid; grid-template-columns: 28px 32px minmax(0,1fr) auto 48px; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--theme-line); }
+.provider-rank { text-align: center; color: var(--theme-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.provider-ranking-list img { width: 32px; height: 32px; object-fit: contain; border-radius: 5px; }
+.provider-ranking-name { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; }
+.provider-ranking-name small { font-size: 10px; color: var(--theme-muted); }
+.provider-ranking-list strong { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.provider-ranking-list a { color: var(--theme-muted); font-size: 10px; text-decoration: none; text-align: right; }
+@media(max-width: 480px) {
+  .provider-ranking-list li { grid-template-columns: 20px 28px minmax(0,1fr) auto; gap: 10px; }
+  .provider-ranking-list img { width: 28px; height: 28px; }
+  .provider-ranking-list a { grid-column: 3 / -1; }
+  .provider-ranking-list strong { font-size: 12px; }
+}
+/* # 2026-11-09 | 회사 순위 상단 계약 유형 탭 */
+.provider-ranking-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+.provider-ranking-tabs button { border: 0; border-radius: 7px; padding: 9px 14px; background: transparent; color: var(--theme-muted); font-size: 12px; }
+.provider-ranking-tabs button[aria-pressed="true"] { background: var(--theme-soft); color: var(--theme-text); font-weight: 600; }
+.provider-ranking-tabs button:hover { color: var(--theme-text); }
+
+/* # 2026-11-09 | 이름 없는 마스코트 채팅: 오른쪽 아래 고정, 모바일 화면 안에 맞춤 */
+.agent-chat-launcher { position: fixed; right: 24px; bottom: 24px; z-index: 50; display: grid; place-items: center; width: 64px; height: 64px; padding: 8px; border: 0; border-radius: 50%; background: var(--theme-surface); box-shadow: 0 4px 20px #00000018; }
+.agent-chat-launcher img { display: block; width: 48px; height: 48px; }
+.agent-chat { position: fixed; right: 24px; bottom: 100px; z-index: 50; display: flex; flex-direction: column; width: min(320px, calc(100vw - 32px)); /* # 2026-11-09 | 채팅창 가로 폭 축소 */ height: min(520px, calc(100dvh - 132px)); border-radius: 16px; background: var(--theme-surface); box-shadow: 0 8px 40px #00000020; overflow: hidden; }
+.agent-chat-header { display: flex; justify-content: flex-end; padding: 4px 8px; }
+.agent-chat-header button { width: 36px; height: 36px; padding: 0; border: 0; background: transparent; color: var(--theme-muted); font-size: 25px; }
+.agent-chat-messages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 18px 18px; }
+.agent-message { max-width: 92%; margin: 0 0 14px; font-size: 13px; overflow-wrap: anywhere; }
+.agent-message p { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--theme-soft); white-space: pre-wrap; }
+.agent-message-user { margin-left: auto; }
+.agent-message-user p { background: var(--theme-text); color: var(--theme-surface); }
+.agent-message ul { list-style: none; padding: 6px 0 0; margin: 0; font-size: 10px; color: var(--theme-muted); }
+.agent-message a { color: var(--theme-secondary); text-underline-offset: 2px; }
+.agent-chat-status { color: var(--theme-muted); font-size: 12px; }
+.agent-chat-error { padding: 0 18px; margin: 0 0 12px; font-size: 12px; color: #a23838; }
+.agent-chat-form { display: flex; align-items: flex-end; gap: 10px; padding: 14px; border-top: 1px solid var(--theme-line); }
+.agent-chat-form textarea { flex: 1; min-width: 0; resize: none; border: 0; border-radius: 8px; padding: 10px; background: var(--theme-soft); font: inherit; font-size: 13px; color: var(--theme-text); }
+.agent-chat-form textarea:focus-visible { outline: 2px solid #1464f4; outline-offset: 1px; }
+.agent-chat-form button { flex-shrink: 0; width: 36px; height: 36px; border: 0; border-radius: 9px; background: var(--theme-text); color: var(--theme-surface); font-size: 20px; }
+/* # 2026-11-11 | 입력 전에도 B안 색상 유지. 전송 가능 여부는 disabled로 제어 */
+.agent-chat-form button:disabled { opacity: 1; cursor: default; }
+@media(max-width: 600px) {
+  .agent-chat-launcher { right: 16px; bottom: 16px; }
+  .agent-chat { right: 16px; bottom: 92px; height: min(600px, calc(100dvh - 116px)); }
+}
+
+/* # 2026-11-09 | 채팅 입력칸과 전송 버튼을 같은 60px 높이로 정렬 */
+.agent-chat-form textarea { height: 60px; }
+.agent-chat-form button { height: 60px; }
+
+/* # 2026-11-09 | 사용 시간 제목을 단위 글씨를 제외한 숫자 입력칸 중앙에 정렬 */
+.cost-calculator-hours { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
+.cost-calculator-hours label { grid-column: 1; text-align: center; }
+.cost-calculator-hours > div { display: contents; }
+.cost-calculator-hours input { grid-column: 1; }
+.cost-calculator-hours > div > span { grid-column: 2; align-self: center; }
+/* # 2026-11-09 | 계약 탭 오른쪽에 재고 미확인 숨김 토글 배치 */
+.provider-ranking-tabs .provider-stock-toggle { margin-left: auto; font-size: 11px; }
+
+/* # 2026-11-09 | 모델별 미확인 데이터와 원본 로고가 없는 사업자 표시 */
+.model-empty { padding: 40px 0; color: var(--theme-muted); font-size: 12px; text-align: center; }
+.provider-logo-fallback { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 5px; background: var(--theme-soft); color: var(--theme-muted); font-size: 14px; }
+
+/* # 2026-11-09 | Reserved 하위 약정기간 선택: 작은 1년·3년 버튼 */
+.price-reserved-terms { display: flex; gap: 8px; height: 30px; margin-top: 12px; }
+/* # 2026-11-09 | 약정 선택을 숨겨도 공간은 유지해 가격·계산기의 위치 이동 방지 */
+.price-reserved-terms.is-hidden { visibility: hidden; pointer-events: none; }
+.price-reserved-terms button { padding: 6px 14px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-muted); font-size: 11px; }
+.price-reserved-terms button[aria-pressed="true"] { background: var(--theme-soft); color: var(--theme-text); font-weight: 600; }
+
+/* # 2026-11-09 | 비교기준 제목 오른쪽 엑셀 다운로드 */
+.provider-export-toolbar { display: flex; justify-content: flex-end; margin-top: -54px; margin-bottom: 28px; }
+.provider-export-toolbar button { border: 0; border-radius: 7px; padding: 8px 12px; background: var(--theme-soft); color: var(--theme-text); font-size: 11px; }
+.provider-export-toolbar button:disabled { opacity: .45; cursor: default; }
+
+/* # 2026-11-09 | 회사 목록 계약 탭의 너비와 사이 간격 통일 */
+.provider-ranking-tabs { gap: 8px; }
+.provider-ranking-tabs > button:not(.provider-stock-toggle) { flex: 0 0 96px; text-align: center; padding: 9px 8px; }
+
+/* # 2026-11-09 | 채팅 입력부를 작게 줄이고 초기 추천 질문 표시 */
+.agent-chat-form { padding: 10px 12px; gap: 8px; }
+/* # 2026-11-10 | 채팅 입력칸과 전송 버튼 높이를 34px로 함께 축소 */
+.agent-chat-form textarea { height: 34px; padding: 7px 10px; line-height: 20px; font-size: 12px; }
+.agent-chat-form button { height: 34px; width: 32px; font-size: 18px; }
+.agent-chat-faq { padding: 10px 18px 14px; }
+.agent-chat-faq p { margin: 0 0 12px; color: var(--theme-muted); font-size: 11px; }
+.agent-chat-faq button { display: block; width: 100%; margin-bottom: 8px; padding: 11px 12px; border: 0; border-radius: 8px; background: var(--theme-soft); color: var(--theme-text); font-size: 12px; text-align: left; }
+.agent-chat-faq button:hover { background: #eeeef1; }
+.agent-chat-faq button:disabled { opacity: .5; cursor: default; }
+
+/* # 2026-11-09 | 추천 질문을 한 그룹으로 묶고 얇은 구분선으로 정돈 */
+.agent-chat-faq { padding: 12px 18px 14px; }
+.agent-chat-faq p { margin-bottom: 10px; font-weight: 500; }
+.agent-chat-faq-group { overflow: hidden; border-radius: 12px; background: var(--theme-soft); }
+.agent-chat-faq-group button { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 14px; border-radius: 0; background: transparent; line-height: 1.6; }
+.agent-chat-faq-group button + button { border-top: 1px solid var(--theme-line); }
+.agent-chat-faq-group button > span:first-child { flex: 1; }
+.agent-chat-faq-group button > span:last-child { flex-shrink: 0; color: var(--theme-muted); }
+
+/* # 2026-11-09 | 가격 API 로딩·오류·빈 상태의 공통 여백 및 재시도 버튼 */
+.price-data-state { min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 28px; text-align: center; color: var(--theme-muted); font-size: 12px; }
+.price-data-state p { margin: 0; }
+.price-data-state button { border: 0; border-radius: 7px; padding: 8px 14px; background: var(--theme-soft); color: var(--theme-text); font-size: 12px; }
+
+/* # 2026-11-09 | 회사별 펼침 카드: 오른쪽의 1장·1시간 가격을 크게 강조 */
+.provider-ranking-list > li { display: block; margin-bottom: 14px; padding: 0; border: 1px solid var(--theme-line); border-radius: 12px; overflow: hidden; }
+.provider-card-main { display: grid; grid-template-columns: 28px 36px minmax(0,1fr) auto 46px; align-items: center; gap: 14px; padding: 24px 20px; }
+/* # 2026-11-09 | 가격·단위는 중앙 정렬하고 출처도 같은 줄의 중앙에 배치 */
+.provider-card-price { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+.provider-card-main > a { align-self: center; justify-self: center; text-align: center; }
+.provider-ranking-list .provider-card-price strong { font-size: 30px; font-weight: 650; line-height: 1.2; letter-spacing: -.03em; }
+.provider-card-price small { color: var(--theme-muted); font-size: 10px; }
+.provider-details > summary { padding: 6px 20px 18px 98px; cursor: pointer; color: var(--theme-muted); font-size: 11px; }
+.provider-details-content { border-top: 1px solid var(--theme-line); padding: 16px; background: var(--theme-soft); }
+.provider-spec-toggle { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.provider-spec-toggle > span { margin-right: 8px; font-size: 11px; color: var(--theme-muted); }
+.provider-spec-toggle button { border: 0; border-radius: 5px; padding: 6px 10px; background: transparent; color: var(--theme-muted); font-size: 11px; }
+.provider-spec-toggle button[aria-pressed="true"] { background: var(--theme-selected); color: var(--theme-text); }
+.provider-details-scroll { overflow-x: auto; }
+.provider-details table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 11px; text-align: left; }
+.provider-details th { color: var(--theme-muted); font-weight: 500; font-size: 10px; }
+.provider-details th, .provider-details td { padding: 12px 10px; border-bottom: 1px solid var(--theme-line); }
+.provider-details .provider-detail-unit-price { color: var(--theme-text); font-size: 15px; font-weight: 650; }
+@media (max-width: 600px) {
+  .provider-card-main { grid-template-columns: 20px 32px minmax(0,1fr); gap: 10px; padding: 18px 14px; }
+  .provider-card-price { grid-column: 2 / -1; margin-top: 8px; }
+  .provider-card-main > a { grid-column: 3; }
+  .provider-ranking-list .provider-card-price strong { font-size: 26px; }
+  .provider-details > summary { padding-left: 56px; }
+}
+
+/* # 2026-11-09 | 접힌 카드 전체 높이를 기준으로 가격·출처를 수직 중앙 배치 */
+@media (min-width: 641px) {
+  .provider-ranking-list > li { position: relative; }
+  .provider-card-main { grid-template-columns: 28px 36px minmax(0, 1fr) 180px 46px; }
+  .provider-card-main > .provider-ranking-name { grid-column: 3; }
+  .provider-card-main > .provider-card-price { grid-column: 4; }
+  .provider-card-main > a { grid-column: 5; }
+  .provider-ranking-list > li:not(:has(details[open])) .provider-card-price {
+    position: absolute;
+    right: 80px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 180px;
+  }
+  .provider-ranking-list > li:not(:has(details[open])) .provider-card-main > a {
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 46px;
+  }
+  .provider-ranking-list > li:not(:has(details[open])) .provider-card-main { min-height: 100px; }
+  .provider-ranking-list > li:not(:has(details[open])) .provider-details > summary { padding-right: 274px; }
+}
+
+/* # 2026-11-10 | 상단·본문·푸터가 공유하는 중앙 752px 기준선과 24px 바깥 여백 */
+:root { --page-content-width: 752px; --page-gutter: 24px; }
+.gpu-navigation {
+  padding-inline: max(var(--page-gutter), calc((100% - var(--page-content-width)) / 2));
+  gap: 16px;
+}
+/* # 2026-11-10 | 본문 너비를 6등분해 호버 배경·클릭 영역을 같은 크기로 표시 */
+.gpu-navigation-tabs { flex: 1; justify-content: flex-start; gap: 0; }
+.gpu-navigation-tab { flex: 1 0 104px; justify-content: center; padding-inline: 8px; }
+.dashboard-footer-inner {
+  width: min(var(--page-content-width), calc(100% - var(--page-gutter) * 2));
+}
+.gpu-section-stack { width: 100%; }
+.gpu-product-heading,
+.gpu-content-section,
+.provider-ranking-list { width: 100%; }
+
+/* # 2026-11-10 | 중간 화면에서도 같은 본문 너비 유지. 인덱스는 본문 위로 이동 */
+@media (max-width: 1199px) {
+  .gpu-preview-content {
+    width: min(var(--page-content-width), calc(100% - var(--page-gutter) * 2));
+    max-width: none;
+    padding: 32px 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .section-index {
+    top: 54px;
+    margin-top: 0;
+    z-index: 10;
+    flex-direction: row;
+    border-left: 0;
+    border-bottom: 1px solid var(--theme-line);
+    background: var(--theme-surface);
+  }
+  .section-index-link {
+    margin: 0;
+    padding: 12px 16px;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+  }
+  .section-index-link.active { border-bottom-color: var(--theme-text); }
+}
+@media (max-width: 600px) {
+  :root { --page-gutter: 16px; }
+  .gpu-preview-content { padding-block: 24px; }
+  .gpu-navigation { gap: 12px; }
+}
+
+/* # 2026-11-10 | 로고는 인덱스 열, 제품 탭은 B300 본문 열에 맞춰 배치 */
+@media (min-width: 1200px) {
+  .gpu-navigation {
+    display: grid;
+    grid-template-columns: 144px minmax(0, 752px) 144px;
+    column-gap: 48px;
+    padding-inline: calc((100% - 1200px) / 2 + 32px);
+  }
+  .gpu-navigation-brand { grid-column: 1; justify-self: start; transform: translateX(-14px); }
+  .gpu-navigation-tabs { grid-column: 2; width: 100%; }
+  /* # 2026-11-10 | 넓은 화면에서 모든 탭을 정확히 같은 너비로 분배 */
+  .gpu-navigation-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 8px; }
+}
+
+/* # 2026-11-10 | 그래프 계약 유형 버튼 세 개를 동일한 크기로 가운데 정렬 */
+.market-history-legend button {
+  width: 96px;
+  height: 32px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 96px;
+  white-space: nowrap;
+}
+.market-history-legend button i { flex-shrink: 0; }
+
+/* # 2026-11-10 | 가격 비교 목록 아래 중앙에 10개씩 더보기 버튼 배치 */
+.provider-show-more { display: flex; justify-content: center; padding: 16px 0 32px; }
+.provider-show-more button {
+  min-width: 140px;
+  min-height: 40px;
+  padding: 10px 24px;
+  border: 1px solid var(--theme-line);
+  border-radius: 8px;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  font-size: 12px;
+}
+.provider-show-more button:hover { background: var(--theme-soft); }
+
+/* # 2026-11-10 | 견적 문의 문구는 숫자 가격보다 작은 14px로 표시 */
+.provider-ranking-list .provider-card-price strong.provider-quote-label { font-size: 14px; font-weight: 500; letter-spacing: 0; }
+
+/* # 2026-11-10 | 첫 탭의 가운데 정렬된 B300 글자를 본문 제목 시작선에 맞춤 */
+@media (min-width: 1200px) {
+  .gpu-navigation-tabs { transform: translateX(-48px); }
+}
+
+/* # 2026-11-10 | 긴 사업자 목록은 선택창 안에서 스크롤 */
+.filter-select-options { max-height: 260px; overflow-y: auto; overscroll-behavior: contain; }
+.filter-select-trigger:disabled, .filter-apply:disabled { opacity: .55; cursor: default; }
+.filter-provider-error { font-size: 12px; color: #a23838; }
+.filter-provider-error button { border: 0; background: transparent; font-size: inherit; text-decoration: underline; }
+
+/* # 2026-11-10 | 마스코트 왼쪽에 질문 안내 말풍선 표시 */
+.agent-chat-invitation {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 10px 14px;
+  border: 1px solid var(--theme-line);
+  border-radius: 12px;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  box-shadow: 0 3px 14px #0000000a;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.agent-chat-invitation::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  top: calc(50% - 5px);
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  border-top: 1px solid var(--theme-line);
+  border-right: 1px solid var(--theme-line);
+  background: var(--theme-surface);
+}
+
+/* # 2026-11-10 | 상단 오른쪽 화면 모드 전환 버튼 */
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--theme-text);
+}
+.theme-toggle:hover { background: var(--theme-selected); }
+@media (min-width: 1200px) {
+  .theme-toggle { grid-column: 3; grid-row: 1; justify-self: start; }
+}
+:root[data-theme="dark"] .gpu-navigation-brand img,
+:root[data-theme="dark"] .dashboard-footer-brand img,
+:root[data-theme="dark"] .agent-chat-launcher img { filter: invert(1); }
+:root[data-theme="dark"] .market-history-svg line[stroke="#e9e9ed"] { stroke: var(--theme-line); }
+:root[data-theme="dark"] .market-history-svg circle[stroke="#fff"] { stroke: var(--theme-surface); }
+:root[data-theme="dark"] .market-history-extrema text { stroke: var(--theme-surface); }
+:root[data-theme="dark"] .market-history-svg path[stroke="#2864ed"] { stroke: #719bff; }
+:root[data-theme="dark"] .market-history-svg path[stroke="#159a78"] { stroke: #43c6a1; }
+:root[data-theme="dark"] .market-history-svg path[stroke="#e98236"] { stroke: #f5a66c; }
+
+/* # 2026-11-10 | 사업 소개 페이지도 공통 다크모드 색상 사용 */
+:root[data-theme="dark"] .landing-view {
+  --ink: var(--theme-text);
+  --ink-2: var(--theme-text);
+  --muted: var(--theme-secondary);
+  --line: var(--theme-line);
+  --line-soft: var(--theme-line);
+  --surface: var(--theme-surface);
+  --ground: var(--theme-surface);
+}
+:root[data-theme="dark"] .landing-view .landing {
+  background: var(--theme-surface);
+  color: var(--theme-text);
+}
+:root[data-theme="dark"] .landing-view .landing::before { opacity: .1; }
+:root[data-theme="dark"] .landing-view .landing::after { opacity: .04; }
+:root[data-theme="dark"] .landing-view .hero-pill,
+:root[data-theme="dark"] .landing-view .feature-overview,
+:root[data-theme="dark"] .landing-view .feature-tile,
+:root[data-theme="dark"] .landing-view .feature-icon,
+:root[data-theme="dark"] .landing-view .feature-tags span {
+  background: var(--theme-soft);
+  border-color: var(--theme-line);
+  color: var(--theme-secondary);
+}
+:root[data-theme="dark"] .landing-view .hero-content h1,
+:root[data-theme="dark"] .landing-view .feature-overview h2,
+:root[data-theme="dark"] .landing-view .feature-tile h3,
+:root[data-theme="dark"] .landing-view .feature-metrics strong { color: var(--theme-text); }
+:root[data-theme="dark"] .landing-view .hero-copy,
+:root[data-theme="dark"] .landing-view .feature-overview > p,
+:root[data-theme="dark"] .landing-view .feature-tile > p,
+:root[data-theme="dark"] .landing-view .feature-metrics span { color: var(--theme-secondary); }
+
+/* # 2026-11-10 | 다크 화면과 자연스럽게 이어지는 짙은 회색 그래프와 은은한 눈금 */
+:root[data-theme="dark"] .market-history-plot {
+  background: #1b1c21;
+  border-radius: 12px;
+}
+:root[data-theme="dark"] .market-history-svg line[stroke="#e9e9ed"] {
+  stroke: #393c46;
+  stroke-width: 1;
+}
+:root[data-theme="dark"] .market-history-svg text { fill: #b7bbc7; }
+:root[data-theme="dark"] .market-history-extrema text { stroke: #1b1c21; }
+:root[data-theme="dark"] .market-history-svg circle[stroke="#fff"] { stroke: #1b1c21; }
+
+/* # 2026-11-10 | 채팅 기존 배치 유지. 실패·중단과 명시적 재시도만 안내 */
+.agent-message > small { display: block; margin-top: 6px; font-size: 11px; color: var(--theme-muted); }
+.agent-chat-error button { padding: 0; border: 0; background: transparent; color: inherit; font-size: inherit; text-decoration: underline; }
+
+/* # 2026-11-11 | 기존 말풍선 색·여백 유지, 답변 내부 문단·목록·표만 정리 */
+.agent-answer { padding: 12px 14px; border-radius: 12px; background: var(--theme-soft); line-height: 1.65; }
+.agent-answer p { padding: 0; border-radius: 0; background: none; white-space: normal; }
+.agent-answer > * { margin: 0 0 12px; }
+.agent-answer > :last-child { margin-bottom: 0; }
+.agent-answer :is(h1,h2,h3,h4,h5,h6) { font-size: 14px; font-weight: 700; line-height: 1.5; margin: 16px 0 8px; }
+.agent-answer > :first-child { margin-top: 0; }
+.agent-answer strong { font-weight: 700; }
+.agent-answer :is(ul,ol) { list-style: revert; padding: 0 0 0 18px; margin: 8px 0 12px; font-size: inherit; color: inherit; }
+.agent-answer li + li { margin-top: 6px; }
+.agent-answer li > p { margin: 0; }
+.agent-answer blockquote { margin-left: 0; padding-left: 10px; border-left: 2px solid var(--theme-line); color: var(--theme-muted); }
+.agent-answer code { font-size: 0.9em; font-family: ui-monospace, monospace; }
+.agent-answer pre { overflow-x: auto; white-space: pre; padding: 8px; }
+.agent-answer-table { max-width: 100%; overflow-x: auto; margin: 12px 0; }
+.agent-answer table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.agent-answer :is(th,td) { padding: 7px 9px; border-bottom: 1px solid var(--theme-line); text-align: left; min-width: 70px; }
+.agent-answer th { font-weight: 700; }
+.agent-answer hr { border: 0; border-top: 1px solid var(--theme-line); }
+
+.agent-answer > p:not(:last-child) { margin-bottom: 12px; }
+
+/* # 2026-11-11 | B안 원형 보내기 버튼: 입력창과 같은 34px 높이, 아이콘 중앙 정렬 */
+.agent-chat-form button { width: 34px; height: 34px; padding: 0; border-radius: 50%; display: grid; place-items: center; transition: opacity .15s ease, transform .15s ease; }
+.agent-chat-form button:not(:disabled):hover { opacity: .85; }
+.agent-chat-form button:not(:disabled):active { transform: scale(.94); }
+.agent-chat-form button:focus-visible { outline: 2px solid #1464f4; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .agent-chat-form button { transition: none; } }
+
+/* # 2026-11-11 | 마스코트 호버 확대·그림자 강조와 클릭 눌림 효과 */
+.agent-chat-launcher { transition: transform .18s ease, box-shadow .18s ease; }
+@media (hover: hover) {
+  .agent-chat-launcher:hover { transform: scale(1.06); box-shadow: 0 6px 24px #00000030; }
+  :root[data-theme="dark"] .agent-chat-launcher:hover { box-shadow: 0 6px 24px #00000070; }
+}
+.agent-chat-launcher:active { transform: scale(.96); box-shadow: 0 2px 10px #00000024; }
+@media (prefers-reduced-motion: reduce) {
+  .agent-chat-launcher { transition: none; }
+  .agent-chat-launcher:hover, .agent-chat-launcher:active { transform: none; }
+}
+
+/* # 2026-11-11 | 숫자 카운트업 중 자릿수 폭 유지 */
+.price-summary-value { font-variant-numeric: tabular-nums; }
+
+/* # 2026-11-11 | 첫 구역은 제목부터 시작, 이후 구역은 구분선 위아래 24px 간격 */
+#price-history.gpu-content-section > h2 { margin-top: 0; }

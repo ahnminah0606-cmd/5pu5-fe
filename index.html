@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- # 2026-11-05 | React 앱이 표시되는 기본 HTML 문서 -->
+
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- # 2026-11-10 | 첫 화면부터 저장된 모드를 적용해 밝은 화면이 순간적으로 뜨는 현상 방지 -->
+    <script>
+      try {
+        const saved = localStorage.getItem('5pus-theme');
+        document.documentElement.dataset.theme = ['light', 'dark'].includes(saved) ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch { document.documentElement.dataset.theme = 'light'; }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="5PUS GPU 가격 비교 React 데모" />
+    <!-- # 2026-11-05 | 브라우저 탭 아이콘에 오푸스 마스코트 사용 -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>5PUS GPU 가격 대시보드</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

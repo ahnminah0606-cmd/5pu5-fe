@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "5PUS 개발 서버 자동 실행",
+      "type": "shell",
+      "command": "if lsof -nP -iTCP:3000 -sTCP:LISTEN >/dev/null 2>&1; then echo '3000번 포트가 이미 사용 중입니다. 기존 서버를 확인하세요.'; else npm run dev; fi",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "runOptions": { "runOn": "folderOpen", "instanceLimit": 1 },
+      "presentation": { "reveal": "silent", "panel": "dedicated", "close": false }
+    }
+  ]
+}
