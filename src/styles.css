@@ -957,3 +957,18 @@ html {
 .agent-chat-form button:not(:disabled):active { transform: scale(.94); }
 .agent-chat-form button:focus-visible { outline: 2px solid #1464f4; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .agent-chat-form button { transition: none; } }
+
+/* # 2026-11-11 | 마스코트 호버 확대·그림자 강조와 클릭 눌림 효과 */
+.agent-chat-launcher { transition: transform .18s ease, box-shadow .18s ease; }
+@media (hover: hover) {
+  .agent-chat-launcher:hover { transform: scale(1.06); box-shadow: 0 6px 24px #00000030; }
+  :root[data-theme="dark"] .agent-chat-launcher:hover { box-shadow: 0 6px 24px #00000070; }
+}
+.agent-chat-launcher:active { transform: scale(.96); box-shadow: 0 2px 10px #00000024; }
+@media (prefers-reduced-motion: reduce) {
+  .agent-chat-launcher { transition: none; }
+  .agent-chat-launcher:hover, .agent-chat-launcher:active { transform: none; }
+}
+
+/* # 2026-11-11 | 숫자 카운트업 중 자릿수 폭 유지 */
+.price-summary-value { font-variant-numeric: tabular-nums; }
