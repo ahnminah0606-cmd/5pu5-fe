@@ -4,6 +4,8 @@ import FilterSelect from './FilterSelect.jsx';
 import RangeFilter from './RangeFilter.jsx';
 import usePriceData from '../hooks/usePriceData.js';
 import { filtersFromMetadata } from '../utils/filterMetadata.js';
+import { providerPriceQuery } from '../services/priceApi.js';
+import { providerCounts } from '../utils/providerCounts.js';
 import { regionLabel } from '../utils/regionLabel.js';
 const labels = { on_demand: 'On-Demand', spot: 'Spot', reserved: 'Reserved' };
 
@@ -16,6 +18,9 @@ export default function GpuFilterPanel({ model, appliedFilters, onApply }) {
   const change = (key, value) => setDraft({ ...values, [key]: value });
   const placeholder = state.status === 'loading' ? '불러오는 중…' : metadata?.empty ? '데이터 준비 중' : '조회 불가';
   const terms = metadata?.billing_types.find(item => item.code === values?.billingType)?.contract_months || [];
+  // # 2026-11-13 | 적용 전 초안 조건으로 개수만 미리 조회. 실제 목록은 적용 시에만 변경
+  const preview = usePriceData('providers', providerPriceQuery(model, { ...values, contractOptions: terms }, values?.billingType || 'all'), { enabled: !disabled, delayMs: 350 });
+  const previewCount = providerCounts(preview.data || []).configurations;
   function range(label, unit, key, rangeKey, step = 1) {
     const bounds = metadata?.ranges[rangeKey];
     if (!bounds) return <fieldset className="range-filter" disabled><legend>{label} <span>{unit}</span></legend><div className="range-values"><span>데이터 준비 중</span></div></fieldset>;
@@ -45,6 +50,6 @@ export default function GpuFilterPanel({ model, appliedFilters, onApply }) {
       {range('GPU 수량', '장 / 인스턴스', 'gpuCount', 'gpu_count')}
       {range('가격 범위', 'USD / GPU-hour', 'price', 'price', 0.01)}
     </div>
-    <div className="gpu-filter-actions"><button className="filter-apply" type="submit" disabled={disabled}>적용</button></div>
+    <div className="gpu-filter-actions"><span className="filter-result-count" role="status" aria-live="polite">{disabled ? '' : preview.status === 'success' ? <>검색 결과 <strong>{previewCount}개</strong></> : preview.status === 'error' ? <>개수 조회 실패 <button type="button" onClick={preview.retry}>다시 시도</button></> : '검색 결과 확인 중…'}</span><button className="filter-apply" type="submit" disabled={disabled}>적용</button></div>
   </form>;
 }
