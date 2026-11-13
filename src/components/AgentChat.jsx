@@ -13,6 +13,8 @@ const answerComponents = {
 export default function AgentChat({ model, filters }) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 600px)').matches);
+  const dialog = useRef(null);
   const id = useId();
   const field = useRef(null);
   const launcher = useRef(null);
@@ -34,13 +36,55 @@ export default function AgentChat({ model, filters }) {
     memory_gb_range: model === 'H100' ? filters.memory.map(value => Math.max(80, Math.min(94, value))) : null,
     price_usd_per_gpu_hour_range: filters.price,
   });
+  // # 2026-11-13 | 모바일 전체 화면과 데스크톱 플로팅 채팅을 동일한 대화 상태로 전환
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 600px)');
+    const update = () => setCompact(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
+    if (!open || !compact) return;
+    const panel = dialog.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    // 전체 화면 뒤의 가격·메뉴에 키보드 포커스가 넘어가지 않도록 잠시 비활성화
+    const siblings = [...panel.parentElement.children].filter(element => element !== panel && element !== launcher.current);
+    const previousInert = siblings.map(element => element.inert);
+    siblings.forEach(element => { element.inert = true; });
+    const viewport = window.visualViewport;
+    const fit = () => {
+      panel.style.setProperty('--chat-visible-height', `${viewport?.height ?? window.innerHeight}px`);
+      panel.style.setProperty('--chat-visible-top', `${viewport?.offsetTop ?? 0}px`);
+    };
+    fit();
+    viewport?.addEventListener('resize', fit);
+    viewport?.addEventListener('scroll', fit);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      siblings.forEach((element, index) => { element.inert = previousInert[index]; });
+      viewport?.removeEventListener('resize', fit);
+      viewport?.removeEventListener('scroll', fit);
+      panel.style.removeProperty('--chat-visible-height');
+      panel.style.removeProperty('--chat-visible-top');
+    };
+  }, [open, compact]);
   useEffect(() => { if (open) field.current?.focus(); }, [open]);
   useEffect(() => { if (open) bottom.current?.scrollIntoView({ block: 'nearest' }); }, [open, chat.messages, chat.pending, chat.error]);
   function close() { setOpen(false); launcher.current?.focus(); }
 
   return <>
-    {open && <section id={id} className="agent-chat" role="dialog" aria-label="GPU 가격 질문" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } }}>
-      <header className="agent-chat-header"><button type="button" onClick={close} aria-label="채팅 닫기">×</button></header>
+    {open && <section ref={dialog} id={id} className="agent-chat" role="dialog" aria-modal={compact ? true : undefined} aria-label="GPU 가격 질문" onKeyDown={event => {
+      if (event.key === 'Escape') { event.stopPropagation(); close(); }
+      // # 2026-11-13 | 모바일 모달의 Tab 이동은 채팅창 안에서 순환
+      if (compact && event.key === 'Tab') {
+        const controls = [...event.currentTarget.querySelectorAll('button:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]')];
+        const first = controls[0], last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+      }
+    }}>
+      <header className="agent-chat-header"><img className="agent-chat-brand" src="/assets/5PUS-master.svg" alt="5PUS" width="56" height="24" /><button type="button" onClick={close} aria-label="채팅 닫기">×</button></header>
       {/* # 2026-11-10 | 첫 질문을 보내면 추천 목록을 숨겨 대화 공간 확보 */}
       {!chat.messages.length && !chat.pending && <div className="agent-chat-faq">
         <p>자주 묻는 질문</p>

@@ -65,7 +65,9 @@ export default function ProviderList({ model, filters, filterMetadataState }) {
     finally { setExporting(false); }
   }
   return <div className="provider-ranking">
-    <div className="provider-export-toolbar"><button type="button" onClick={exportExcel} disabled={exporting || state.status !== 'success' || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드 ↓'}</button></div>
+    {/* # 2026-11-13 | 제목·엑셀 버튼을 같은 행에 배치해 음수 여백 없이 수직 중앙 정렬 */}
+    <div className="provider-section-heading"><h2 id="comparison-guide-title">가격 비교</h2>
+    <div className="provider-export-toolbar"><button type="button" onClick={exportExcel} disabled={exporting || state.status !== 'success' || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드 ↓'}</button></div></div>
     {/* # 2026-11-13 | 계약 탭별 전체 응답 집계. 조회 중에는 이전 개수 표시하지 않음 */}
     <p className="provider-result-count" role="status" aria-live="polite">{state.status === 'success' ? `사업자 ${counts.providers}곳 · 조회된 상품 구성 ${counts.configurations}개` : state.status === 'loading' ? '조회 결과 확인 중…' : '조회 결과를 확인하지 못했어요'}</p>
     {exportError && <p role="alert">{exportError}</p>}

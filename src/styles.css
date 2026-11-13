@@ -999,3 +999,52 @@ html {
 .price-changes table { width: 100%; border-collapse: collapse; font-size: 11px; white-space: nowrap; }
 .price-changes th, .price-changes td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--theme-line); }
 .price-changes th { color: var(--theme-muted); font-weight: 500; }
+
+/* # 2026-11-13 | 기존 색상·글자 크기를 유지한 전체 기준선·간격 보정 */
+.provider-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+.gpu-content-section .provider-section-heading h2 { margin: 0; }
+.provider-section-heading .provider-export-toolbar { margin: 0; flex-shrink: 0; }
+.provider-details > summary { padding-left: 112px; }
+/* 사용 시간 제목은 ‘시간’ 단위까지 포함한 행이 아닌 입력칸의 중앙에 정렬 */
+.cost-calculator-hours { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; min-width: 0; }
+.cost-calculator-hours label { grid-column: 1; text-align: center; }
+.cost-calculator-hours > div { display: contents; }
+.cost-calculator-hours input { grid-column: 1; grid-row: 2; }
+.cost-calculator-hours > div > span { grid-column: 2; grid-row: 2; align-self: center; }
+/* 상세 표 숫자는 열별 오른쪽 기준선을 공유 */
+.provider-details :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(4), :nth-child(5), :nth-child(7), :nth-child(8)) { text-align: right; font-variant-numeric: tabular-nums; }
+.provider-ranking-name > span { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .provider-card-main { grid-template-columns: 20px 32px minmax(0, 1fr); gap: 10px; padding: 18px 14px; }
+  .provider-card-price { grid-column: 2 / -1; margin-top: 8px; }
+  .provider-card-main > a { grid-column: 3; }
+  .provider-details > summary { padding-left: 86px; }
+}
+/* 채팅의 추천 질문과 입력창을 동일한 좌우 안쪽 여백에 맞춤 */
+.agent-chat-faq, .agent-chat-messages { padding-inline: 12px; }
+
+/* # 2026-11-13 | 앱 크기에서는 채팅을 전체 화면으로 표시. 데스크톱 크기·디자인은 유지 */
+@media (max-width: 600px) {
+  .agent-chat {
+    inset: var(--chat-visible-top, 0px) 0 auto;
+    width: 100%;
+    height: var(--chat-visible-height, 100dvh);
+    max-height: none;
+    z-index: 100;
+    border-radius: 0;
+    box-shadow: none;
+    overscroll-behavior: contain;
+  }
+  .agent-chat + .agent-chat-launcher { display: none; }
+  .agent-chat-header { flex-shrink: 0; padding-top: max(8px, env(safe-area-inset-top)); padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+  .agent-chat-header button { width: 44px; height: 44px; }
+  .agent-chat-faq { flex-shrink: 1; min-height: 0; max-height: 45%; overflow-y: auto; }
+  .agent-chat-form { flex-shrink: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  /* iOS에서 입력 초점 시 페이지가 확대되어 전체 화면이 어긋나는 현상 방지 */
+  .agent-chat-form textarea { font-size: 16px; }
+}
+
+/* # 2026-11-13 | 채팅 상단 브랜드와 닫기 버튼을 같은 중심선으로 배치 */
+.agent-chat-header { justify-content: space-between; align-items: center; padding-inline: 12px; }
+.agent-chat-brand { display: block; width: 56px; height: 24px; object-fit: contain; }
+:root[data-theme="dark"] .agent-chat-brand { filter: invert(1); }
