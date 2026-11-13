@@ -42,6 +42,17 @@ export default function App() {
     contractOptions: reservedTermOptions(filterMetadataState.data) };
   const [activeSection, setActiveSection] = useState(sections[0].id);
 
+  // # 2026-11-13 | 필터 전체는 003에만 전달. 전체를 지원하지 않는 001은 마지막 개별 계약을 유지
+  function applyGpuFilters(model, filters) {
+    setSelectedGpu(model);
+    setFiltersByModel(current => {
+      const previous = current[model] || createDefaultFilters();
+      const summaryBillingType = previous.billingType === 'all' ? previous.summaryBillingType || 'on_demand' : previous.billingType;
+      return { ...current, [model]: { ...previous, ...filters, summaryBillingType,
+        comparisonBillingType: filters.billingType, filterRevision: (previous.filterRevision || 0) + 1 } };
+    });
+  }
+
   function showDashboard() {
     setOpening(false);
     setDashboard(true);
@@ -92,8 +103,7 @@ export default function App() {
         onHome={showDashboard}
         filtersByModel={filtersByModel}
         onApplyFilters={(model, filters) => {
-          setSelectedGpu(model);
-          setFiltersByModel(current => ({ ...current, [model]: filters }));
+          applyGpuFilters(model, filters);
           showDashboard();
         }}
       />
@@ -118,10 +128,7 @@ export default function App() {
         onGpuChange={setSelectedGpu}
         onHome={showDashboard}
         filtersByModel={filtersByModel}
-        onApplyFilters={(model, filters) => {
-          setSelectedGpu(model);
-          setFiltersByModel(current => ({...current, [model]: filters}));
-        }}
+        onApplyFilters={applyGpuFilters}
       />
       <main id="main-content" className="gpu-preview-content" tabIndex={-1}>
         <SectionIndex sections={sections} activeSection={activeSection} />
@@ -142,7 +149,7 @@ export default function App() {
                 model={selectedGpu}
                 filters={currentFilters}
                 filterMetadataState={filterMetadataState}
-                billingType={filtersByModel[selectedGpu]?.billingType || 'on_demand'}
+                billingType={filtersByModel[selectedGpu]?.billingType === 'all' ? filtersByModel[selectedGpu]?.summaryBillingType || 'on_demand' : filtersByModel[selectedGpu]?.billingType || 'on_demand'}
                 contractMonths={filtersByModel[selectedGpu]?.contractMonths}
                 onBillingTypeChange={(billingType, months) => setFiltersByModel(current => ({
                   ...current,

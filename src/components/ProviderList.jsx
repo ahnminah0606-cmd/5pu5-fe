@@ -10,7 +10,11 @@ import ProviderDetails from './ProviderDetails.jsx';
 const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'], ['custom', 'Custom']];
 
 export default function ProviderList({ model, filters, filterMetadataState }) {
-  const [selectedTab, setSelectedTab] = useState('all');
+  // # 2026-11-13 | 필터 적용 때 계약 탭 동기화. 이후 목록 탭은 독립적으로 선택 가능
+  const selectionKey = JSON.stringify([model, filters.filterRevision, filters.comparisonBillingType]);
+  const [tabSelection, setTabSelection] = useState(null);
+  const selectedTab = tabSelection?.key === selectionKey ? tabSelection.tab : filters.comparisonBillingType || 'all';
+  const setSelectedTab = tab => setTabSelection({ key: selectionKey, tab });
   const [stockSelection, setStockSelection] = useState({ key: '', hidden: false });
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');

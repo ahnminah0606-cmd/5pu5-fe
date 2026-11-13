@@ -1048,3 +1048,13 @@ html {
 .agent-chat-header { justify-content: space-between; align-items: center; padding-inline: 12px; }
 .agent-chat-brand { display: block; width: 56px; height: 24px; object-fit: contain; }
 :root[data-theme="dark"] .agent-chat-brand { filter: invert(1); }
+
+/* # 2026-11-13 | 좁은 화면의 모델 탭 스크롤바는 숨기고 상단 54px 높이 유지. 좌우 스와이프·키보드 이동은 보존 */
+.gpu-navigation-tabs {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  min-height: 0;
+}
+.gpu-navigation-tabs::-webkit-scrollbar { display: none; width: 0; height: 0; }

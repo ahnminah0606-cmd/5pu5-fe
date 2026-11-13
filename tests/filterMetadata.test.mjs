@@ -49,3 +49,11 @@ test('한쪽만 변경했다면 반대쪽 기본 경계는 새 서버 범위로 
   assert.deepEqual(result.gpuCount, [2, 128]);
   assert.deepEqual(result.price, [0, 20]);
 });
+
+// # 2026-11-13 | 전체는 서버 계약 유형이 아닌 FE 조회 옵션. 저장·재열기 시 개별 계약으로 바뀌지 않음
+ test('전체 계약 선택을 유지하며 기간 제한은 생략', () => {
+  const result = filtersFromMetadata(metadata, { billingType: 'all', contractMonths: '36' });
+  assert.equal(result.billingType, 'all');
+  assert.equal(result.contractMonths, 'all');
+  assert.equal(filtersFromMetadata({ ...metadata, billing_types: [] }).billingType, 'all');
+});
