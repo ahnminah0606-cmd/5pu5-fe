@@ -1,4 +1,5 @@
 // # 2026-11-11 | PRICE-005 응답만으로 모델별 초기값·유효 선택값 결정
+import { createDefaultFilters } from './filterDefaults.js';
 export function filtersFromMetadata(metadata, previous = {}) {
   const ranges = metadata.ranges;
   const billing = metadata.billing_types.some(item => item.code === previous.billingType)
@@ -8,6 +9,11 @@ export function filtersFromMetadata(metadata, previous = {}) {
   const range = (name, value) => {
     const bounds = ranges[name];
     if (!bounds) return null;
+    // # 2026-11-13 | 이전 기본 경계를 사용자 지정으로 오인하지 않도록 새 서버 전체 범위로 복원
+    const legacyKeys = { gpu_count: 'gpuCount', price: 'price', memory_gb: 'memory' };
+    const old = previous.ranges?.[name];
+    const defaults = old ? [old.min, old.max] : createDefaultFilters()[legacyKeys[name]];
+    if (Array.isArray(value)) value = value.map((item, index) => item === defaults[index] ? [bounds.min, bounds.max][index] : item);
     return Array.isArray(value) && value.length === 2 && value.every(Number.isFinite)
       && value[0] >= bounds.min && value[1] <= bounds.max && value[0] <= value[1]
       ? value : [bounds.min, bounds.max];

@@ -6,6 +6,7 @@ import { providerSourceUrls } from './providerSourceUrls.js';
 import { getDemoConfigurations } from './demoConfigurations.js';
 import { createDefaultFilters } from '../utils/filterDefaults.js';
 import { GPU_MODELS } from '../utils/gpuModels.js';
+import { selectedReservedTerm } from '../utils/contractTerms.js';
 
 const resources = { summary: 'summary', history: 'history', providers: 'providers', offering: 'offerings', filters: 'filters', models: 'models' };
 const price = value => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
@@ -71,7 +72,8 @@ export function normalizePriceResponse(resource, data) {
       if (!row || !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || !Number.isFinite(Date.parse(row.date)) || !types[row.billing_type]
         || ![row.min_price, row.median_price, row.max_price].every(price)
         || !count(row.provider_count) || !count(row.offering_count)
-        || (row.billing_type === 'reserved' && ![12, 36].includes(row.contract_months))) return invalid();
+        // # 2026-11-13 | PRICE-002: 약정기간 미확인(null)도 정상 이력이며 12/36개월로 추정하지 않음
+        || (row.billing_type === 'reserved' && row.contract_months !== null && ![12, 36].includes(row.contract_months))) return invalid();
       if (row.median_price === null) return null;
       if (row.min_price === null || row.max_price === null || row.min_price > row.median_price || row.median_price > row.max_price) return invalid();
       return { ...row, billing_type: types[row.billing_type], reservation_months: row.contract_months ?? null };
@@ -94,14 +96,16 @@ export function normalizePriceResponse(resource, data) {
       if (!Array.isArray(configurations)) return invalid();
       const configIds = new Set();
       configurations.forEach(config => {
-        if (!config || typeof config.id !== 'string' || configIds.has(config.id) || typeof config.name !== 'string'
+        // # 2026-11-13 | PRICE-003 상품명 null은 정상. 잘못된 숫자·객체 이름만 거부
+        if (!config || typeof config.id !== 'string' || configIds.has(config.id) || (config.name !== null && typeof config.name !== 'string')
           || !Number.isInteger(config.gpu_count) || config.gpu_count < 1
           || !price(config.normalized_price_usd_per_gpu_hour) || !price(config.node_price_usd_per_hour)
           || !['on_demand', 'spot', 'reserved', 'custom'].includes(config.billing_type)
           || ![config.memory_gb_per_gpu, config.vcpu, config.ram_gb].every(value => value == null || (Number.isFinite(value) && value >= 0))) return invalid();
         configIds.add(config.id);
       });
-      return { id: row.id, name: row.name, prices: row.prices, configurations,
+      return { id: row.id, name: row.name, prices: row.prices,
+        configurations: configurations.map(config => ({ ...config, name: config.name ?? '상품명 없음' })),
         logo: safeUrl(row.logo_url), sourceUrl: safeUrl(row.source_url),
         checkedAt: row.fetched_at || null, status: statuses[row.availability] || 'Not reported' };
     });
@@ -118,7 +122,8 @@ function demoResponse(resource, query) {
     const configurations = providers.flatMap(provider => getDemoConfigurations(model, provider));
     const bounds = values => values.length ? { min: Math.min(...values), max: Math.max(...values) } : null;
     return normalizePriceResponse('filters', { gpu_model: model,
-      regions: providers.length ? [{ code: 'us-east', label: 'US East' }, { code: 'us-west', label: 'US West' }, { code: 'eu', label: 'EU' }] : [],
+      // # 2026-11-13 | 데모도 국가 코드 형태로 통일. API 모드에서는 서버 regions 원문만 사용
+      regions: providers.length ? [{ code: 'US', label: 'United States' }, { code: 'DE', label: 'Germany' }] : [],
       providers: providers.map(provider => ({ id: provider.id || provider.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), name: provider.name })).sort((a, b) => a.name.localeCompare(b.name)),
       billing_types: ['on_demand', 'spot', 'reserved'].filter(code => configurations.some(row => row.billing_type === code))
         .map(code => ({ code, contract_months: code === 'reserved' ? [12, 36] : [] })),
@@ -193,7 +198,8 @@ export function priceFilterQuery(model, filters = {}) {
   const defaults = createDefaultFilters();
   const names = { gpuCount: 'gpu_count', price: 'price', memory: 'memory_gb' };
   const boundary = (key, index) => filters.ranges ? filters.ranges[names[key]]?.[index === 0 ? 'min' : 'max'] : defaults[key][index];
-  const changed = (key, index) => filters[key]?.[index] != null && filters[key][index] !== boundary(key, index)
+  const changed = (key, index) => (!filters.ranges || filters.ranges[names[key]] != null)
+    && filters[key]?.[index] != null && filters[key][index] !== boundary(key, index)
     ? filters[key][index] : undefined;
   return { gpu_model: model, region: filters.region || 'all', provider: filters.provider || 'all',
     gpu_count_min: changed('gpuCount', 0), gpu_count_max: changed('gpuCount', 1),
@@ -204,7 +210,7 @@ export function priceFilterQuery(model, filters = {}) {
 
 // # 2026-11-11 | PRICE-003: 약정기간은 All/Reserved에서만 사용. 전체 기간은 생략
 export function providerPriceQuery(model, filters = {}, billingType = 'all', hideUnknown = false) {
-  const months = Number(filters.contractMonths);
+  const months = filters.contractOptions ? selectedReservedTerm(filters.contractOptions, filters.contractMonths) : Number(filters.contractMonths);
   return { ...priceFilterQuery(model, filters), billing_type: billingType,
     contract_months: ['all', 'reserved'].includes(billingType) && [12, 36].includes(months) ? months : null,
     include_unknown_stock: !hideUnknown };

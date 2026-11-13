@@ -30,7 +30,7 @@ test('가격 문자열·음수·순서 오류를 거부', () => {
   }
 });
 test('HTTP 오류 시 데모로 대체하지 않음', async () => {
-  const api = createPriceApi({ mode: 'api', baseUrl: '/api/prices', fetchImpl: async () => ({ ok: false, status: 503 }) });
+  const api = createPriceApi({ mode: 'api', baseUrl: '/api/v1/prices', fetchImpl: async () => ({ ok: false, status: 503 }) });
   await assert.rejects(api('summary', {}), /503/);
 });
 test('JSON 오류·네트워크 오류를 처리', async () => {
@@ -191,4 +191,64 @@ test('006은 파라미터 없이 조회하고 배열 응답·빈 목록 허용',
   assert.deepEqual(normalizePriceResponse('models', []), []);
   assert.throws(() => normalizePriceResponse('models', [rows[0], rows[0]]));
   assert.throws(() => normalizePriceResponse('models', [{ gpu_model_id: '', model_name: 'H100' }]));
+});
+
+// # 2026-11-13 | 이름 없는 상품 하나 때문에 사업자 전체 목록이 실패하지 않도록 검증
+ test('003 상품명 null은 대체 문구로 표시하고 다른 상품과 가격은 유지', () => {
+  const config = { id: 'unnamed', name: null, gpu_count: 8, billing_type: 'on_demand', normalized_price_usd_per_gpu_hour: 2.5, node_price_usd_per_hour: 20 };
+  const payload = { unit: 'USD/GPU-hour', providers: [{ id: 'one', name: '사업자', prices: { on_demand: 2.5 }, logo_url: null,
+    configurations: [config, { ...config, id: 'named', name: 'H100 Node' }] }] };
+  const [provider] = normalizePriceResponse('providers', payload);
+  assert.equal(provider.configurations.length, 2);
+  assert.equal(provider.configurations[0].name, '상품명 없음');
+  assert.equal(provider.configurations[1].name, 'H100 Node');
+  assert.equal(provider.configurations[0].gpu_count, 8);
+  assert.equal(provider.configurations[0].normalized_price_usd_per_gpu_hour, 2.5);
+  assert.equal(provider.logo, null);
+  assert.equal(payload.providers[0].configurations[0].name, null);
+  for (const name of [123, {}]) assert.throws(() => normalizePriceResponse('providers', { ...payload, providers: [{ ...payload.providers[0], configurations: [{ ...config, name }] }] }));
+});
+
+// # 2026-11-13 | 005 국가 코드가 요약·추이·목록 요청에 변환 없이 전달되는지 확인
+ test('서버 리전 US를 요약·추이·목록 URL에 그대로 전송', async () => {
+  const requested = [];
+  const api = createPriceApi({ mode: 'api', baseUrl: 'https://example.com/api/v1/prices', fetchImpl: async url => {
+    const parsed = new URL(url);
+    requested.push(parsed);
+    if (parsed.pathname.endsWith('/history')) return json({ unit: 'USD/GPU-hour', snapshot_date: null, rows: [] });
+    if (parsed.pathname.endsWith('/providers')) return json({ unit: 'USD/GPU-hour', providers: [] });
+    return json(summary);
+  } });
+  for (const resource of ['summary', 'history', 'providers']) await api(resource, priceFilterQuery('B300', { region: 'US' }));
+  assert.equal(requested.length, 3);
+  for (const url of requested) assert.equal(url.searchParams.get('region'), 'US');
+});
+
+test('005 기간 목록이 비면 회사 목록도 저장된 12개월을 생략', async () => {
+  let requested;
+  const api = createPriceApi({ mode: 'api', baseUrl: 'https://example.com/api/v1/prices', fetchImpl: async url => { requested = new URL(url); return json({ unit: 'USD/GPU-hour', providers: [] }); } });
+  await api('providers', providerPriceQuery('B300', { contractMonths: '12', contractOptions: [] }, 'reserved'));
+  assert.equal(requested.searchParams.has('contract_months'), false);
+  assert.equal(providerPriceQuery('B300', { contractMonths: '36', contractOptions: [12] }, 'all').contract_months, null);
+  assert.equal(providerPriceQuery('B300', { contractMonths: '36', contractOptions: [36] }, 'reserved').contract_months, 36);
+});
+
+// # 2026-11-13 | 기간 미확인 Reserved 행 하나가 전체 그래프를 오류로 만들지 않도록 검증
+ test('주간 Reserved의 null 약정기간은 그대로 보존하고 정상 행과 함께 표시 가능', () => {
+  const row = { date: '2026-11-09', billing_type: 'reserved', contract_months: null,
+    min_price: 2, median_price: 3, max_price: 4, provider_count: 2, offering_count: 3 };
+  const response = normalizePriceResponse('history', { unit: 'USD/GPU-hour', snapshot_date: '2026-11-10', rows: [row, { ...row, contract_months: 12 }, { ...row, contract_months: 36 }] });
+  assert.equal(response.rows.length, 3);
+  assert.equal(response.rows[0].reservation_months, null);
+  assert.equal(response.rows[0].contract_months, null);
+  assert.equal(response.rows[0].median_price, 3);
+  assert.equal(response.rows[1].reservation_months, 12);
+  assert.equal(response.rows[2].reservation_months, 36);
+  for (const term of ['12', 24, -1]) assert.throws(() => normalizePriceResponse('history', { unit: 'USD/GPU-hour', rows: [{ ...row, contract_months: term }] }));
+  assert.throws(() => normalizePriceResponse('history', { unit: 'USD/GPU-hour', rows: [row, row] }));
+});
+
+test('범위 정보 null이면 남아 있는 과거 가격·수량 조건도 전송하지 않음', () => {
+  const query = priceFilterQuery('B300', { gpuCount: [1, 72], price: [0, 50], ranges: { gpu_count: null, price: null, memory_gb: null } });
+  for (const key of ['gpu_count_min', 'gpu_count_max', 'price_min', 'price_max']) assert.equal(query[key], undefined);
 });
