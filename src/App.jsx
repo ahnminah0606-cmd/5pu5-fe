@@ -134,7 +134,7 @@ export default function App() {
           </header>
           {sections.map((section) => (
             <section key={section.id} id={section.id} className="gpu-content-section" aria-labelledby={`${section.id}-title`}>
-              <h2 id={`${section.id}-title`}>{section.label}</h2>
+              {section.id !== 'comparison-guide' && <h2 id={`${section.id}-title`}>{section.label}</h2>}
               {section.id === 'price-comparison' && <MarketPriceHistory model={selectedGpu} filters={currentFilters} filterMetadataState={filterMetadataState} />}
               {section.id === 'comparison-guide' && <ProviderList model={selectedGpu} filters={currentFilters} filterMetadataState={filterMetadataState} />}
               {/* # 2026-11-06 | 가격추이 상단에 선택 모델의 가격 요약 표시 */}
