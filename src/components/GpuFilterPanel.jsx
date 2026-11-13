@@ -30,8 +30,8 @@ export default function GpuFilterPanel({ model, appliedFilters, onApply }) {
   return <form className="gpu-filter-form" onSubmit={event => { event.preventDefault(); if (!disabled) onApply(model, values); }}>
     <div className="gpu-filter-heading"><h2>{model}</h2><button type="button" className="filter-reset" disabled={disabled} onClick={() => setDraft(filtersFromMetadata(metadata))}>초기화</button></div>
     <div className="gpu-filter-selects">
-      <FilterSelect label="계약" value={disabled ? '' : values?.billingType || ''} disabled={disabled || !metadata?.billing_types.length}
-        options={disabled ? [['', placeholder]] : metadata.billing_types.map(item => [item.code, labels[item.code]])}
+      <FilterSelect label="계약" value={disabled ? '' : values?.billingType || ''} disabled={disabled}
+        options={disabled ? [['', placeholder]] : [['all', '전체'], ...metadata.billing_types.map(item => [item.code, labels[item.code]])]}
         onChange={value => setDraft({ ...values, billingType: value, contractMonths: 'all' })} />
       <FilterSelect label="사업자 국가" value={values?.region || 'all'} disabled={disabled || !metadata?.regions.length}
         options={disabled ? [['all', placeholder]] : [['all', '전체 국가'], ...metadata.regions.map(item => [item.code, regionLabel(item.code, item.label)])]}

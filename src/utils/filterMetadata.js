@@ -2,8 +2,8 @@
 import { createDefaultFilters } from './filterDefaults.js';
 export function filtersFromMetadata(metadata, previous = {}) {
   const ranges = metadata.ranges;
-  const billing = metadata.billing_types.some(item => item.code === previous.billingType)
-    ? previous.billingType : metadata.billing_types[0]?.code || 'on_demand';
+  const billing = previous.billingType === 'all' || metadata.billing_types.some(item => item.code === previous.billingType)
+    ? previous.billingType : metadata.billing_types[0]?.code || 'all';
   const terms = metadata.billing_types.find(item => item.code === billing)?.contract_months || [];
   const selection = (list, key, value) => list.some(item => item[key] === value) ? value : 'all';
   const range = (name, value) => {
