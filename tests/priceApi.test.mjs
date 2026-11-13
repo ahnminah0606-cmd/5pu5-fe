@@ -194,13 +194,13 @@ test('006은 파라미터 없이 조회하고 배열 응답·빈 목록 허용',
 });
 
 // # 2026-11-13 | 이름 없는 상품 하나 때문에 사업자 전체 목록이 실패하지 않도록 검증
- test('003 상품명 null은 대체 문구로 표시하고 다른 상품과 가격은 유지', () => {
+ test('003 상품명 null은 유지하여 화면이 모델명으로 표시하고 다른 상품과 가격은 유지', () => {
   const config = { id: 'unnamed', name: null, gpu_count: 8, billing_type: 'on_demand', normalized_price_usd_per_gpu_hour: 2.5, node_price_usd_per_hour: 20 };
   const payload = { unit: 'USD/GPU-hour', providers: [{ id: 'one', name: '사업자', prices: { on_demand: 2.5 }, logo_url: null,
     configurations: [config, { ...config, id: 'named', name: 'H100 Node' }] }] };
   const [provider] = normalizePriceResponse('providers', payload);
   assert.equal(provider.configurations.length, 2);
-  assert.equal(provider.configurations[0].name, '상품명 없음');
+  assert.equal(provider.configurations[0].name, null);
   assert.equal(provider.configurations[1].name, 'H100 Node');
   assert.equal(provider.configurations[0].gpu_count, 8);
   assert.equal(provider.configurations[0].normalized_price_usd_per_gpu_hour, 2.5);
@@ -244,11 +244,41 @@ test('005 기간 목록이 비면 회사 목록도 저장된 12개월을 생략'
   assert.equal(response.rows[0].median_price, 3);
   assert.equal(response.rows[1].reservation_months, 12);
   assert.equal(response.rows[2].reservation_months, 36);
-  for (const term of ['12', 24, -1]) assert.throws(() => normalizePriceResponse('history', { unit: 'USD/GPU-hour', rows: [{ ...row, contract_months: term }] }));
+  for (const term of ['12', 0, -1, 1.5]) assert.throws(() => normalizePriceResponse('history', { unit: 'USD/GPU-hour', rows: [{ ...row, contract_months: term }] }));
   assert.throws(() => normalizePriceResponse('history', { unit: 'USD/GPU-hour', rows: [row, row] }));
 });
 
 test('범위 정보 null이면 남아 있는 과거 가격·수량 조건도 전송하지 않음', () => {
   const query = priceFilterQuery('B300', { gpuCount: [1, 72], price: [0, 50], ranges: { gpu_count: null, price: null, memory_gb: null } });
   for (const key of ['gpu_count_min', 'gpu_count_max', 'price_min', 'price_max']) assert.equal(query[key], undefined);
+});
+
+test('004 이름 없는 상품 상세도 정상이며 GPU당 가격은 그대로 유지', () => {
+  const result = normalizePriceResponse('offering', { ...offering, name: null });
+  assert.equal(result.name, null);
+  assert.equal(result.normalized_price_usd_per_gpu_hour, 8.99);
+  assert.equal(result.node_price_usd_per_hour, 17.98);
+});
+
+test('005 리전 label null은 정상이며 원본 국가 코드는 그대로 보존', () => {
+  const metadata = { gpu_model: 'B300', regions: [{ code: 'US', label: null }], providers: [], billing_types: [], ranges: { gpu_count: null, price: null, memory_gb: null } };
+  const result = normalizePriceResponse('filters', metadata);
+  assert.equal(result.regions[0].code, 'US');
+  assert.equal(result.regions[0].label, null);
+  assert.throws(() => normalizePriceResponse('filters', { ...metadata, regions: [{ code: 'US', label: 123 }] }));
+});
+
+test('약정기간 6·18·24·60개월을 필터·이력·목록 요청에서 허용', async () => {
+  const terms = [6, 18, 24, 60];
+  const metadata = { gpu_model: 'B300', regions: [], providers: [], billing_types: [{ code: 'reserved', contract_months: terms }], ranges: { gpu_count: null, price: null, memory_gb: null } };
+  assert.deepEqual(normalizePriceResponse('filters', metadata).billing_types[0].contract_months, terms);
+  for (const months of terms) {
+    const row = { date: '2026-11-09', billing_type: 'reserved', contract_months: months, min_price: 1, median_price: 2, max_price: 3, provider_count: 1, offering_count: 1 };
+    assert.equal(normalizePriceResponse('history', { unit: 'USD/GPU-hour', rows: [row] }).rows[0].reservation_months, months);
+    let requested;
+    const api = createPriceApi({ mode: 'api', baseUrl: 'https://example.com/api/v1/prices', fetchImpl: async url => { requested = new URL(url); return json({ unit: 'USD/GPU-hour', providers: [] }); } });
+    await api('providers', providerPriceQuery('B300', { contractMonths: String(months), contractOptions: terms }, 'reserved'));
+    assert.equal(requested.searchParams.get('contract_months'), String(months));
+  }
+  for (const months of [0, -1, 1.5, '12']) assert.throws(() => normalizePriceResponse('filters', { ...metadata, billing_types: [{ code: 'reserved', contract_months: [months] }] }));
 });

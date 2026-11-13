@@ -14,3 +14,15 @@ test('지원되는 기간만 선택하고 기본값도 서버 첫 기간을 사�
   assert.equal(selectedReservedTerm([12, 36], 36, true), 36);
   assert.equal(selectedReservedTerm([12, 36], 'all'), null);
 });
+
+test('서버의 다른 양의 정수 약정도 선택 가능', () => {
+  assert.equal(selectedReservedTerm([6, 18, 24, 60], '18', true), 18);
+  assert.equal(selectedReservedTerm([6], 12, true), 6);
+});
+test('12의 배수는 년, 나머지는 개월로 표시', async () => {
+  const { contractTermLabel } = await import('../src/utils/contractTerms.js');
+  assert.equal(contractTermLabel(6), '6개월');
+  assert.equal(contractTermLabel(18), '18개월');
+  assert.equal(contractTermLabel(24), '2년');
+  assert.equal(contractTermLabel(60), '5년');
+});

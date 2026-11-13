@@ -4,7 +4,7 @@ import CostCalculator from './CostCalculator.jsx';
 import usePriceData from '../hooks/usePriceData.js';
 import { priceFilterQuery } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
-import { selectedReservedTerm } from '../utils/contractTerms.js';
+import { selectedReservedTerm, contractTermLabel } from '../utils/contractTerms.js';
 
 const billingTypes = [
   ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'],
@@ -31,7 +31,7 @@ export default function PriceSummary({ model, filters, billingType, contractMont
     </div>
     {/* # 2026-11-09 | Reserved 선택 시에만 약정기간 버튼 표시 */}
     <div className={`price-reserved-terms${billingType !== 'reserved' || !terms.length ? ' is-hidden' : ''}`} role="group" aria-label="약정기간" aria-hidden={billingType !== 'reserved' || !terms.length}>
-      {terms.map(months => <button key={months} type="button" aria-pressed={selectedMonths === months} onClick={() => onBillingTypeChange('reserved', months)}>{months / 12}년</button>)}
+      {terms.map(months => <button key={months} type="button" aria-pressed={selectedMonths === months} onClick={() => onBillingTypeChange('reserved', months)}>{contractTermLabel(months)}</button>)}
     </div>
     {/* # 2026-11-11 | PRICE-001: 정상 빈 응답도 기존 세 칸과 계산기를 유지하고 가격을 —로 표시 */}
     <PriceDataState state={state}>

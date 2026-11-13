@@ -6,7 +6,7 @@ import { providerSourceUrls } from './providerSourceUrls.js';
 import { getDemoConfigurations } from './demoConfigurations.js';
 import { createDefaultFilters } from '../utils/filterDefaults.js';
 import { GPU_MODELS } from '../utils/gpuModels.js';
-import { selectedReservedTerm } from '../utils/contractTerms.js';
+import { selectedReservedTerm, validContractMonths } from '../utils/contractTerms.js';
 
 const resources = { summary: 'summary', history: 'history', providers: 'providers', offering: 'offerings', filters: 'filters', models: 'models' };
 const price = value => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
@@ -29,12 +29,13 @@ export function normalizePriceResponse(resource, data) {
   }
   if (resource === 'filters') {
     const text = value => typeof value === 'string' && value.trim().length > 0;
-    const list = (items, key, label) => Array.isArray(items) && items.every(item => item && text(item[key]) && text(item[label]))
+    const list = (items, key, label, nullableLabel = false) => Array.isArray(items) && items.every(item => item && text(item[key])
+      && (nullableLabel ? item[label] === null || typeof item[label] === 'string' : text(item[label])))
       && new Set(items.map(item => item[key])).size === items.length;
-    if (!text(data.gpu_model) || !list(data.regions, 'code', 'label') || !list(data.providers, 'id', 'name')
+    if (!text(data.gpu_model) || !list(data.regions, 'code', 'label', true) || !list(data.providers, 'id', 'name')
       || !Array.isArray(data.billing_types) || !data.billing_types.every(item => item
         && ['on_demand', 'spot', 'reserved'].includes(item.code) && Array.isArray(item.contract_months)
-        && item.contract_months.every(months => [12, 36].includes(months))
+        && item.contract_months.every(validContractMonths)
         && (item.code === 'reserved' || item.contract_months.length === 0))
       || new Set(data.billing_types.map(item => item.code)).size !== data.billing_types.length || !data.ranges) return invalid();
     for (const key of ['gpu_count', 'price', 'memory_gb']) {
@@ -47,11 +48,11 @@ export function normalizePriceResponse(resource, data) {
   }
   // # 2026-11-11 | PRICE-004 확정 계약: 사양·가격만 검증. GPU 수량은 003에서 제공
   if (resource === 'offering') {
-    if (typeof data.id !== 'string' || !data.id.trim() || typeof data.name !== 'string' || !data.name.trim()
+    if (typeof data.id !== 'string' || !data.id.trim() || (data.name !== null && typeof data.name !== 'string')
       || !['on_demand', 'spot', 'reserved', 'custom'].includes(data.billing_type)
       || ![data.normalized_price_usd_per_gpu_hour, data.node_price_usd_per_hour].every(price)
       || ![data.memory_gb_per_gpu, data.vcpu, data.ram_gb].every(value => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0))
-      || !(data.contract_months === null || (Number.isInteger(data.contract_months) && data.contract_months > 0))
+      || !(data.contract_months === null || validContractMonths(data.contract_months))
       || !['in_stock', 'out_of_stock', 'preorder', 'waitlist', 'unknown'].includes(data.availability)) return invalid();
     return { id: data.id, name: data.name, billing_type: data.billing_type, contract_months: data.contract_months,
       memory_gb_per_gpu: data.memory_gb_per_gpu, vcpu: data.vcpu, ram_gb: data.ram_gb,
@@ -73,7 +74,7 @@ export function normalizePriceResponse(resource, data) {
         || ![row.min_price, row.median_price, row.max_price].every(price)
         || !count(row.provider_count) || !count(row.offering_count)
         // # 2026-11-13 | PRICE-002: 약정기간 미확인(null)도 정상 이력이며 12/36개월로 추정하지 않음
-        || (row.billing_type === 'reserved' && row.contract_months !== null && ![12, 36].includes(row.contract_months))) return invalid();
+        || (row.billing_type === 'reserved' && row.contract_months !== null && !validContractMonths(row.contract_months))) return invalid();
       if (row.median_price === null) return null;
       if (row.min_price === null || row.max_price === null || row.min_price > row.median_price || row.median_price > row.max_price) return invalid();
       return { ...row, billing_type: types[row.billing_type], reservation_months: row.contract_months ?? null };
@@ -104,8 +105,7 @@ export function normalizePriceResponse(resource, data) {
           || ![config.memory_gb_per_gpu, config.vcpu, config.ram_gb].every(value => value == null || (Number.isFinite(value) && value >= 0))) return invalid();
         configIds.add(config.id);
       });
-      return { id: row.id, name: row.name, prices: row.prices,
-        configurations: configurations.map(config => ({ ...config, name: config.name ?? '상품명 없음' })),
+      return { id: row.id, name: row.name, prices: row.prices, configurations,
         logo: safeUrl(row.logo_url), sourceUrl: safeUrl(row.source_url),
         checkedAt: row.fetched_at || null, status: statuses[row.availability] || 'Not reported' };
     });
@@ -212,6 +212,6 @@ export function priceFilterQuery(model, filters = {}) {
 export function providerPriceQuery(model, filters = {}, billingType = 'all', hideUnknown = false) {
   const months = filters.contractOptions ? selectedReservedTerm(filters.contractOptions, filters.contractMonths) : Number(filters.contractMonths);
   return { ...priceFilterQuery(model, filters), billing_type: billingType,
-    contract_months: ['all', 'reserved'].includes(billingType) && [12, 36].includes(months) ? months : null,
+    contract_months: ['all', 'reserved'].includes(billingType) && validContractMonths(months) ? months : null,
     include_unknown_stock: !hideUnknown };
 }
