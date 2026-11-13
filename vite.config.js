@@ -1,14 +1,23 @@
 // # 2026-11-05 | React 개발 서버와 배포용 빌드 설정
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 // # 2026-11-10 | 로컬 AI 전용 프록시. Spring API와 분리하며 배포 서버 프록시는 별도 구성
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_PRICE_');
+  return {
   plugins: [react()],
   server: { proxy: {
+    // # 2026-11-13 | 로컬 가격 API 연결. BE CORS 설정 변경 없이 개발 서버에서 중계
+    '/price-api': {
+      target: env.VITE_PRICE_PROXY_TARGET || 'http://127.0.0.1:8080',
+      changeOrigin: true,
+      rewrite: path => path.replace(/^\/price-api/, ''),
+    },
     '/ai-api': {
       target: 'http://127.0.0.1:8000',
       changeOrigin: true,
       rewrite: path => path.replace(/^\/ai-api/, ''),
     },
   } },
+  };
 });

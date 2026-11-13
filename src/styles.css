@@ -983,3 +983,10 @@ html {
 
 /* # 2026-11-11 | 첫 구역은 제목부터 시작, 이후 구역은 구분선 위아래 24px 간격 */
 #price-history.gpu-content-section > h2 { margin-top: 0; }
+
+/* # 2026-11-13 | 개수 안내는 제목·입력 필드 왼쪽 축에 맞추고 적용 버튼과 세로 중앙 정렬 */
+.provider-result-count { margin: 0 0 20px; min-height: 16px; font-size: 11px; line-height: 16px; color: var(--theme-muted); }
+.filter-result-count { margin-right: auto; font-size: 11px; line-height: 18px; color: var(--theme-muted); }
+.filter-result-count strong { color: var(--theme-text); font-weight: 500; }
+.filter-result-count button { border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; }
+.gpu-filter-actions { align-items: center; }

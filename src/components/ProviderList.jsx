@@ -4,6 +4,7 @@ import { providerPriceQuery } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
 import { useState } from 'react';
 import { downloadProviderWorkbook } from '../services/exportProviders.js';
+import { providerCounts } from '../utils/providerCounts.js';
 import ProviderDetails from './ProviderDetails.jsx';
 
 const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'], ['custom', 'Custom']];
@@ -41,6 +42,7 @@ export default function ProviderList({ model, filters, filterMetadataState }) {
     return (Number.isFinite(first) ? first : Infinity) - (Number.isFinite(second) ? second : Infinity)
       || a.name.localeCompare(b.name);
   });
+  const counts = providerCounts(ordered);
   let rank = 0;
   let previous;
   const status = { 'In stock': '재고 있음', 'Out of stock': '품절', 'Pre-order': '예약 판매', 'Not reported': '재고 미확인', 'Waitlist': '대기' };
@@ -64,6 +66,8 @@ export default function ProviderList({ model, filters, filterMetadataState }) {
   }
   return <div className="provider-ranking">
     <div className="provider-export-toolbar"><button type="button" onClick={exportExcel} disabled={exporting || state.status !== 'success' || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드 ↓'}</button></div>
+    {/* # 2026-11-13 | 계약 탭별 전체 응답 집계. 조회 중에는 이전 개수 표시하지 않음 */}
+    <p className="provider-result-count" role="status" aria-live="polite">{state.status === 'success' ? `사업자 ${counts.providers}곳 · 조회된 상품 구성 ${counts.configurations}개` : state.status === 'loading' ? '조회 결과 확인 중…' : '조회 결과를 확인하지 못했어요'}</p>
     {exportError && <p role="alert">{exportError}</p>}
     <div className="provider-ranking-tabs" role="group" aria-label="사업자 계약 유형">
       {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={selectedTab === key} onClick={() => setSelectedTab(key)}>{label}</button>)}
@@ -84,7 +88,7 @@ export default function ProviderList({ model, filters, filterMetadataState }) {
       {provider.logo ? <img src={provider.logo} alt="" width="32" height="32" loading="lazy" /> : <span className="provider-logo-fallback" aria-hidden="true">{provider.name[0]}</span>}
       <div className="provider-ranking-name"><span>{provider.name}</span><small>{selectedTab === 'all' && type ? `${tabs.find(([key]) => key === type)?.[1]} · ` : ''}{status[provider.status] || '재고 미확인'}</small></div>
       <div className="provider-card-price"><strong className={!priced ? 'provider-quote-label' : undefined}>{priced ? `$${price.toFixed(2)}` : price === null ? '견적 문의' : '해당 요금 없음'}</strong>{priced && <small>부터 · USD / GPU 1장 / 1시간</small>}</div>
-      {provider.sourceUrl && <a href={provider.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${provider.name} 공식 가격 출처`}>출처 ↗</a>}
+      {provider.sourceUrl && <a href={provider.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${provider.name} 가격 수집 출처`}>출처 ↗</a>}
       </div>
       <ProviderDetails model={model} configurations={provider.configurations} billingType={selectedTab} hideUnknown={hideUnknown} />
     </li>; })}

@@ -4,7 +4,7 @@ import usePriceData from '../hooks/usePriceData.js';
 import { priceFilterQuery } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
 import { historyPeriodStart, utcWeekStart } from '../utils/historyPeriod.js';
-import { selectedReservedTerm } from '../utils/contractTerms.js';
+import { selectedReservedTerm, contractTermLabel } from '../utils/contractTerms.js';
 
 const kinds = [
   { key: 'ON_DEMAND', label: 'On-Demand', color: '#2864ed' },
@@ -73,7 +73,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
         </button>)}
       </div>
       <div className="market-history-settings">
-        {terms.length > 0 && <label>약정 <select value={selectedTerm} onChange={e => { setTerm(Number(e.target.value)); setHoverDate(null); setReplay(current => current + 1); }}>{terms.map(months => <option key={months} value={months}>{months / 12}년</option>)}</select></label>}
+        {terms.length > 0 && <label>약정 <select value={selectedTerm} onChange={e => { setTerm(Number(e.target.value)); setHoverDate(null); setReplay(current => current + 1); }}>{terms.map(months => <option key={months} value={months}>{contractTermLabel(months)}</option>)}</select></label>}
         <div role="group" aria-label="조회 기간">{[1, 3, 6, 12].map(m => <button type="button" key={m} aria-pressed={months === m} onClick={() => { setMonths(m); setHoverDate(null); setReplay(current => current + 1); }}>{m === 12 ? '1년' : `${m}개월`}</button>)}</div>
       </div>
     </div>
