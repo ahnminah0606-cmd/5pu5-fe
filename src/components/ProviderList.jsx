@@ -90,7 +90,8 @@ export default function ProviderList({ model, filters, filterMetadataState }) {
       <div className="provider-card-price"><strong className={!priced ? 'provider-quote-label' : undefined}>{priced ? `$${price.toFixed(2)}` : price === null ? '견적 문의' : '해당 요금 없음'}</strong>{priced && <small>부터 · USD / GPU 1장 / 1시간</small>}</div>
       {provider.sourceUrl && <a href={provider.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${provider.name} 가격 수집 출처`}>출처 ↗</a>}
       </div>
-      <ProviderDetails model={model} configurations={provider.configurations} billingType={selectedTab} hideUnknown={hideUnknown} />
+      {/* # 2026-11-13 | PRICE-003 조회 조건 변경 시 이전 상세 선택·사양 토글·진행 중 004 요청 정리 */}
+      <ProviderDetails key={`${listKey}:${provider.id}`} model={model} configurations={provider.configurations} billingType={selectedTab} hideUnknown={hideUnknown} />
     </li>; })}
     </ol>
     {visibleCount < ordered.length && <div className="provider-show-more">

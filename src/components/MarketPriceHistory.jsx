@@ -1,9 +1,11 @@
 // # 2026-11-09 | 공개 주간 중앙값 이력. 날짜 비례 축과 진입 시 선 그리기 애니메이션
 import { useEffect, useId, useRef, useState } from 'react';
+import PriceChanges from './PriceChanges.jsx';
 import usePriceData from '../hooks/usePriceData.js';
 import { priceFilterQuery } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
 import { historyPeriodStart, utcWeekStart } from '../utils/historyPeriod.js';
+import { historySeries } from '../utils/historySeries.js';
 import { selectedReservedTerm, contractTermLabel } from '../utils/contractTerms.js';
 
 const kinds = [
@@ -44,18 +46,18 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
     return () => observer.disconnect();
   }, [model, state.status]);
 
-  if (state.status !== 'success' || !history?.rows.length) return <div ref={root}><PriceDataState state={state} empty={!history?.rows.length} /></div>;
   // # 2026-11-11 | PRICE-002: 날짜 축은 최신 관측일 기준. 기준일 없는 기존 데모만 마지막 주간 날짜 사용
-  const end = history.snapshotDate
+  const sourceRows = history?.rows || [];
+  const end = history?.snapshotDate
     ? timestamp(history.snapshotDate)
-    : Math.max(...history.rows.map(row => timestamp(row.date)));
+    : Math.max(0, ...sourceRows.map(row => timestamp(row.date)));
   // # 2026-11-11 | 개월×30일 재절삭 제거. 조회 시작일이 속한 주의 월요일 행도 보존
   const cutoff = historyPeriodStart(end, months);
-  const rows = history.rows.filter(row => timestamp(row.date) >= utcWeekStart(cutoff) && timestamp(row.date) <= end
+  const rows = sourceRows.filter(row => timestamp(row.date) >= utcWeekStart(cutoff) && timestamp(row.date) <= end
     && (row.billing_type !== 'RESERVATION' || selectedTerm === null || row.reservation_months === selectedTerm));
   const start = Math.min(cutoff, ...rows.map(row => timestamp(row.date)));
   const dates = [...new Set(rows.map(row => row.date))].sort();
-  const series = kinds.map(kind => ({ ...kind, rows: rows.filter(row => row.billing_type === kind.key).sort((a, b) => a.date.localeCompare(b.date)) }));
+  const series = historySeries(kinds, rows);
   const plot = { left: 50, top: 24, width: 690, height: 250 };
   const maxPrice = Math.max(1, ...series.filter(s => visible[s.key]).flatMap(s => s.rows.map(r => r.median_price)));
   const ceiling = Math.ceil(maxPrice / 2) * 2;
@@ -68,15 +70,16 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   return <div className="market-history" ref={root}>
     <div className="market-history-controls">
       <div className="market-history-legend" role="group" aria-label="표시할 계약 유형">
-        {series.map(s => <button key={s.key} type="button" aria-pressed={visible[s.key]} onClick={() => setVisible(current => ({ ...current, [s.key]: !current[s.key] }))}>
+        {kinds.map(s => <button key={s.key} type="button" aria-pressed={visible[s.key]} onClick={() => setVisible(current => ({ ...current, [s.key]: !current[s.key] }))}>
           <i style={{ background: s.color }} />{s.label}
         </button>)}
       </div>
       <div className="market-history-settings">
-        {terms.length > 0 && <label>약정 <select value={selectedTerm} onChange={e => { setTerm(Number(e.target.value)); setHoverDate(null); setReplay(current => current + 1); }}>{terms.map(months => <option key={months} value={months}>{contractTermLabel(months)}</option>)}</select></label>}
+        {terms.length > 0 && <label>약정 <select value={selectedTerm ?? 'all'} onChange={e => { setTerm(e.target.value === 'all' ? 'all' : Number(e.target.value)); setHoverDate(null); setReplay(current => current + 1); }}><option value="all">전체 약정기간</option>{terms.map(months => <option key={months} value={months}>{contractTermLabel(months)}</option>)}</select></label>}
         <div role="group" aria-label="조회 기간">{[1, 3, 6, 12].map(m => <button type="button" key={m} aria-pressed={months === m} onClick={() => { setMonths(m); setHoverDate(null); setReplay(current => current + 1); }}>{m === 12 ? '1년' : `${m}개월`}</button>)}</div>
       </div>
     </div>
+    <PriceDataState state={state} empty={!rows.length}>
     <div className="market-history-unit">USD / GPU 1장 / 1시간 · 주간 중앙값</div>
     <div className="market-history-plot">
     {/* # 2026-11-10 | 가격 눈금은 왼쪽으로, 날짜 눈금은 아래로 띄워 그래프와 간격 확보 */}
@@ -94,7 +97,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
       </g>)}
       {[0, 1, 2, 3, 4].map(tick => { const time = start + (end - start) * tick / 4; return <text key={tick} x={plot.left + plot.width * tick / 4} y="320" textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(time)}</text>; })}
       <g clipPath={`url(#${clipId})`}>
-        {series.filter(s => visible[s.key]).map(s => <path key={s.key} d={path(s.rows)} fill="none" stroke={s.color} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.key === 'ON_DEMAND' ? undefined : '6 4'} />)}
+        {series.filter(s => visible[s.key]).map(s => <path key={s.id} d={path(s.rows)} fill="none" stroke={s.color} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.key === 'ON_DEMAND' ? undefined : '6 4'} />)}
       </g>
       {/* # 2026-11-09 | 조회 기간 내 계약별 주간 중앙값의 최고점·최저점 표시 */}
       {entered && series.filter(s => visible[s.key] && s.rows.length).map(s => {
@@ -103,7 +106,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
         const points = low.median_price === high.median_price
           ? [{ row: low, label: '최고·최저', offset: -12 }]
           : [{ row: low, label: '최저', offset: 20 }, { row: high, label: '최고', offset: -12 }];
-        return <g key={s.key} className="market-history-extrema">
+        return <g key={s.id} className="market-history-extrema">
           {points.map(({ row, label, offset }) => <g key={label}>
             <circle cx={x(row.date)} cy={y(row.median_price)} r="4" fill={s.color} stroke="#fff" strokeWidth="2" />
             <text x={x(row.date)} y={y(row.median_price) + offset}
@@ -115,14 +118,14 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
           </g>)}
         </g>;
       })}
-      {hoverDate && <g><line x1={x(hoverDate)} x2={x(hoverDate)} y1={plot.top} y2={274} stroke="#aaaab3" strokeDasharray="3 4" />{focused.map(s => <circle key={s.key} cx={x(hoverDate)} cy={y(s.row.median_price)} r="4" fill={s.color} />)}</g>}
+      {hoverDate && <g><line x1={x(hoverDate)} x2={x(hoverDate)} y1={plot.top} y2={274} stroke="#aaaab3" strokeDasharray="3 4" />{focused.map(s => <circle key={s.id} cx={x(hoverDate)} cy={y(s.row.median_price)} r="4" fill={s.color} />)}</g>}
     </svg>
     {/* # 2026-11-09 | 날짜 선택 메뉴 대신 커서 위치에 해당 주간 가격 표시 */}
     {hoverDate && <div className="market-history-tooltip">
       <strong>{hoverDate} 주간</strong>
       <table>
         <thead><tr><th scope="col">계약</th><th scope="col">중앙값</th><th scope="col">가격 범위</th><th scope="col">사업자</th></tr></thead>
-        <tbody>{focused.map(s => <tr key={s.key}>
+        <tbody>{focused.map(s => <tr key={s.id}>
           <th scope="row"><i style={{ background: s.color }} />{s.label}</th>
           <td><strong>${s.row.median_price.toFixed(2)}</strong></td>
           <td>${s.row.min_price.toFixed(2)}–${s.row.max_price.toFixed(2)}</td>
@@ -131,5 +134,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
       </table>
     </div>}
     </div>
+    </PriceDataState>
+    <PriceChanges model={model} filters={filters} months={months} contractMonths={selectedTerm} filterMetadataState={filterMetadataState} />
   </div>;
 }

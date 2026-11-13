@@ -26,3 +26,10 @@ test('12의 배수는 년, 나머지는 개월로 표시', async () => {
   assert.equal(contractTermLabel(24), '2년');
   assert.equal(contractTermLabel(60), '5년');
 });
+
+// # 2026-11-13 | 전체 선택은 초기 기본 기간 자동 선택과 구분
+ test('전체 약정기간은 기본값 옵션이 켜져 있어도 특정 기간으로 바뀌지 않음', () => {
+  assert.equal(selectedReservedTerm([12, 36], 'all', true), null);
+  assert.equal(selectedReservedTerm([6, 18], 'all', true), null);
+  assert.equal(selectedReservedTerm([12, 36], undefined, true), 12);
+});

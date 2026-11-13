@@ -282,3 +282,99 @@ test('약정기간 6·18·24·60개월을 필터·이력·목록 요청에서 �
   }
   for (const months of [0, -1, 1.5, '12']) assert.throws(() => normalizePriceResponse('filters', { ...metadata, billing_types: [{ code: 'reserved', contract_months: [months] }] }));
 });
+
+// # 2026-11-13 | PRICE-001 전체 기간 URL과 반올림 전 서버 값 유지 검증
+ test('001 전체 약정기간은 URL에서 생략하고 정밀 가격은 계산용으로 유지', async () => {
+  const { selectedReservedTerm } = await import('../src/utils/contractTerms.js');
+  let requested;
+  const raw = { min_price: 1.23456, median_price: 2.34567, max_price: 3.45678, unit: 'USD/GPU-hour' };
+  const api = createPriceApi({ mode: 'api', baseUrl: 'https://example.com/api/v1/prices', fetchImpl: async url => { requested = new URL(url); return json(raw); } });
+  const result = await api('summary', { ...priceFilterQuery('B300', { ranges: { gpu_count: { min: 1, max: 256 }, price: { min: 0, max: 100 }, memory_gb: null }, gpuCount: [1, 256], price: [0, 100] }), billing_type: 'reserved', contract_months: selectedReservedTerm([12, 36], 'all', true) });
+  for (const key of ['contract_months', 'gpu_count_min', 'gpu_count_max', 'price_min', 'price_max']) assert.equal(requested.searchParams.has(key), false);
+  assert.equal(result.min, raw.min_price);
+  assert.equal(result.median, raw.median_price);
+  assert.equal(result.max, raw.max_price);
+});
+
+// # 2026-11-13 | PRICE-003 nullable 필드·동명 상품 ID·약정기간·재고 계약 회귀 검증
+ test('003 같은 이름의 다른 ID를 유지하고 미공개·0원·없는 계약 키를 구분', () => {
+  const config = { id: 'one', name: null, gpu_count: 8, memory_gb_per_gpu: 80, vcpu: null, ram_gb: null, billing_type: 'reserved', contract_months: null, availability: 'unknown', normalized_price_usd_per_gpu_hour: null, node_price_usd_per_hour: null };
+  const provider = { id: 'p', name: 'Provider', logo_url: null, source_url: 'https://collector.example/prices', fetched_at: '2026-11-12T00:00:00Z', availability: 'unknown', prices: { reserved: null, spot: 0 }, configurations: [config, { ...config, id: 'two', contract_months: 18 }] };
+  const [result] = normalizePriceResponse('providers', { unit: 'USD/GPU-hour', providers: [provider] });
+  assert.deepEqual(result.configurations.map(row => row.id), ['one', 'two']);
+  assert.equal(result.configurations[0].name, null);
+  assert.equal(result.configurations[0].normalized_price_usd_per_gpu_hour, null);
+  assert.equal(result.configurations[0].gpu_count, 8);
+  assert.equal(result.configurations[0].memory_gb_per_gpu, 80);
+  assert.equal(result.prices.reserved, null);
+  assert.equal(result.prices.spot, 0);
+  assert.equal(Object.hasOwn(result.prices, 'on_demand'), false);
+  assert.equal(result.logo, null);
+  assert.equal(result.sourceUrl, provider.source_url);
+  for (const value of [0, -1, 1.5, '12']) assert.throws(() => normalizePriceResponse('providers', { unit: 'USD/GPU-hour', providers: [{ ...provider, configurations: [{ ...config, contract_months: value }] }] }));
+  assert.throws(() => normalizePriceResponse('providers', { unit: 'USD/GPU-hour', providers: [{ ...provider, configurations: [{ ...config, availability: 'invalid' }] }] }));
+});
+ test('003 모든 계약 탭에서 기본 범위와 전체 약정 조건을 보내지 않음', async () => {
+  const filters = { contractOptions: [6, 18], contractMonths: 'all', ranges: { gpu_count: { min: 1, max: 256 }, price: { min: 0, max: 100 }, memory_gb: null }, gpuCount: [1, 256], price: [0, 100] };
+  for (const tab of ['all', 'on_demand', 'spot', 'reserved', 'custom']) {
+    let url;
+    const api = createPriceApi({ mode: 'api', baseUrl: 'https://example.com/api/v1/prices', fetchImpl: async value => { url = new URL(value); return json({ unit: 'USD/GPU-hour', providers: [] }); } });
+    assert.deepEqual(await api('providers', providerPriceQuery('B300', filters, tab)), []);
+    assert.equal(url.searchParams.get('billing_type'), tab);
+    assert.equal(url.searchParams.get('include_unknown_stock'), 'true');
+    for (const key of ['contract_months', 'price_min', 'price_max', 'gpu_count_min', 'gpu_count_max']) assert.equal(url.searchParams.has(key), false);
+  }
+});
+
+// # 2026-11-13 | PRICE-004 실제 URL·404·null 사양·단위 분리 경계 검증
+ test('004 미공개 상품도 사양을 유지하고 003 전용 필드를 만들어내지 않음', async () => {
+  let url;
+  const payload = { ...offering, id: 'no-price', name: null, memory_gb_per_gpu: null, vcpu: 0, ram_gb: null, billing_type: 'reserved', contract_months: 18, normalized_price_usd_per_gpu_hour: null, node_price_usd_per_hour: null, availability: 'unknown' };
+  const api = createPriceApi({ mode: 'api', baseUrl: 'https://example.com/api/v1/prices', fetchImpl: async value => { url = new URL(value); return json(payload); } });
+  const result = await api('offering', { offering_id: payload.id, gpu_model: 'H100', region: 'US', gpu_count_min: 8 });
+  assert.equal(url.pathname, '/api/v1/prices/offerings/no-price');
+  assert.equal(url.search, '');
+  assert.equal(result.name, null);
+  assert.equal(result.memory_gb_per_gpu, null);
+  assert.equal(result.vcpu, 0);
+  assert.equal(result.contract_months, 18);
+  assert.equal(result.normalized_price_usd_per_gpu_hour, null);
+  assert.equal(result.node_price_usd_per_hour, null);
+  for (const field of ['gpu_count', 'provider', 'region', 'source_url', 'fetched_at', 'verification', 'checks']) assert.equal(Object.hasOwn(result, field), false);
+});
+ test('004 없는 상품의 404 상태·오류 코드·빈 details를 보존', async () => {
+  const api = createPriceApi({ mode: 'api', baseUrl: '/api/v1/prices', fetchImpl: async () => ({ ok: false, status: 404, json: async () => ({ success: false, data: null, error: { code: 'RESOURCE_NOT_FOUND', message: '요청한 데이터를 찾을 수 없습니다.', details: [] } }) }) });
+  await assert.rejects(api('offering', { offering_id: 'missing' }), error => error.status === 404 && error.code === 'RESOURCE_NOT_FOUND' && error.details.length === 0);
+});
+
+// # 2026-11-13 | PRICE-006 쿼리 없음, PRICE-007 nullable·하락·0원 경계와 실제 URL 확인
+ test('006 공통 조회 조건이 넘어와도 모델 목록 URL에 파라미터를 붙이지 않음', async () => {
+  let url;
+  const api = createPriceApi({ mode: 'api', baseUrl: 'https://example.com/api/v1/prices', fetchImpl: async value => { url = new URL(value); return json([]); } });
+  await api('models', { gpu_model: 'B300', region: 'US' });
+  assert.equal(url.pathname, '/api/v1/prices/models');
+  assert.equal(url.search, '');
+});
+const changeRow = { changed_at: '2026-11-03T03:40:00Z', offering_id: 'offering-7', offering_name: null, provider: { id: 'lambda', name: 'Lambda' }, billing_type: 'reserved', contract_months: 18, previous_price: 5.29, current_price: 4.99, change_amount: -.3, change_pct: -5.7 };
+ test('007 하락·미확인 상품명·이전 0원 변동률 null을 원본 그대로 보존', () => {
+  const zero = { ...changeRow, offering_id: 'zero', changed_at: '2026-11-04T00:00:00Z', previous_price: 0, current_price: 2, change_amount: 2, change_pct: null };
+  const data = normalizePriceResponse('changes', { unit: 'USD/GPU-hour', changes: [changeRow, zero] });
+  assert.deepEqual(data.changes, [zero, changeRow]);
+  assert.equal(data.changes[0].change_pct, null);
+  assert.equal(data.changes[1].offering_name, null);
+  assert.equal(data.changes[1].change_pct, -5.7);
+  assert.deepEqual(normalizePriceResponse('changes', { unit: 'USD/GPU-hour', changes: [] }).changes, []);
+  for (const patch of [{ current_price: null }, { previous_price: '5.29' }, { changed_at: 'invalid' }, { contract_months: -1 }, { change_amount: null }]) assert.throws(() => normalizePriceResponse('changes', { unit: 'USD/GPU-hour', changes: [{ ...changeRow, ...patch }] }));
+});
+ test('007 필터·기간·한도를 서버에 전달하고 HTTP 오류를 빈 이력으로 숨기지 않음', async () => {
+  let url;
+  const api = createPriceApi({ mode: 'api', baseUrl: 'https://example.com/api/v1/prices', fetchImpl: async value => { url = new URL(value); return json({ unit: 'USD/GPU-hour', changes: [changeRow] }); } });
+  await api('changes', { ...priceFilterQuery('H100', { region: 'US', provider: 'lambda' }), billing_type: 'all', contract_months: null, period_months: 3, min_change_pct: 0, limit: 50 });
+  assert.equal(url.pathname, '/api/v1/prices/changes');
+  assert.equal(url.searchParams.get('region'), 'US');
+  assert.equal(url.searchParams.get('period_months'), '3');
+  assert.equal(url.searchParams.get('limit'), '50');
+  assert.equal(url.searchParams.has('contract_months'), false);
+  const broken = createPriceApi({ mode: 'api', baseUrl: '/api/v1/prices', fetchImpl: async () => ({ ok: false, status: 500, json: async () => ({ success: false, data: null, error: { code: 'INTERNAL_ERROR', message: '서버 오류', details: [] } }) }) });
+  await assert.rejects(broken('changes', { gpu_model: 'H100' }), error => error.status === 500);
+});
