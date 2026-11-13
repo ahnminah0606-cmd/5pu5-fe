@@ -378,3 +378,15 @@ const changeRow = { changed_at: '2026-11-03T03:40:00Z', offering_id: 'offering-7
   const broken = createPriceApi({ mode: 'api', baseUrl: '/api/v1/prices', fetchImpl: async () => ({ ok: false, status: 500, json: async () => ({ success: false, data: null, error: { code: 'INTERNAL_ERROR', message: '서버 오류', details: [] } }) }) });
   await assert.rejects(broken('changes', { gpu_model: 'H100' }), error => error.status === 500);
 });
+
+// # 2026-11-13 | OPS-002는 /prices 아래가 아니며 로컬 프록시 prefix는 그대로 유지
+ test('OPS-002 서버·개발 프록시 경로와 days/source_id 전달', async () => {
+  for (const baseUrl of ['https://example.com/api/v1/prices/', '/price-api/api/v1/prices']) {
+    let requested;
+    const api = createPriceApi({ mode: 'api', baseUrl, fetchImpl: async url => { requested = new URL(url, 'https://frontend.example'); return json({ last_success_at: null, last_run_at: null, last_run_status: null, daily: [], sources: [] }); } });
+    await api('collectionStatus', { days: 14, source_id: 'getdeploying' });
+    assert.equal(requested.pathname, baseUrl.startsWith('/') ? '/price-api/api/v1/ops/collection-status' : '/api/v1/ops/collection-status');
+    assert.equal(requested.searchParams.get('days'), '14');
+    assert.equal(requested.searchParams.get('source_id'), 'getdeploying');
+  }
+});
