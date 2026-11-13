@@ -486,7 +486,7 @@ html {
 }
 
 /* # 2026-11-09 | 시장 전체 가격 추이: 여백 중심 그래프와 재진입 시 선 그리기 */
-.market-history { padding: 0 0 24px; }
+.market-history { --history-draw-duration: 1.8s; padding: 0 0 24px; }
 .market-history-controls, .market-history-settings, .market-history-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .market-history-controls { justify-content: space-between; gap: 20px; margin-bottom: 24px; }
 .market-history button { border: 0; border-radius: 6px; padding: 7px 10px; background: transparent; color: var(--theme-muted); font-size: 11px; }
@@ -499,7 +499,7 @@ html {
 .market-history-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .market-history-svg text { fill: var(--theme-muted); font-size: 11px; font-family: inherit; }
 .history-reveal { width: 0; }
-.history-reveal.is-visible { animation: market-history-draw 1.8s ease-in-out forwards; }
+.history-reveal.is-visible { animation: market-history-draw var(--history-draw-duration) ease-in-out forwards; }
 @keyframes market-history-draw { from { width: 0; } to { width: 694px; } }
 .market-history-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; min-height: 66px; margin-top: 8px; }
 .market-history-detail > span { color: var(--theme-secondary); font-size: 11px; }

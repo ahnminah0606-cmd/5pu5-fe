@@ -1,286 +1,223 @@
 # 가격 데이터 연동 안내
 
-<!-- # 2026-11-09 | FE·BE·AI/Data 담당자 협의용 API 초안. 서버 구현 및 확정 명세는 아님 -->
+<!-- # 2026-11-13 | 과거 제안·누적 정정 내용을 현재 FE 코드와 확정 계약 기준으로 통합 -->
+
+기준일: 2026-11-13. [API 명세 v0.1_261112](https://app.notion.com/p/API_-v0-1_261112-416690624d2380d1bf94d4db059d07bd)와 해당 명세에 대한 BE 확정 답변을 반영한다. 이 문서는 현재 FE 구현을 설명하며 서버 구현을 대신 정의하지 않는다. 회의에서 언급된 v0.2는 확정본과 변경 목록을 받은 뒤 대조한다.
+
+## 연동 범위와 검증 상태
+
+| 코드 | GET 경로 | FE 사용처 |
+|---|---|---|
+| PRICE-001 | `/api/v1/prices/summary` | 가격 현황, 예상 이용요금의 기준 단가 |
+| PRICE-002 | `/api/v1/prices/history` | 주간 가격 추이 |
+| PRICE-003 | `/api/v1/prices/providers` | 사업자 가격 비교, 필터 결과 미리보기, 엑셀 |
+| PRICE-004 | `/api/v1/prices/offerings/{offering_id}` | 선택한 상품의 상세 사양·가격 |
+| PRICE-005 | `/api/v1/prices/filters` | 모델별 선택지와 범위 |
+| PRICE-006 | `/api/v1/prices/models` | 상단·푸터 모델 목록 |
+| PRICE-007 | `/api/v1/prices/changes` | 가격 변경 이력 |
+| OPS-002 | `/api/v1/ops/collection-status` | 데이터 출처 안내의 최근 수집 시각 |
+
+- PRICE-001~007은 제공된 시험 데이터 기준으로 연동을 확인했다. BE팀도 당시 dev의 6개 모델에서 정상 동작을 확인했다. 이는 정식 V3 데이터·공개 배포 환경 검증을 의미하지 않는다.
+- 공개 사이트는 배포용 HTTPS API·CORS와 정식 데이터 검증이 준비되기 전까지 데모 모드를 유지한다. 로컬 API 모드와 공개 사이트 모드는 별개다.
+- PRICE-008은 제안·BE 미구현 상태로 확인했다. 공개 상태·대상 사업자·응답 확정 전 호출하지 않는다.
+- MST 내부 API와 운영 쓰기 API를 공개 FE에 연결하지 않는다. 수집 현황과 내부 API의 범위는 [운영 API 검토](ops-api-review.md), [MST 검토](master-api-review.md)를 참고한다.
 
 ## 설정과 담당 경계
 
-`.env.example`을 복사해 `.env.local`에 설정한 뒤 개발 서버를 재시작합니다.
+직접 연결하는 로컬 예시:
 
 ```dotenv
 VITE_PRICE_DATA_MODE=api
 VITE_PRICE_API_BASE_URL=http://localhost:8080/api/v1/prices
 ```
 
-- 기본값 `demo`: 기존 고정 데이터로 화면 확인. 리전·사업자·범위 필터에 대한 실제 데이터 검색은 하지 않습니다.
-- `api`: 아래 3개 GET API만 사용합니다. 오류·미설정 시 데모로 대체하지 않습니다.
-- `VITE_` 변수는 공개됩니다. API 키·DB 비밀번호·모델 키를 넣지 않습니다.
-- BE는 로컬 `http://127.0.0.1:3000` 및 배포 사이트 origin에 대한 CORS를 허용해야 합니다. HTTPS 배포에서는 HTTPS API를 사용합니다.
-- 현재 인증 없는 JSON GET 기준입니다. 쿠키·토큰 인증이 필요하면 팀 합의 후 서비스에서 추가합니다.
-- 수집·정규화·환율·집계·데이터 검증은 BE/Data에서 수행합니다. FE는 API 가격을 재환산하지 않습니다.
+Vite 개발 프록시를 사용하는 예시:
+
+```dotenv
+VITE_PRICE_DATA_MODE=api
+VITE_PRICE_API_BASE_URL=/price-api/api/v1/prices
+VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
+```
+
+- 설정은 FE의 `.env.local`에 저장하고 개발 서버를 재시작한다. 별도 검증 서버가 8081이면 `VITE_PRICE_PROXY_TARGET`만 해당 주소로 맞춘다. 8081은 프로젝트 공통 BE 포트가 아니다.
+- `/price-api` 접두사는 Vite가 제거한다. 기본 프록시 대상은 8080이며 AI용 `/ai-api` → 8000과 구분한다. Vite 개발 프록시는 정적 배포에 포함되지 않는다.
+- `demo`가 기본값이다. 시연용 표본·합성 구성을 사용하며 필터 결과가 실제 DB 검색을 보장하지 않는다. `api`에서 설정·요청·응답 오류가 나도 데모로 대체하지 않는다.
+- 공개 연결에는 실제 HTTPS API 주소 또는 배포 환경의 프록시가 필요하다. 직접 호출 시 FE origin에 대한 CORS 허용이 필요하다. 로컬 허용 origin은 `http://127.0.0.1:3000`, `http://localhost:3000`이다.
+- 현재 FE 클라이언트는 인증 헤더 없이 JSON GET을 보낸다. 배포 인증 방식은 별도 확정 사항이다.
+- `VITE_` 값은 공개 빌드에 포함된다. 서버 API 키·DB 비밀번호를 넣지 않는다. FE 연결에 DB 직접 접근은 필요하지 않다.
+- 수집·가격 정규화·통화 환산·집계는 BE/Data 영역이다. FE는 API의 **USD / GPU 1장 / 1시간** 값을 재환산하지 않는다. GPU당 단가 비교가 1장만 대여 가능한 상품임을 뜻하지는 않는다.
 
 ## 코드 위치
 
 | 파일 | 역할 |
 |---|---|
-| `src/services/priceApi.js` | 모드 설정, GET 요청, 쿼리 변환, 응답 검증·화면 형태 변환 |
-| `src/hooks/usePriceData.js` | 로딩·성공·오류·재시도, 조건 변경 시 요청 취소와 이전 응답 제외 |
-| `src/components/PriceDataState.jsx` | 영역별 로딩·오류·빈 데이터 UI |
-| `PriceSummary.jsx` | 요약·계약/약정 선택, 성공 응답의 최저가를 계산기에 전달 |
-| `MarketPriceHistory.jsx` | 기간·약정 선택, 시계열 표시 |
-| `ProviderList.jsx` | 회사 목록·가격 정렬·재고 토글·엑셀 다운로드 |
+| `src/services/priceApi.js` | 경로·쿼리 생성, 모드 선택, 응답 검증과 화면 형식 변환 |
+| `src/services/apiResponse.js` | Spring 공통 응답과 HTTP 오류 처리 |
+| `src/hooks/usePriceData.js` | 조건별 로딩·성공·오류·재시도, 요청 지연·취소 |
+| `src/utils/filterMetadata.js` | PRICE-005 기준 선택값·범위 복원 |
+| `src/utils/contractTerms.js` | 약정기간 유효성·선택·표시 |
+| `src/components/PriceSummary.jsx` | 요약 및 계산기에 원본 최저 단가 전달 |
+| `src/components/MarketPriceHistory.jsx` | 조회 기간·약정 선택과 주간 그래프 |
+| `src/utils/historyPeriod.js`, `src/utils/historySeries.js` | UTC 달력 개월·주간 경계, 약정별 시계열 분리 |
+| `src/components/ProviderList.jsx`, `src/components/ProviderDetails.jsx` | 순위·상품 구성·상세 조회 |
+| `src/components/GpuFilterPanel.jsx` | 필터 초안, 결과 개수 미리보기, 적용 |
+| `src/components/PriceChanges.jsx` | 펼쳤을 때 변경 이력 조회 |
+| `src/services/exportProviders.js` | 현재 조건의 전체 사업자 목록 XLSX 생성 |
+| `src/components/Footer.jsx`, `src/components/CollectionStatus.jsx` | 공개용 출처 안내와 최근 수집 시각 |
 
-경로나 응답 필드가 바뀌면 우선 `priceApi.js`의 엔드포인트와 정규화 함수를 수정합니다. UI 컴포넌트에는 서버 URL을 넣지 않습니다.
+## 공통 응답과 오류
 
-## Spring 공통 응답 (2026-11-10 반영)
+```json
+{"success": true, "data": {"min_price": 7.1, "median_price": 9.07, "max_price": 11.24, "unit": "USD/GPU-hour"}, "error": null}
+```
 
-일반 가격 API는 `{ "success": true, "data": ... }` 형식으로 받습니다. 아래 각 API의 JSON 예시는 **data 내부**입니다. 경로와 가격 내부 필드는 아직 FE 제안이며 실제 BE 명세와 확인해야 합니다. `8080`은 Spring, `8000`은 AI 전용입니다.
+```json
+{"success": false, "data": null, "error": {"code": "INVALID_REQUEST", "message": "입력값을 확인해 주세요.", "details": [{"field": "contract_months", "reason": "1 이상의 정수여야 합니다."}]}}
+```
 
-- `services/apiResponse.js`에서 HTTP 성공 여부와 `success === true`를 모두 검사합니다.
-- 실패는 `error.code`, `error.message`, `error.details`와 HTTP 상태를 유지합니다. 필드 검증 오류는 기존 오류 영역에 사유를 표시합니다.
-- `data: []`는 사업자·이력에서 정상 빈 목록으로 표시합니다. 요약 값은 아래 명시적 null 계약을 사용하며 추측해서 0으로 채우지 않습니다.
-- 네트워크·취소·시간 초과·JSON 파싱 오류는 서버 업무 오류와 구분합니다.
-- AI SSE는 이 공통 래퍼로 해석하지 않습니다.
+위 숫자와 오류 문구는 형식 설명용이며 실제 응답을 의미하지 않는다. 아래 응답 예시는 별도 표시가 없으면 `data` 내부다.
 
-## 공통 쿼리
+- HTTP 성공과 `success === true`를 함께 확인한다. 오류의 HTTP 상태·`error.code`·`message`·`details`를 보존한다.
+- 대상이 아닌 GPU 모델은 404 `RESOURCE_NOT_FOUND`, 잘못된 입력은 400이며 `details`에서 필드·사유를 확인한다. 상품 상세 404는 결측값과 구분한다.
+- `data: []`는 사업자·추이의 기존 빈 응답 호환 처리다. 정상 응답 구조는 각 API의 객체·배열 계약을 따른다.
+- 가격은 유한한 0 이상 숫자 또는 계약상 null이다. 숫자 문자열을 환산하지 않으며 가격 미확인을 0원으로 바꾸지 않는다.
+- 가격 요청 제한은 15초다. 조건 변경·닫기·해제 시 이전 요청을 취소하고 늦은 응답을 제외한다. 영역별 오류·재시도를 제공한다.
+- AI SSE는 이 JSON 래퍼로 해석하지 않는다. [Agent 안내](agent-api.md)를 따른다.
 
-모든 요청에 `gpu_model`, `region`, `provider` 및 선택 범위가 전달됩니다.
+## 공통 조회 조건
 
-| 필드 | 값/의미 |
+모델·필터 조건은 `/summary`, `/history`, `/providers`, `/changes`에 전달한다. `/models`와 상품 상세는 쿼리를 붙이지 않는다. `/filters`는 `gpu_model`만 사용한다.
+
+| 필드 | 현재 계약과 FE 처리 |
 |---|---|
-| `gpu_model` | `B300`, `GB300 NVL72`, `VR200 NVL72`, `GB200 NVL72`, `H100`, `H200` |
-| `region`, `provider` | 현재 UI 값. `all`은 제한 없음. 실제 서버 ID와 매핑 합의 필요 |
-| `billing_type` | `on_demand`, `spot`, `reserved`; 목록은 `custom`, `all`도 사용, 추이는 `all` |
-| `contract_months` | 선택 기간 12/36. 미선택은 쿼리 생략. 추이에서는 Reserved 선에만 적용 |
-| `gpu_count_min/max` | 인스턴스 GPU 수량 범위 |
-| `price_min/max` | USD/GPU-hour 가격 범위 |
-| `memory_gb_min/max` | H100에서만 전송. 다른 모델은 생략 |
+| `gpu_model` | PRICE-006의 `model_name`. 지원 범위는 B300, GB300 NVL72, VR200 NVL72, GB200 NVL72, H100, H200 |
+| `region` | PRICE-005 `regions[].code` 또는 `all`. 현재 의미는 사업자 본사 국가이며 실제 판매 리전이 아님 |
+| `provider` | PRICE-005 `providers[].id` 또는 `all` |
+| `billing_type` | 요약: `on_demand/spot/reserved`; 목록: `all/on_demand/spot/reserved/custom`; 추이·변경 이력: `all` |
+| `contract_months` | 선택한 1 이상 정수. 전체·선택지 없음이면 생략. 목록은 All/Reserved에서만 전송하며 요약은 Reserved에서만 전송 |
+| `gpu_count_min/max` | 상품의 GPU 수량. PRICE-005 기본 경계와 같은 쪽은 생략 |
+| `price_min/max` | USD/GPU-hour 범위. PRICE-005 기본 경계와 같은 쪽은 생략 |
+| `memory_gb_min/max` | 현재 FE는 H100에서만 사용. PRICE-005 기본 경계와 같은 쪽은 생략 |
 
-숫자와 boolean은 URL 쿼리 문자열로 전달됩니다. 고정 UI 경계값(수량 1~72, 가격 0~50)은 데이터팀과 조정해야 합니다. 서버는 범위를 무시하지 말고 적용하거나 지원 불가 오류를 반환해야 합니다.
+- `contract_months` 생략은 전체 약정기간이다. 기간 미확인 값은 null로 보존하며 12개월로 추정하지 않는다.
+- 범위 초기화는 서버 `ranges` 기준이다. 1~72장·0~50달러를 모든 요청에 고정 전송하지 않는다. 초기 조회도 PRICE-005의 범위를 확인한 뒤 요청한다.
+- 전체 기간 선택과 기본 UI 선택은 구분한다. 요약은 명시적 `all`이면 기간을 생략하지만 선택이 유효하지 않으면 첫 서버 기간을 선택할 수 있다. 그래프는 초기 12개월 값이 선택지에 있으면 사용하고, 없으면 첫 서버 기간을 사용한다. 선택지가 비면 기간을 생략한다. 모든 화면의 ‘전체 기본값’ 통일은 정책 확정 후 별도 작업이다.
+- 필터의 계약 ‘전체’는 사업자 비교에 적용한다. 전체 계약을 지원하지 않는 요약에는 `billing_type=all`을 보내지 않고 마지막 개별 계약 유형을 유지한다. 그래프 범례는 조회 계약 필터가 아닌 선 표시 전용이다.
+- GB300 NVL72에 일반 GB300을 섞지 않는다. 다른 모델·계약의 가격을 복사해 빈 값을 채우지 않는다.
 
-**모델 범위:** `GB300 NVL72`에 일반 GB300을 섞지 않습니다. 환산 가능한 가격이라고 해서 GPU 1장만 대여 가능한 상품이라는 뜻은 아닙니다.
-
-## 1. 가격 요약: GET /summary
-
-예: `/summary?gpu_model=B300&billing_type=reserved&contract_months=12&region=all&provider=all`
-
-```json
-{
-  "min_price": 5.51,
-  "median_price": 6.5,
-  "max_price": 7.94,
-  "unit": "USD/GPU-hour"
-}
-```
-
-위 값은 응답 형식 설명용입니다. 실제 통계는 서버에서 계산합니다.
-
-- 조건에 맞는 전체 비교 표본의 통계입니다. 중앙값은 서버에서 산출하며 FE에서 회사 대표가격으로 다시 계산하지 않습니다.
-- 데이터가 없으면 세 가격을 모두 `null`로 반환합니다. 일부만 null이거나 최저 > 중앙 > 최고 순서가 깨지면 오류 처리합니다.
-- 가격은 숫자여야 합니다. `"5.51"`, `"$5.51"`은 허용하지 않습니다.
-- Reserved 12개월·36개월·기간 미확인은 혼합하지 않습니다. 화면에서 기간 미선택 Reserved는 12개월로 조회합니다.
-- 계산기는 성공 응답의 최저가 × 사용자 입력 시간의 단순 추정입니다. 실제 선납·약정 청구액/TCO 계산이 아니며 별도 합의가 필요합니다.
-
-빈 데이터 예:
+## PRICE-001 · 가격 요약
 
 ```json
-{"min_price": null, "median_price": null, "max_price": null, "unit": "USD/GPU-hour"}
+{"min_price": 7.1, "median_price": 9.07, "max_price": 11.24, "unit": "USD/GPU-hour"}
 ```
 
-## 2. 시장 가격 추이: GET /history
+- BE가 계산한 최저·중앙·최고를 그대로 사용한다. FE는 사업자 대표가격으로 중앙값을 다시 계산하지 않는다.
+- 정상 빈 응답은 세 가격 모두 null이다. 일부만 null이거나 `min_price ≤ median_price ≤ max_price`를 만족하지 않으면 형식 오류다. 실제 0원은 0.00으로 표시한다.
+- 화면만 소수 둘째 자리로 표시한다. 숫자 애니메이션·반올림과 관계없이 예상 이용요금 계산에는 최종 원본 최저가를 전달한다.
+- 예상 이용요금은 GPU 1장 기준 최저 단가 × 사용 시간이다. 선납·실제 청구액·원가·권장 판매가 계산이 아니다.
+- 현재 FE가 사용하는 요약 필드는 위 4개다. `offering_count`, `fetched_at`, `data_status`를 필수 필드로 요구하지 않는다.
 
-추가 쿼리: `period_months=1|3|6|12`, `interval=weekly`, `statistic=median`, `billing_type=all`, `contract_months=12|36`.
+## PRICE-002 · 주간 추이
+
+추가 조건: `period_months=1|3|6|12`, `interval=weekly`, `statistic=median`. 기본 조회 기간은 **달력 3개월**이다.
 
 ```json
-{
-  "unit": "USD/GPU-hour",
-  "snapshot_date": "2026-11-09",
-  "rows": [
-    {
-      "date": "2026-11-02",
-      "billing_type": "on_demand",
-      "contract_months": null,
-      "min_price": 5.57,
-      "median_price": 9.15,
-      "max_price": 17.802,
-      "provider_count": 14,
-      "offering_count": 21
-    },
-    {
-      "date": "2026-11-02",
-      "billing_type": "reserved",
-      "contract_months": 12,
-      "min_price": 4.74,
-      "median_price": 5.5,
-      "max_price": 7.94,
-      "provider_count": 4,
-      "offering_count": 8
-    }
-  ]
-}
+{"unit": "USD/GPU-hour", "snapshot_date": "2026-11-12", "rows": [{"date": "2026-11-09", "billing_type": "reserved", "contract_months": null, "min_price": 4.25, "median_price": 6.32, "max_price": 12.05, "provider_count": 13, "offering_count": 118}]}
 ```
 
-- 한 행 = 한 주·계약 유형·약정기간입니다. 키 조합은 중복될 수 없습니다. 날짜는 UTC 기준 주간 시작일 `YYYY-MM-DD`입니다.
-- 서버는 선택 기간과 필터에 해당하는 행을 반환합니다. FE는 snapshot_date 기준 달력 개월로 표시 범위를 계산하며 월말은 대상 월의 말일로 보정합니다. 시작일이 속한 UTC 월요일 행은 주간 집계이므로 유지하고 축에 포함합니다. 기준일 없는 기존 데모는 마지막 주간 날짜를 사용합니다.
-- 빠진 주는 행 생략 또는 중앙값 null. 0원으로 채우거나 과거 값을 자동 복제하지 않습니다.
-- 중앙값 null인 행은 선에서 제외합니다. 8일 넘는 관측 공백은 선을 끊습니다.
-- 리전별 이력이 없다면 리전 조건을 적용한 것처럼 응답하지 않습니다. 422 등 오류로 명시하거나 별도 지원범위 계약을 합의해야 합니다.
-- 응답이 `{"unit": "USD/GPU-hour", "rows": []}`이면 빈 상태로 표시합니다.
-- 이력은 시장 집계입니다. 현재 가격 요약·사업자 목록과 시점/표본 차이가 있을 수 있습니다.
+- 한 행은 UTC 주간 시작일·계약 유형·약정기간 조합이다. 날짜는 `YYYY-MM-DD`, 두 count는 0 이상 정수이며 키 조합은 중복되지 않는다.
+- 축 끝은 `snapshot_date`다. 달력 개월을 빼고 월말을 보정하며 시작일이 속한 UTC 월요일의 집계 행을 유지한다. 기준일 없는 기존 데모는 마지막 행 날짜로 보완한다.
+- Reserved `contract_months`는 null 또는 양의 정수다. 전체 기간 조회는 기간별·미확인별 선으로 분리하여 같은 주차의 다른 기간을 연결하지 않는다.
+- 중앙값 null 행은 제외하며 빠진 값을 0원·복제값·추정값으로 채우지 않는다. 8일을 넘는 공백은 선을 끊는다.
+- 매일 수집해도 주간 행으로 집계되므로 5일 데이터가 점 5개가 되는 것은 아니다. 일별 API 지원은 확정되지 않았다.
+- 요약·목록과 관측 시점·표본이 다를 수 있다. 정상 빈 결과는 rows 빈 배열이다.
 
-## 3. 회사별 대표 가격: GET /providers
-
-추가 쿼리: `billing_type=all|on_demand|spot|reserved|custom`, `include_unknown_stock=true|false`.
+## PRICE-003 · 사업자별 가격과 상품 구성
 
 ```json
 {
   "unit": "USD/GPU-hour",
-  "providers": [
-    {
-      "id": "daytona",
-      "name": "Daytona",
-      "logo_url": "https://example.com/assets/daytona.png",
-      "prices": {"on_demand": 7.1, "spot": 4.08},
-      "availability": "in_stock",
-      "source_url": "https://www.daytona.io/pricing",
-      "fetched_at": "2026-11-09T03:45:00Z"
-    },
-    {
-      "id": "quote-company",
-      "name": "견적 회사",
-      "logo_url": null,
-      "prices": {"reserved": null},
-      "availability": "unknown",
-      "source_url": null,
-      "fetched_at": null
-    }
-  ]
+  "providers": [{
+    "id": "example-provider", "name": "예시 사업자", "logo_url": null,
+    "prices": {"on_demand": 8.99, "reserved": null}, "availability": "unknown",
+    "source_url": null, "fetched_at": null,
+    "configurations": [{
+      "id": "example-offering", "name": null, "gpu_count": 2,
+      "memory_gb_per_gpu": 288, "vcpu": 52, "ram_gb": 240,
+      "billing_type": "on_demand", "contract_months": null,
+      "normalized_price_usd_per_gpu_hour": 8.99, "node_price_usd_per_hour": 17.98,
+      "availability": "unknown"
+    }]
+  }]
 }
 ```
 
-- 회사 ID는 응답 안에서 고유해야 합니다. `prices`는 조건에 맞는 회사별 계약 유형의 대표 시작 가격입니다.
-- 해당 유형의 요금이 없으면 키 생략, 견적 문의는 명시적 null, 확인된 0원만 숫자 0. 가격 미공개를 0으로 보내지 않습니다.
-- `availability`: `in_stock`, `out_of_stock`, `preorder`, `waitlist`, `unknown`.
-- `source_url`은 GetDeploying 앵커가 아니라 공식 사업자의 가격 근거 페이지여야 합니다. 집계 출처는 별도 필드로 관리합니다. HTTP/HTTPS 외 URL은 링크로 표시하지 않습니다.
-- 현재 UI는 한 회사당 하나의 재고·출처를 표시합니다. All에서 여러 유형의 대표 상품이 서로 다르면 이 출처와 상태가 최저가 대표 상품에 대응하도록 응답해야 합니다. 계약별 출처·재고를 모두 보여주려면 응답/UI 확장이 필요합니다.
-- FE는 응답에서 선택 유형 가격 오름차순으로 정렬합니다. 동률은 같은 순위. 견적/해당 요금 없음은 하단, 순위 없음.
-- All은 서로 다른 계약 유형 중 최저 시작 가격을 고릅니다. 동일 계약조건의 공정 비교 순위라는 의미는 아닙니다.
-- 엑셀에는 화면의 현재 목록·순서와 조건이 그대로 전달됩니다. 로딩/오류/빈 목록일 때 다운로드를 비활성화합니다.
-- `{"unit": "USD/GPU-hour", "providers": []}`은 빈 상태입니다. 페이지네이션은 현재 없으므로 서버는 조회 범위 전체를 반환합니다. 전체 규모 증가 시 페이지네이션과 전체 내보내기를 함께 협의합니다.
+- `providers[].id`와 구성의 `id`는 각각 고유해야 한다. 회사 이름은 필수, 구성의 `name`은 null 허용이다. 이름이 없으면 모델명만 표시하고 수량·메모리는 별도 열에 유지한다. 행 키와 상세 요청에는 이름이 아닌 구성 ID를 사용한다.
+- `gpu_count`는 1 이상 정수다. 수량을 모르는 상품은 BE가 구성 배열에서 제외한다. 메모리는 GPU 1장당 GB이며 서버 RAM·총 GPU 메모리와 구분한다.
+- `normalized_price_usd_per_gpu_hour`는 GPU 1장·1시간, `node_price_usd_per_hour`는 상품 전체·1시간이다. FE가 나누거나 약정 할인율을 추정하지 않는다.
+- `prices`의 해당 유형 키 생략은 ‘해당 요금 없음’, 명시적 null은 ‘견적 문의’다. 구성 표와 상세의 GPU당 null 가격도 현재 ‘견적 문의’로 표시한다. PRICE-008 공개 상태 구분을 이 null만으로 추정하지 않는다.
+- `configurations` 생략·null은 빈 배열로 처리한다. 상세 사양을 합성하지 않는다. 원본 상품명이 있으면 그대로 사용한다.
+- 계약 선택지는 목록의 All/On-Demand/Spot/Reserved/Custom이다. All은 사업자별 공개 가격 중 최저값으로 정렬한다. 같은 값은 동률이며 견적·해당 요금 없음은 하단에 순위 없이 표시한다.
+- 사업자 수는 배열 길이, 상품 구성 수는 각 configurations 길이의 합이다. 10개씩 더보기와 무관한 전체 응답 기준이며 현재 계약 탭·적용 필터 기준이다.
+- API 조회는 `include_unknown_stock=true`로 전체 재고를 받는다. 알려진 재고가 있을 때만 ‘재고 미확인 숨기기’를 노출하고 FE에서 사업자·구성을 숨긴다. 모두 unknown이면 버튼을 표시하지 않는다.
+- 재고 값은 `in_stock/out_of_stock/preorder/waitlist/unknown`이다. 로고 null이면 회사 첫 글자로 대체한다.
+- `source_url`은 가격 수집 출처의 웹 URL 또는 null이다. HTTP/HTTPS만 링크로 사용하며 ‘가격 수집 출처’로 안내한다. GetDeploying 등 실제 수집 페이지를 공식 사업자 페이지로 바꿔 쓰지 않는다. 사업자 홈페이지는 가격 근거와 구분한다.
+- 사업자당 출처·재고가 하나이므로 대표가격과 어떤 구성을 기준으로 대응하는지는 BE 확인 사항이다. 계약별 출처·재고를 FE에서 임의 생성하지 않는다.
+- 빈 결과는 providers 빈 배열이다. 현재 응답은 페이지네이션 없이 전체 목록이다.
 
-## 상태와 실패 처리
+### 엑셀 다운로드
 
-- 영역별 독립 조회: 회사 목록 오류가 그래프까지 막지 않습니다.
-- 조건 변경 시 이전 데이터는 즉시 제외하고 새 로딩 상태를 표시합니다. 이전 요청을 취소하고 늦게 도착한 응답은 무시합니다.
-- 15초 초과는 시간제한 오류, HTTP 비정상 응답은 오류 상태, 잘못된 JSON/가격 형태는 형식 오류입니다.
-- 200의 빈 배열/명시적 null은 정상적인 빈 상태이며 404/500과 구분합니다.
-- '다시 시도'는 그 영역의 현재 조건으로 재조회합니다. 자동 무한 재시도는 하지 않습니다.
-- 서버 내부 오류/키/스택을 사용자에게 그대로 노출하지 않습니다.
+`사업자 가격` 시트에는 순위·회사·모델·계약·시작 단가·가격 상태·재고·출처·출처 확인 시각이 들어간다. `조회 조건` 시트에는 모델·탭·사업자 국가·사업자·약정·범위·재고 숨김·전체 내보낸 행 수·생성 시각을 기록한다.
 
-## 연결 전 팀 합의 체크
+현재 정렬·필터·재고 숨김이 적용된 **전체 사업자 목록**을 내보낸다. 더보기로 펼친 10개에 제한하지 않으며 상품 상세 구성 전체를 내보내는 기능은 아니다. 기본 경계가 생략된 쿼리는 ‘제한 없음’으로 기록한다. 로딩·오류·빈 목록 중에는 다운로드를 비활성화한다.
 
-1. 실제 경로와 필드명, 모델·리전·사업자 ID
-2. 중앙값의 표본 단위, 품절/미확인/이상치 포함 정책
-3. Reserved 기간과 선납금 환산 기준
-4. 이력 기간 기준과 리전·사업자 필터 지원 범위
-5. 원본 가격·GPU 수량·환산식·환율 기준일을 전달할 상세 API (현재 목록 계약에는 미포함)
-6. 출처·수집 시각·표본 수를 요약 및 그래프 어디에 노출할지 (현재 요약에는 별도 노출 없음)
-7. 필터 선택지/최소·최대 범위를 제공할 메타데이터 API (현재 UI 고정값)
+## PRICE-004 · 상품 상세
 
-이 문서는 프런트 연결 지점을 준비한 것이며, 위 항목과 실제 BE 서버 구현까지 완료했다는 뜻은 아닙니다.
+- 구성의 상품명 버튼을 누를 때만 `GET /offerings/{encodeURIComponent(offering_id)}`를 조회한다. 모델·범위 쿼리는 붙이지 않으며 응답 ID가 요청 ID와 일치하는지 검사한다.
+- 사용 필드: `id`, `name`, `memory_gb_per_gpu`, `vcpu`, `ram_gb`, `billing_type`, `contract_months`, `normalized_price_usd_per_gpu_hour`, `node_price_usd_per_hour`, `availability`.
+- GPU 수량은 PRICE-003에서 선택한 구성의 필수 `gpu_count`를 사용한다. PRICE-004에 `gpu_count`를 기대하지 않는다.
+- 원본 가격·통화·환산식·환율·관측 이력·`verification`·`checks`는 현 계약의 필수 항목이 아니다.
+- null 사양과 상품 전체 가격은 —, GPU당 null 가격은 견적 문의다. 실제 숫자 0은 유지한다. 약정은 null 또는 양의 정수다.
+- 같은 상품 다시 클릭·닫기·상품 변경·외부 구성 접기·조회 조건 변경 시 상세 선택과 이전 요청을 정리한다. 404는 상품을 찾을 수 없다는 안내와 재시도를 제공한다.
 
-## 검증
+## PRICE-005 · 필터 선택지
 
-```bash
-node --test tests/priceApi.test.mjs
+- 모델별 `regions[{code,label}]`, `providers[{id,name}]`, `billing_types[{code,contract_months}]`, `ranges{gpu_count,price,memory_gb}`를 사용한다. 계약 메타데이터는 현재 On-Demand/Spot/Reserved이며 ‘전체’는 FE가 추가한다. Custom은 비교 목록 탭에서 선택할 수 있다.
+- label null이면 `Intl.DisplayNames(['ko'])`로 국가명을 만든다. 실패하면 국가 코드를 표시하며 요청용 원문 code를 변경하지 않는다.
+- ranges의 세 값은 각각 null 또는 `{min,max}`다. `min ≤ max`; 수량은 1 이상 정수다. null 범위는 해당 입력을 비활성화하고 `min=max`는 고정값으로 표시한다.
+- 모든 선택지가 비고 ranges 값이 모두 null이면 ‘데이터 준비 중’과 함께 필터·초기화·적용을 비활성화한다.
+- 현재 모델 응답에 없는 국가·사업자·계약·기간은 기본 선택으로, 벗어난 범위는 서버 전체 범위로 복원한다. 초기화 버튼도 서버 응답 기준이다.
+- 패널의 초안 변경은 적용 전 목록을 바꾸지 않는다. 350ms 대기 후 PRICE-003을 초안 조건으로 조회해 상품 구성 개수만 미리 표시한다. 이전 타이머·요청은 취소한다.
+- 선택지용 API는 PRICE-005이고 개수 미리보기용 API는 PRICE-003이다. 범위를 움직일 때마다 선택지를 재조회하거나 추가 집계 API를 호출하지 않는다.
+- 적용하면 목록 계약 탭을 동기화하고 처음 10개로 복원한다. 이후 목록 탭은 독립적으로 바꿀 수 있다.
+
+## PRICE-006 · 모델 목록
+
+- 쿼리 없는 GET. `data`는 `[{"gpu_model_id":"nvidia-b300","model_name":"B300"}]` 형태의 배열이다.
+- FE 고정 순서 B300 → GB300 NVL72 → VR200 NVL72 → GB200 NVL72 → H100 → H200 중 응답에 있는 모델만 표시한다. 첫 모델을 선택하며 기존 유효한 선택은 유지한다.
+- 로딩·빈 배열·오류이면 고정 6개를 유지한다. 모델 추가는 FE 지원 범위도 함께 갱신해야 한다.
+- 상단·푸터가 같은 목록을 사용한다. 다른 가격 API에는 ID가 아닌 `model_name`을 전달한다. 표시 순서·가격 공개 여부 필드를 요구하지 않는다.
+
+## PRICE-007 · 가격 변경 이력
+
+- 그래프 아래 ‘가격 변경 이력’을 펼칠 때만 GET. 공통 필터와 그래프 기간·약정 조건을 공유하고 `billing_type=all`, `min_change_pct=0`, `limit=50`을 보낸다.
+- `data`는 `unit: USD/GPU-hour`와 `changes` 배열이다. 각 행은 `changed_at`, `offering_id`, nullable `offering_name`, `provider{id,name}`, `billing_type`, nullable `contract_months`, `previous_price`, `current_price`, `change_amount`, nullable `change_pct`를 사용한다.
+- 서버의 변동액·변동률을 표시하며 주간 그래프에서 재계산하지 않는다. 이전 가격이 0일 때 변동률 null은 —로 표시한다. 변경 시각은 UTC이며 최신 순으로 정렬한다.
+- 최신 최대 50건이며 전체 변경 건수로 해석하지 않는다. 변경이 없거나 한 번만 수집된 경우 빈 배열은 정상이다.
+
+## 데모와 실데이터 구분
+
+- Runpod B300 3개 구성은 제공 스크린샷 기반이다. 다른 회사의 데모 구성·수량·vCPU·RAM·3년 할인 예시는 UI 확인용 합성 데이터다.
+- 데모 이력은 모델별로 준비된 표본을 사용하며 관측 근거 없는 변경 이력·최근 수집 시각은 생성하지 않는다. API 오류를 데모로 감추지 않는다.
+- 시험 ZIP 데이터의 별도 로컬 조회와 정식 V3·자동 수집·운영 API 검증은 구분한다. 수집·적재 시각 의미와 가격 집계 정책이 미확정이면 확정된 것처럼 안내하지 않는다.
+
+## 남은 합의와 검증
+
+정식 V3 반영 서버·HTTPS 주소·CORS, v0.2 변경 목록, 가격 상태별 집계·품절 포함 정책, 약정 기본 선택, 대표가격과 출처·재고의 대응, 파일 적재/웹 수집 시각 구분, PRICE-008 상태 기준은 확정 답변 후 반영한다. 원가·권장 판매가는 BE 안내에 따라 별도 확정 전까지 연결하지 않는다. [원가 API 검토](cost-api-review.md)를 참고한다.
+
+```sh
+node --test tests/*.test.mjs
 npm run build
 ```
 
-테스트는 실제 서버 없이 성공 응답·빈 데이터·오류·형식 오류·취소·시간제한과 쿼리 전달을 검증합니다.
-
-## 상품 구성 펼치기와 가격 단위
-
-사업자 응답의 `configurations`는 선택 배열입니다. 없으면 상세 사양을 임의 생성하지 않습니다.
-
-```json
-{
-  "id": "secure-2gpu",
-  "name": "Secure Cloud",
-  "gpu_count": 2,
-  "memory_gb_per_gpu": 288,
-  "vcpu": 52,
-  "ram_gb": 240,
-  "billing_type": "on_demand",
-  "contract_months": null,
-  "normalized_price_usd_per_gpu_hour": 8.99,
-  "node_price_usd_per_hour": 17.98,
-  "availability": "in_stock"
-}
-```
-
-- 대표 가격과 비교 가격은 항상 **USD / GPU 1장 / 1시간**입니다. 노드 전체 가격을 대표 가격으로 보내면 안 됩니다.
-- `node_price_usd_per_hour`는 상품 전체의 시간당 가격이며 상세 표의 별도 열에 표시합니다. 미공개 가격은 `null`입니다.
-- 환산은 BE가 검증하여 제공합니다. FE는 원본 요금을 임의로 나누거나 약정 가격을 추정하지 않습니다.
-- `memory_gb_per_gpu`는 GPU 1장의 메모리이며 서버 RAM 또는 전체 GPU 메모리 합계가 아닙니다.
-- GPU 수량·메모리 선택 버튼은 실제 상세 데이터에 선택값이 여러 개일 때만 표시합니다.
-- Runpod B300은 제공받은 3개 구성을 사용합니다. 나머지 회사의 상세 구성은 UI 확인용 합성 데이터입니다. GPU 수량·vCPU·RAM 및 3년 할인율(예시 15%)은 실제 상품 조건이 아닙니다. API 모드에서는 이 합성 데이터를 사용하지 않습니다. 가격 미공개 상품은 null을 유지합니다.
-
-## PRICE-001 최신 명세 대조 (2026-11-11)
-
-기준: [가격 요약 명세](https://app.notion.com/p/415513613318806eb3d3e9beedcfc889).
-아래 내용은 위 초안 중 PRICE-001에 대한 최신 정정입니다. PRICE-002/003은 별도 대조가 필요합니다.
-
-- 실제 경로는 `GET /api/v1/prices/summary`입니다. 설정 예시는 위 주소를 사용합니다.
-- 수량·가격 슬라이더는 기본 경계에서 변경한 쪽만 전송합니다. 예: 가격 0~20이면 `price_max=20`만 전송합니다. 기본값으로 복원하면 해당 경계를 다시 생략합니다.
-- H100 메모리 필터 전송 방식은 이번 수정에서 유지합니다. 기본 메모리 경계 생략 여부는 후속 검토 대상입니다.
-- Reserved에서만 `contract_months=12|36`을 보내고, 다른 계약 유형에서는 생략합니다.
-- 세 가격이 모두 null이면 기존 세 칸과 계산기의 금액을 `—`로 표시합니다. 실제 0원은 `0.00`으로 표시합니다. 오류 시 데모로 대체하지 않습니다.
-- 명세의 `offering_count`, `fetched_at`은 추가 예정이며, 받아온 백엔드 DTO에는 아직 없습니다. `data_status`도 명세 표와 응답 예시가 불일치합니다. 제공 시점·빈 응답 예시와 표시 위치를 협의한 뒤 반영합니다.
-- 가격 모드는 이번 수정으로 전환하지 않습니다. 실연결은 서버 응답 확인 후 `VITE_PRICE_DATA_MODE=api`와 BASE URL을 설정합니다.
-
-## PRICE-003 v0.4 대조 (2026-11-11)
-
-기준: https://app.notion.com/p/8b951361331883bab40a01c0f17282e5
-
-- All/Reserved에서만 선택한 12·36개월을 전송합니다. 전체 기간이면 생략합니다. On-Demand·Spot·Custom에는 보내지 않습니다.
-- Reserved 기간 생략은 문서에 FE 요구 계약으로 명시되었지만 대표가격 선정은 BE 합의·구현 확정 전입니다. 현재 받아온 BE는 기간 없는 Reserved 요청을 거부하므로, 이 조건은 실연결 완료로 간주하지 않습니다. 임의로 12개월을 넣거나 FE에서 기간별 가격을 합산하지 않습니다.
-- `include_unknown_stock=false`는 미확인 항목만 제외해야 합니다. 현재 받아온 BE의 전체 빈 배열 반환은 서버 측 확인 대상입니다. FE에서 빈 응답을 임의 복원하지 않습니다.
-- configurations는 생략·null·빈 배열을 허용하며, 그 외에는 배열이어야 합니다. source_url은 HTTP/HTTPS 원문 URL 또는 null입니다. 기존 응답 변환이 이 계약을 지원합니다.
-- All에서도 빈 prices는 해당 요금 없음, 명시적 null은 견적 문의로 구분합니다.
-- 엑셀 조회 조건 시트에 실제 전송한 지역·사업자·약정기간·수량·가격·메모리 범위를 기록합니다. 기본 경계 생략은 제한 없음으로 기록합니다. 더보기로 펼친 수와 무관하게 현재 필터의 전체 목록을 내보냅니다.
-
-## PRICE-004 확정 계약 반영 (2026-11-11)
-
-- 상품 구성 표의 상품명 버튼을 누르면 기존 표 아래에 상세 영역이 열립니다. 동일 상품을 다시 누르거나 닫기를 누르면 닫힙니다. 키보드 Enter/Space로도 조작할 수 있습니다.
-- API 모드에서는 `GET {VITE_PRICE_API_BASE_URL}/offerings/{encodeURIComponent(offering_id)}`를 호출합니다. ID는 PRICE-003 `configurations[].id`이며 모델·범위 필터를 쿼리로 보내지 않습니다.
-- 응답은 공통 success/data 래퍼 안의 `id`, `name`, `memory_gb_per_gpu`, `vcpu`, `ram_gb`, `billing_type`, `contract_months`, `normalized_price_usd_per_gpu_hour`, `node_price_usd_per_hour`, `availability`를 사용합니다.
-- GPU 수량은 004 응답에서 기대하지 않고 클릭한 003 구성의 필수 `gpu_count`를 사용합니다. 원본 가격·통화·환산식·환율·이력·verification·checks는 기대하지 않습니다.
-- null 사양·가격은 —, 확인된 숫자 0은 0으로 유지합니다. GPU 1장·1시간 USD 가격과 상품 전체·1시간 USD 가격을 구분합니다.
-- 상세 영역에서 로딩·오류·재시도를 처리합니다. 다른 상품 선택·닫기·외부 구성 접기 시 이전 요청을 취소합니다. 잘못된 상품 ID의 응답도 거부합니다. API 오류는 데모로 대체하지 않습니다.
-- demo 모드는 이미 존재하는 demoConfigurations 상품만 조회하며, 실제 API 연결 완료를 의미하지 않습니다. 서버 구현 후 API 모드로 200/null/404/오류·취소 응답을 최종 확인해야 합니다.
-
-## PRICE-005 확정 계약 반영 (2026-11-11)
-
-- `GET /api/v1/prices/filters?gpu_model=...`로 필터 패널의 모델별 선택지와 범위를 조회합니다. 초안 필터를 움직일 때 재조회하지 않습니다. PRICE-003 전체 목록을 필터 선택지용으로 호출하지 않습니다.
-- regions(code/label), providers(id/name), billing_types(code/contract_months), ranges(gpu_count/price/memory_gb)를 사용합니다. 범위는 각각 null 또는 {min,max}이며 min≤max입니다. GPU 수량 범위도 null을 허용합니다.
-- 목록이 모두 비고 세 범위가 모두 null이면 모든 필터·초기화·적용을 비활성화하고 ‘데이터 준비 중’을 표시합니다. 개별 null 범위는 해당 입력을 비활성화합니다.
-- min=max는 비활성 고정값으로 표시합니다. 슬라이더 나눗셈을 수행하지 않습니다.
-- 새 응답에 없는 리전·사업자·계약·기간은 기본 선택으로, 벗어난 범위는 서버 전체 범위로 초기화합니다. 초기화 버튼도 서버 범위를 사용합니다. 부모 조건은 기존대로 적용 버튼을 누를 때만 바꿉니다.
-- 적용한 조건의 ranges를 함께 보관하여, 요청 시 서버의 기본 min/max와 같은 경계는 전송하지 않습니다. 005를 거친 H100의 메모리도 동일한 원칙을 적용하며 H100 전용 제한은 유지합니다.
-- 데모의 메타데이터는 기존 데모 구성과 시안 리전에서 생성합니다. 실제 재고·범위 검증 자료가 아니며 API 모드 실패를 이 값으로 대체하지 않습니다. 실제 서버 응답 확인은 서버 구현 후 필요합니다.
-
-## PRICE-006 확정 계약 반영 (2026-11-11)
-
-- `GET /api/v1/prices/models`를 파라미터 없이 App에서 조회하여 상단·푸터에 동일 목록을 전달합니다. 계약은 `data: [{gpu_model_id,model_name}]`입니다.
-- 기존 표시 순서 B300, GB300 NVL72, VR200 NVL72, GB200 NVL72, H100, H200 중 응답에 존재하는 모델만 표시합니다. 첫 선택은 해당 목록의 첫 모델이며 이후 유효한 사용자 선택은 유지합니다.
-- 로딩·빈 응답·요청 실패·형식 오류는 고정 6개 목록을 유지합니다. 현재 지원하지 않는 모델은 응답 형식 오류로 처리하므로 새 모델 추가 시 FE 지원 범위도 함께 갱신해야 합니다.
-- gpu_model_id는 식별 정보이며 다른 가격 API의 gpu_model은 model_name을 사용합니다. 순서·가격 공개 여부 필드는 기대하지 않습니다. 기존 가격 미공개/빈 가격 표시는 이번 수정에서 변경하지 않습니다.
-- 모델 탭·푸터 디자인은 변경하지 않습니다. 실제 006 서버 구현 후 목록 일부 응답·빈 목록·오류를 통합 검증해야 합니다.
-
-## 2026-11-13 최신 PRICE-006~008 확인
-
-- 기준 명세: https://app.notion.com/p/API_-v0-1_261112-416690624d2380d1bf94d4db059d07bd
-- PRICE-006: `/models`는 쿼리 없이 호출. 상단·푸터는 같은 응답을 사용하고 표시명 `model_name`으로 가격 API 조회. 서버의 현재 계약은 고정 6개 모델이며 기존 빈 응답·실패 시 6개 탭 복구는 유지.
-- PRICE-007: 그래프 하단 ‘가격 변경 이력’을 펼칠 때 `/changes` 호출. 그래프의 모델·국가·사업자·수량·가격·메모리·조회 기간·약정 조건을 공유. `billing_type=all`, `min_change_pct=0`, `limit=50`. 그래프 범례는 선 표시 전용이며 변경 이력은 전체 계약 조회. 서버가 반환한 변동액·변동률을 표시하고 주간 그래프로 변동률을 재계산하지 않음. 이전 가격이 0인 경우 변동률 `null`은 `—`. 최신 최대 50건으로 안내하며 전체 변경 건수나 누락 여부를 추정하지 않음. 한 번만 수집된 상품은 정상적으로 변경 목록이 비어 있음.
-- PRICE-008: 2026-11-13 조회 문서상 **제안·BE 미구현**. 공개 상태 판단 기준과 추적 사업자 확정 전 실제 요청·가상 공개 시각·가상 가격을 추가하지 않음. 현 UI 유지.
-- PRICE-001~005: 전체 약정 선택 생략, 주간 약정별 시계열 분리, 상품명 null·ID 키, 004 GPU 수량은 003 값 사용, 005 사업자 국가 명칭 및 서버 범위 경계 유지 반영.
-- 백엔드·AI 코드와 실행 설정은 수정하지 않음. 공개 사이트의 실 API 전환은 별도 HTTPS 백엔드 주소·CORS 준비 후 수행.
+자동 테스트는 쿼리·응답 검증·null·범위·날짜·엑셀·SSE 동작을 확인하며 운영 데이터나 공개 API의 정상 동작을 보장하지 않는다. 정식 데이터 연동 시 6개 모델, 빈 결과, 견적, 다른 약정기간, 상세 404, 출처·단위·수집 시각과 모바일 화면을 함께 확인한다.

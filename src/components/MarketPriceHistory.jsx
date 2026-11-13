@@ -98,9 +98,9 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
       {[0, 1, 2, 3, 4].map(tick => { const time = start + (end - start) * tick / 4; return <text key={tick} x={plot.left + plot.width * tick / 4} y="320" textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(time)}</text>; })}
       <g clipPath={`url(#${clipId})`}>
         {series.filter(s => visible[s.key]).map(s => <path key={s.id} d={path(s.rows)} fill="none" stroke={s.color} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.key === 'ON_DEMAND' ? undefined : '6 4'} />)}
-      </g>
-      {/* # 2026-11-09 | 조회 기간 내 계약별 주간 중앙값의 최고점·최저점 표시 */}
-      {entered && series.filter(s => visible[s.key] && s.rows.length).map(s => {
+      {/* # 2026-11-13 | 선과 점·라벨을 같은 마스크로 공개해 선이 해당 위치에 도달할 때 함께 표시 */}
+      {entered && <g key={replay} className="market-history-annotations">
+      {series.filter(s => visible[s.key] && s.rows.length).map(s => {
         const low = s.rows.reduce((best, row) => row.median_price < best.median_price ? row : best);
         const high = s.rows.reduce((best, row) => row.median_price > best.median_price ? row : best);
         const points = low.median_price === high.median_price
@@ -119,6 +119,8 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
         </g>;
       })}
       {hoverDate && <g><line x1={x(hoverDate)} x2={x(hoverDate)} y1={plot.top} y2={274} stroke="#aaaab3" strokeDasharray="3 4" />{focused.map(s => <circle key={s.id} cx={x(hoverDate)} cy={y(s.row.median_price)} r="4" fill={s.color} />)}</g>}
+      </g>}
+      </g>
     </svg>
     {/* # 2026-11-09 | 날짜 선택 메뉴 대신 커서 위치에 해당 주간 가격 표시 */}
     {hoverDate && <div className="market-history-tooltip">
