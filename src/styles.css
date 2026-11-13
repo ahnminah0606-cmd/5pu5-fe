@@ -990,3 +990,12 @@ html {
 .filter-result-count strong { color: var(--theme-text); font-weight: 500; }
 .filter-result-count button { border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; }
 .gpu-filter-actions { align-items: center; }
+
+/* # 2026-11-13 | 기존 그래프는 유지하고 PRICE-007 표를 접기 영역으로 분리 */
+.price-changes { margin-top: 24px; border-top: 1px solid var(--theme-line); padding-top: 16px; font-size: 12px; }
+.price-changes summary { cursor: pointer; color: var(--theme-muted); }
+.price-changes-content { padding-top: 12px; }
+.price-changes-note { color: var(--theme-muted); font-size: 11px; line-height: 1.6; margin: 0 0 12px; }
+.price-changes table { width: 100%; border-collapse: collapse; font-size: 11px; white-space: nowrap; }
+.price-changes th, .price-changes td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--theme-line); }
+.price-changes th { color: var(--theme-muted); font-weight: 500; }

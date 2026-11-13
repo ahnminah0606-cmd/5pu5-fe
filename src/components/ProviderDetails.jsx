@@ -25,10 +25,10 @@ export default function ProviderDetails({ model, configurations = [], billingTyp
     <summary>상품 구성 보기{base.length ? ` (${base.length})` : ''}</summary>
     <div className="provider-details-content">
       {counts.length > 1 && <div className="provider-spec-toggle" role="group" aria-label="상품 GPU 수량">
-        <span>GPU 수량</span>{['all', ...counts].map(value => <button key={value} type="button" aria-pressed={(counts.includes(count) ? count : 'all') === value} onClick={() => setCount(value)}>{value === 'all' ? '전체' : `${value}장`}</button>)}
+        <span>GPU 수량</span>{['all', ...counts].map(value => <button key={value} type="button" aria-pressed={(counts.includes(count) ? count : 'all') === value} onClick={() => { setCount(value); setSelectedId(null); }}>{value === 'all' ? '전체' : `${value}장`}</button>)}
       </div>}
       {memories.length > 1 && <div className="provider-spec-toggle" role="group" aria-label="GPU 1장당 메모리">
-        <span>메모리 / GPU 1장</span>{['all', ...memories].map(value => <button key={value} type="button" aria-pressed={(memories.includes(memory) ? memory : 'all') === value} onClick={() => setMemory(value)}>{value === 'all' ? '전체' : `${value}GB`}</button>)}
+        <span>메모리 / GPU 1장</span>{['all', ...memories].map(value => <button key={value} type="button" aria-pressed={(memories.includes(memory) ? memory : 'all') === value} onClick={() => { setMemory(value); setSelectedId(null); }}>{value === 'all' ? '전체' : `${value}GB`}</button>)}
       </div>}
       {rows.length ? <div className="provider-details-scroll"><table>
         <thead><tr><th>상품</th><th>GPU 수량</th><th>메모리 / 1장</th><th>vCPU</th><th>RAM</th><th>계약</th><th>GPU 1장·1시간</th><th>상품 전체·1시간</th><th>재고</th></tr></thead>
@@ -37,7 +37,8 @@ export default function ProviderDetails({ model, configurations = [], billingTyp
             onClick={() => setSelectedId(current => current === row.id ? null : row.id)}>{offeringName(row.name, model)}</button></td><td>{row.gpu_count}장</td><td>{row.memory_gb_per_gpu == null ? '—' : `${row.memory_gb_per_gpu}GB`}</td>
           <td>{row.vcpu ?? '—'}</td><td>{row.ram_gb == null ? '—' : `${row.ram_gb}GB`}</td>
           <td>{types[row.billing_type]}{row.contract_months ? ` · ${contractTermLabel(row.contract_months)}` : ''}</td>
-          <td className="provider-detail-unit-price">{money(row.normalized_price_usd_per_gpu_hour)}</td>
+          {/* # 2026-11-13 | PRICE-003 공개 가격 null은 0원·사양 미확인과 구분해 견적 문의로 표시 */}
+          <td className="provider-detail-unit-price">{row.normalized_price_usd_per_gpu_hour === null ? '견적 문의' : money(row.normalized_price_usd_per_gpu_hour)}</td>
           <td>{money(row.node_price_usd_per_hour)}</td><td>{availability[row.availability] || '미확인'}</td>
         </tr>)}</tbody>
       </table></div> : <p className="model-empty">확인된 상세 사양 없음</p>}
@@ -50,16 +51,20 @@ export default function ProviderDetails({ model, configurations = [], billingTyp
 function OfferingDetails({ model, configuration, panelId, onClose }) {
   const state = usePriceData('offering', { offering_id: configuration.id, gpu_model: model });
   const data = state.data;
+  // # 2026-11-13 | PRICE-004 404는 사양·가격 결측과 구분. 기존 오류 영역과 재시도 동작 유지
+  const displayState = state.status === 'error' && state.httpStatus === 404
+    ? { ...state, error: '이 상품을 찾을 수 없어요. 상품 목록을 다시 확인해 주세요.' } : state;
   return <section id={panelId} className="provider-offering-panel" aria-label={`${offeringName(configuration.name, model)} 상세 정보`}>
     <div className="provider-offering-heading"><strong>상품 상세</strong><button type="button" onClick={onClose}>닫기</button></div>
-    <PriceDataState state={state}>
+    <PriceDataState state={displayState}>
       {data && <dl className="provider-offering-fields">
         {[
           ['상품', offeringName(data.name, model)], ['GPU 수량', `${configuration.gpu_count}장`],
           ['메모리 / GPU 1장', data.memory_gb_per_gpu == null ? '—' : `${data.memory_gb_per_gpu}GB`],
           ['vCPU', data.vcpu ?? '—'], ['RAM', data.ram_gb == null ? '—' : `${data.ram_gb}GB`],
           ['계약', `${types[data.billing_type]}${data.contract_months ? ` · ${contractTermLabel(data.contract_months)}` : ''}`],
-          ['GPU 1장 · 1시간 (USD)', money(data.normalized_price_usd_per_gpu_hour)],
+          // # 2026-11-13 | PRICE-004 유효 가격 없음은 0원으로 환산하지 않고 003 구성 표와 같은 문구 사용
+          ['GPU 1장 · 1시간 (USD)', data.normalized_price_usd_per_gpu_hour === null ? '견적 문의' : money(data.normalized_price_usd_per_gpu_hour)],
           ['상품 전체 · 1시간 (USD)', money(data.node_price_usd_per_hour)], ['재고', availability[data.availability] || '미확인'],
         ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>}

@@ -1,4 +1,4 @@
-// # 2026-11-06 | 가격 표본을 정렬해 최저가·중앙값·최고가를 3열로 표시
+// # 2026-11-13 | PRICE-001 서버 집계 원본을 유지하고 화면에서만 두 자리로 표시
 import { useEffect, useRef, useState } from 'react';
 import CostCalculator from './CostCalculator.jsx';
 import usePriceData from '../hooks/usePriceData.js';
@@ -27,7 +27,7 @@ export default function PriceSummary({ model, filters, billingType, contractMont
 
   return <>
     <div className="price-billing-tabs" role="group" aria-label="가격 현황 계약 유형">
-      {billingTypes.map(([key, label]) => <button key={key} type="button" aria-pressed={billingType === key} onClick={() => onBillingTypeChange(key, key === 'reserved' ? selectedMonths : null)}>{label}</button>)}
+      {billingTypes.map(([key, label]) => <button key={key} type="button" aria-pressed={billingType === key} onClick={() => onBillingTypeChange(key, key === 'reserved' ? selectedMonths ?? 'all' : null)}>{label}</button>)}
     </div>
     {/* # 2026-11-09 | Reserved 선택 시에만 약정기간 버튼 표시 */}
     <div className={`price-reserved-terms${billingType !== 'reserved' || !terms.length ? ' is-hidden' : ''}`} role="group" aria-label="약정기간" aria-hidden={billingType !== 'reserved' || !terms.length}>

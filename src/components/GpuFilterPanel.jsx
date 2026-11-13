@@ -33,8 +33,8 @@ export default function GpuFilterPanel({ model, appliedFilters, onApply }) {
       <FilterSelect label="계약" value={disabled ? '' : values?.billingType || ''} disabled={disabled || !metadata?.billing_types.length}
         options={disabled ? [['', placeholder]] : metadata.billing_types.map(item => [item.code, labels[item.code]])}
         onChange={value => setDraft({ ...values, billingType: value, contractMonths: 'all' })} />
-      <FilterSelect label="리전" value={values?.region || 'all'} disabled={disabled || !metadata?.regions.length}
-        options={disabled ? [['all', placeholder]] : [['all', '전체 리전'], ...metadata.regions.map(item => [item.code, regionLabel(item.code, item.label)])]}
+      <FilterSelect label="사업자 국가" value={values?.region || 'all'} disabled={disabled || !metadata?.regions.length}
+        options={disabled ? [['all', placeholder]] : [['all', '전체 국가'], ...metadata.regions.map(item => [item.code, regionLabel(item.code, item.label)])]}
         onChange={value => change('region', value)} />
       <FilterSelect label="사업자" value={values?.provider || 'all'} disabled={disabled || !metadata?.providers.length}
         options={disabled ? [['all', placeholder]] : [['all', '전체 사업자'], ...metadata.providers.map(item => [item.id, item.name])]}

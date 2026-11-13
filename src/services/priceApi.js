@@ -8,7 +8,7 @@ import { createDefaultFilters } from '../utils/filterDefaults.js';
 import { GPU_MODELS } from '../utils/gpuModels.js';
 import { selectedReservedTerm, validContractMonths } from '../utils/contractTerms.js';
 
-const resources = { summary: 'summary', history: 'history', providers: 'providers', offering: 'offerings', filters: 'filters', models: 'models' };
+const resources = { summary: 'summary', history: 'history', providers: 'providers', offering: 'offerings', filters: 'filters', models: 'models', changes: 'changes' };
 const price = value => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
 const count = value => Number.isInteger(value) && value >= 0;
 const safeUrl = value => {
@@ -66,6 +66,26 @@ export function normalizePriceResponse(resource, data) {
     if ((!complete && values.some(value => value !== null)) || (complete && !(values[0] <= values[1] && values[1] <= values[2]))) return invalid();
     return { min: values[0], median: values[1], max: values[2], unit: data.unit, empty: !complete };
   }
+  // # 2026-11-13 | PRICE-007 서버 변경 이력만 사용. 0원 기준 변동률 null과 상품명 null을 보존
+  if (resource === 'changes') {
+    const text = value => typeof value === 'string' && value.trim().length > 0;
+    const finite = value => typeof value === 'number' && Number.isFinite(value);
+    if (data.unit !== 'USD/GPU-hour' || !Array.isArray(data.changes)) return invalid();
+    const seen = new Set();
+    for (const row of data.changes) {
+      if (!row || !text(row.changed_at) || !Number.isFinite(Date.parse(row.changed_at))
+        || !text(row.offering_id) || !(row.offering_name === null || typeof row.offering_name === 'string')
+        || !text(row.provider?.id) || !text(row.provider?.name)
+        || !['on_demand', 'spot', 'reserved'].includes(row.billing_type)
+        || !(row.contract_months === null || validContractMonths(row.contract_months))
+        || ![row.previous_price, row.current_price].every(value => value !== null && price(value))
+        || !finite(row.change_amount) || !(row.change_pct === null || finite(row.change_pct))) return invalid();
+      const key = JSON.stringify([row.offering_id, row.changed_at]);
+      if (seen.has(key)) return invalid();
+      seen.add(key);
+    }
+    return { unit: data.unit, changes: [...data.changes].sort((a, b) => Date.parse(b.changed_at) - Date.parse(a.changed_at)) };
+  }
   if (resource === 'history') {
     if (data.unit !== 'USD/GPU-hour' || !Array.isArray(data.rows)) return invalid();
     const types = { on_demand: 'ON_DEMAND', spot: 'SPOT', reserved: 'RESERVATION' };
@@ -102,6 +122,9 @@ export function normalizePriceResponse(resource, data) {
           || !Number.isInteger(config.gpu_count) || config.gpu_count < 1
           || !price(config.normalized_price_usd_per_gpu_hour) || !price(config.node_price_usd_per_hour)
           || !['on_demand', 'spot', 'reserved', 'custom'].includes(config.billing_type)
+          // # 2026-11-13 | PRICE-003 미확인 약정(null) 유지. 잘못된 기간·재고로 상세가 오표시되지 않도록 검증
+          || (config.contract_months != null && !validContractMonths(config.contract_months))
+          || (config.availability !== undefined && !Object.hasOwn(statuses, config.availability))
           || ![config.memory_gb_per_gpu, config.vcpu, config.ram_gb].every(value => value == null || (Number.isFinite(value) && value >= 0))) return invalid();
         configIds.add(config.id);
       });
@@ -115,6 +138,8 @@ export function normalizePriceResponse(resource, data) {
 
 // # 2026-11-09 | 데모는 기존 고정값을 반환. API 오류 시 대체값으로 사용하지 않음
 function demoResponse(resource, query) {
+  // # 2026-11-13 | 관측 근거 없는 상품 변경 이력은 데모로 생성하지 않음
+  if (resource === 'changes') return { unit: 'USD/GPU-hour', changes: [] };
   if (resource === 'models') return GPU_MODELS.map(name => ({ gpu_model_id: name.toLowerCase().replaceAll(' ', '-'), model_name: name }));
   const model = query.gpu_model;
   if (resource === 'filters') {
@@ -167,7 +192,7 @@ export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = global
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
     try {
       const params = new URLSearchParams();
-      if (resource !== 'offering') Object.entries(query).forEach(([key, value]) => { if (value !== null && value !== undefined) params.set(key, String(value)); });
+      if (!['offering', 'models'].includes(resource)) Object.entries(query).forEach(([key, value]) => { if (value !== null && value !== undefined) params.set(key, String(value)); });
       const path = resource === 'offering' ? `offerings/${encodeURIComponent(query.offering_id)}` : resources[resource];
       const response = await fetchImpl(`${baseUrl.replace(/\/$/, '')}/${path}${params.size ? `?${params}` : ''}`, { signal: controller.signal, headers: { Accept: 'application/json' } });
       const data = await readApiResponse(response);
