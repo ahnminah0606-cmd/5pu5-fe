@@ -2,6 +2,11 @@
 import { useId } from 'react';
 export default function RangeFilter({ label, unit, min, max, step = 1, value, onChange }) {
   const id = useId();
+  // # 2026-11-11 | PRICE-005: 단일 범위는 나눗셈·슬라이더 없이 고정값 표시
+  if (min === max) return <fieldset className="range-filter" disabled>
+    <legend>{label} <span>{unit}</span></legend>
+    <div className="range-values"><input type="number" value={min} readOnly disabled aria-label={`${label} 고정값`} /></div>
+  </fieldset>;
   function update(index, raw) {
     if (raw === '' || !Number.isFinite(Number(raw))) return;
     const snapped = min + Math.round((Number(raw) - min) / step) * step;

@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import GpuFilterPanel from './GpuFilterPanel.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
-const models = ['B300', 'GB300 NVL72', 'VR200 NVL72', 'GB200 NVL72', 'H100', 'H200'];
+import { GPU_MODELS } from '../utils/gpuModels.js';
 
-export default function GpuNavigation({ selectedGpu, onGpuChange, onHome, filtersByModel, onApplyFilters }) {
+export default function GpuNavigation({ models = GPU_MODELS, selectedGpu, onGpuChange, onHome, filtersByModel, onApplyFilters }) {
   // # 2026-11-05 | 마우스로 연 박스 안에서 필터 초안을 편집하고 적용 시 닫기
   const [hoveredModel, setHoveredModel] = useState(null);
   const closeTimer = useRef(null);
@@ -48,7 +48,7 @@ export default function GpuNavigation({ selectedGpu, onGpuChange, onHome, filter
         ))}
       </div>
       <ThemeToggle />
-      {hoveredModel && (
+      {hoveredModel && models.includes(hoveredModel) && (
         <div className="gpu-hover-panel" onMouseEnter={keepOpen} onMouseLeave={closeLater}
           aria-label={`${hoveredModel} 필터 영역`}>
           <div className="gpu-hover-panel-box">

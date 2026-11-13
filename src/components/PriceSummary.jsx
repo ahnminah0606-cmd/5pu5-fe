@@ -4,17 +4,20 @@ import CostCalculator from './CostCalculator.jsx';
 import usePriceData from '../hooks/usePriceData.js';
 import { priceFilterQuery } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
+import { selectedReservedTerm } from '../utils/contractTerms.js';
 
 const billingTypes = [
   ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'],
 ];
 
-export default function PriceSummary({ model, filters, billingType, contractMonths, onBillingTypeChange }) {
-  const selectedMonths = Number(contractMonths) === 36 ? 36 : 12;
-  const state = usePriceData('summary', {
+export default function PriceSummary({ model, filters, billingType, contractMonths, onBillingTypeChange, filterMetadataState }) {
+  const terms = filters.contractOptions || [];
+  const selectedMonths = selectedReservedTerm(terms, contractMonths, true);
+  const priceState = usePriceData('summary', {
     ...priceFilterQuery(model, filters), billing_type: billingType,
     contract_months: billingType === 'reserved' ? selectedMonths : null,
-  });
+  }, { enabled: filterMetadataState.status === 'success' });
+  const state = filterMetadataState.status === 'success' ? priceState : filterMetadataState;
   const summary = state.data;
   const values = [
     { label: '최저가', value: summary?.min },
@@ -27,10 +30,11 @@ export default function PriceSummary({ model, filters, billingType, contractMont
       {billingTypes.map(([key, label]) => <button key={key} type="button" aria-pressed={billingType === key} onClick={() => onBillingTypeChange(key, key === 'reserved' ? selectedMonths : null)}>{label}</button>)}
     </div>
     {/* # 2026-11-09 | Reserved 선택 시에만 약정기간 버튼 표시 */}
-    <div className={`price-reserved-terms${billingType !== 'reserved' ? ' is-hidden' : ''}`} role="group" aria-label="약정기간" aria-hidden={billingType !== 'reserved'}>
-      {[12, 36].map(months => <button key={months} type="button" aria-pressed={selectedMonths === months} onClick={() => onBillingTypeChange('reserved', months)}>{months / 12}년</button>)}
+    <div className={`price-reserved-terms${billingType !== 'reserved' || !terms.length ? ' is-hidden' : ''}`} role="group" aria-label="약정기간" aria-hidden={billingType !== 'reserved' || !terms.length}>
+      {terms.map(months => <button key={months} type="button" aria-pressed={selectedMonths === months} onClick={() => onBillingTypeChange('reserved', months)}>{months / 12}년</button>)}
     </div>
-    <PriceDataState state={state} empty={summary?.empty}>
+    {/* # 2026-11-11 | PRICE-001: 정상 빈 응답도 기존 세 칸과 계산기를 유지하고 가격을 —로 표시 */}
+    <PriceDataState state={state}>
     {/* # 2026-11-11 | 조건별 새 데이터에만 애니메이션을 다시 시작. 계산에는 최종 원본 가격 사용 */}
     <AnimatedPriceValues key={JSON.stringify([model, billingType, selectedMonths, values])} values={values} />
     <CostCalculator minimumPrice={summary?.min} />

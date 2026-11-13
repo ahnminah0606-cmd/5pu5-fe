@@ -1,8 +1,8 @@
 // # 2026-11-05 | 하단 모델 선택·데이터 안내·사업 소개와 오류 제보 안내
 import { useRef, useState } from 'react';
 import history from '../services/b300History.json';
+import { GPU_MODELS } from '../utils/gpuModels.js';
 
-const models = ['B300', 'GB300 NVL72', 'VR200 NVL72', 'GB200 NVL72', 'H100', 'H200'];
 const notices = {
   source: {
     title: '데이터 출처',
@@ -18,7 +18,7 @@ const notices = {
   },
 };
 
-export default function Footer({ onAbout, onGpuChange }) {
+export default function Footer({ models = GPU_MODELS, onAbout, onGpuChange }) {
   const dialogRef = useRef(null);
   const [notice, setNotice] = useState('source');
 

@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import usePriceData from '../hooks/usePriceData.js';
 import { priceFilterQuery } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
+import { historyPeriodStart, utcWeekStart } from '../utils/historyPeriod.js';
+import { selectedReservedTerm } from '../utils/contractTerms.js';
 
 const kinds = [
   { key: 'ON_DEMAND', label: 'On-Demand', color: '#2864ed' },
@@ -17,16 +19,20 @@ const dateLabel = date => {
   return `${value.getUTCMonth() + 1}/${value.getUTCDate()}`;
 };
 
-export default function MarketPriceHistory({ model, filters }) {
+export default function MarketPriceHistory({ model, filters, filterMetadataState }) {
   const [months, setMonths] = useState(3);
   const [term, setTerm] = useState(12);
+  const terms = filters.contractOptions || [];
+  const selectedTerm = selectedReservedTerm(terms, term, true);
   const [visible, setVisible] = useState({ ON_DEMAND: true, SPOT: true, RESERVATION: true });
   const [entered, setEntered] = useState(false);
   const [replay, setReplay] = useState(0);
   const [hoverDate, setHoverDate] = useState(null);
   const root = useRef(null);
-  const state = usePriceData('history', { ...priceFilterQuery(model, filters),
-    billing_type: 'all', contract_months: term, period_months: months, interval: 'weekly', statistic: 'median' });
+  const priceState = usePriceData('history', { ...priceFilterQuery(model, filters),
+    billing_type: 'all', contract_months: selectedTerm, period_months: months, interval: 'weekly', statistic: 'median' },
+    { enabled: filterMetadataState.status === 'success' });
+  const state = filterMetadataState.status === 'success' ? priceState : filterMetadataState;
   const history = state.data;
   const clipId = useId().replace(/:/g, '');
 
@@ -39,10 +45,15 @@ export default function MarketPriceHistory({ model, filters }) {
   }, [model, state.status]);
 
   if (state.status !== 'success' || !history?.rows.length) return <div ref={root}><PriceDataState state={state} empty={!history?.rows.length} /></div>;
-  const end = Math.max(...history.rows.map(row => timestamp(row.date)));
-  const start = end - months * 30 * day;
-  const rows = history.rows.filter(row => timestamp(row.date) >= start
-    && (row.billing_type !== 'RESERVATION' || row.reservation_months === term));
+  // # 2026-11-11 | PRICE-002: 날짜 축은 최신 관측일 기준. 기준일 없는 기존 데모만 마지막 주간 날짜 사용
+  const end = history.snapshotDate
+    ? timestamp(history.snapshotDate)
+    : Math.max(...history.rows.map(row => timestamp(row.date)));
+  // # 2026-11-11 | 개월×30일 재절삭 제거. 조회 시작일이 속한 주의 월요일 행도 보존
+  const cutoff = historyPeriodStart(end, months);
+  const rows = history.rows.filter(row => timestamp(row.date) >= utcWeekStart(cutoff) && timestamp(row.date) <= end
+    && (row.billing_type !== 'RESERVATION' || selectedTerm === null || row.reservation_months === selectedTerm));
+  const start = Math.min(cutoff, ...rows.map(row => timestamp(row.date)));
   const dates = [...new Set(rows.map(row => row.date))].sort();
   const series = kinds.map(kind => ({ ...kind, rows: rows.filter(row => row.billing_type === kind.key).sort((a, b) => a.date.localeCompare(b.date)) }));
   const plot = { left: 50, top: 24, width: 690, height: 250 };
@@ -62,7 +73,7 @@ export default function MarketPriceHistory({ model, filters }) {
         </button>)}
       </div>
       <div className="market-history-settings">
-        <label>약정 <select value={term} onChange={e => { setTerm(Number(e.target.value)); setHoverDate(null); setReplay(current => current + 1); }}><option value={12}>1년</option><option value={36}>3년</option></select></label>
+        {terms.length > 0 && <label>약정 <select value={selectedTerm} onChange={e => { setTerm(Number(e.target.value)); setHoverDate(null); setReplay(current => current + 1); }}>{terms.map(months => <option key={months} value={months}>{months / 12}년</option>)}</select></label>}
         <div role="group" aria-label="조회 기간">{[1, 3, 6, 12].map(m => <button type="button" key={m} aria-pressed={months === m} onClick={() => { setMonths(m); setHoverDate(null); setReplay(current => current + 1); }}>{m === 12 ? '1년' : `${m}개월`}</button>)}</div>
       </div>
     </div>

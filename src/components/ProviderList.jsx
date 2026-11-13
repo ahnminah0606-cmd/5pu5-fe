@@ -1,6 +1,6 @@
 // # 2026-11-10 | 사업자 가격순 목록과 10개씩 더보기 표시
 import usePriceData from '../hooks/usePriceData.js';
-import { priceFilterQuery } from '../services/priceApi.js';
+import { providerPriceQuery } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
 import { useState } from 'react';
 import { downloadProviderWorkbook } from '../services/exportProviders.js';
@@ -8,25 +8,31 @@ import ProviderDetails from './ProviderDetails.jsx';
 
 const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'], ['custom', 'Custom']];
 
-export default function ProviderList({ model, filters }) {
+export default function ProviderList({ model, filters, filterMetadataState }) {
   const [selectedTab, setSelectedTab] = useState('all');
-  const [hideUnknown, setHideUnknown] = useState(false);
+  const [stockSelection, setStockSelection] = useState({ key: '', hidden: false });
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
   // # 2026-11-10 | 모델·필터·탭이 바뀌면 처음 10개부터 표시
   const [pagination, setPagination] = useState({ key: '', count: 10 });
-  const listKey = JSON.stringify([model, filters, selectedTab, hideUnknown]);
-  const visibleCount = pagination.key === listKey ? pagination.count : 10;
+  const conditionKey = JSON.stringify([model, filters, selectedTab]);
   const knownStatuses = ['In stock', 'Out of stock', 'Pre-order', 'Waitlist'];
-  const state = usePriceData('providers', { ...priceFilterQuery(model, filters),
-    billing_type: selectedTab, contract_months: filters?.contractMonths === 'all' ? null : Number(filters?.contractMonths) || null,
-    include_unknown_stock: !hideUnknown });
+  // # 2026-11-13 | 전체 재고 상태를 받아야 전부 unknown인지 판단 가능. 숨기기는 FE에서만 적용
+  const query = providerPriceQuery(model, filters, selectedTab, false);
+  const priceState = usePriceData('providers', query, { enabled: filterMetadataState.status === 'success' });
+  const state = filterMetadataState.status === 'success' ? priceState : filterMetadataState;
   const providers = state.data || [];
+  const hasStockData = state.status === 'success' && providers.some(provider => knownStatuses.includes(provider.status));
+  const hideUnknown = hasStockData && stockSelection.key === conditionKey && stockSelection.hidden;
+  const listKey = JSON.stringify([conditionKey, hideUnknown]);
+  const visibleCount = pagination.key === listKey ? pagination.count : 10;
   // # 2026-11-09 | All은 회사별 공개된 계약 유형 중 가장 낮은 시작 가격으로 정렬
   const offerFor = provider => {
     if (selectedTab !== 'all') return { type: selectedTab, price: provider.prices[selectedTab] };
     const offers = Object.entries(provider.prices).filter(([, price]) => Number.isFinite(price)).sort((a, b) => a[1] - b[1]);
-    return offers.length ? { type: offers[0][0], price: offers[0][1] } : { type: null, price: null };
+    const quote = Object.entries(provider.prices).find(([, price]) => price === null);
+    return offers.length ? { type: offers[0][0], price: offers[0][1] }
+      : quote ? { type: quote[0], price: null } : { type: null, price: undefined };
   };
   // # 2026-11-09 | 토글을 켜면 재고 미확인 회사만 제외하고 순위를 다시 계산
   const ordered = providers.filter(provider => !hideUnknown || knownStatuses.includes(provider.status)).sort((a, b) => {
@@ -52,7 +58,7 @@ export default function ProviderList({ model, filters }) {
         priceStatus: Number.isFinite(price) ? '공개 시작 가격' : price === null ? '견적 문의' : '해당 요금 없음',
         stock: status[provider.status] || '재고 미확인', source: provider.sourceUrl, checkedAt: provider.checkedAt || '' };
     });
-    try { await downloadProviderWorkbook({ model, tab: selectedTab, hideUnknown, rows }); }
+    try { await downloadProviderWorkbook({ model, tab: selectedTab, hideUnknown, rows, query }); }
     catch { setExportError('다운로드하지 못했어요. 다시 시도해 주세요.'); }
     finally { setExporting(false); }
   }
@@ -61,7 +67,8 @@ export default function ProviderList({ model, filters }) {
     {exportError && <p role="alert">{exportError}</p>}
     <div className="provider-ranking-tabs" role="group" aria-label="사업자 계약 유형">
       {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={selectedTab === key} onClick={() => setSelectedTab(key)}>{label}</button>)}
-      <button className="provider-stock-toggle" type="button" aria-pressed={hideUnknown} onClick={() => setHideUnknown(current => !current)}>재고 미확인 숨기기</button>
+      {hasStockData && <button className="provider-stock-toggle" type="button" aria-pressed={hideUnknown}
+        onClick={() => setStockSelection({ key: conditionKey, hidden: !hideUnknown })}>재고 미확인 숨기기</button>}
     </div>
     <div className="provider-ranking-heading"><span>{selectedTab === 'all' ? '계약 유형별 시작 가격' : tabs.find(([key]) => key === selectedTab)[1]}</span><span>USD / GPU 1장 / 1시간</span></div>
     <PriceDataState state={state} empty={!ordered.length}>
@@ -79,7 +86,7 @@ export default function ProviderList({ model, filters }) {
       <div className="provider-card-price"><strong className={!priced ? 'provider-quote-label' : undefined}>{priced ? `$${price.toFixed(2)}` : price === null ? '견적 문의' : '해당 요금 없음'}</strong>{priced && <small>부터 · USD / GPU 1장 / 1시간</small>}</div>
       {provider.sourceUrl && <a href={provider.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${provider.name} 공식 가격 출처`}>출처 ↗</a>}
       </div>
-      <ProviderDetails configurations={provider.configurations} billingType={selectedTab} hideUnknown={hideUnknown} />
+      <ProviderDetails model={model} configurations={provider.configurations} billingType={selectedTab} hideUnknown={hideUnknown} />
     </li>; })}
     </ol>
     {visibleCount < ordered.length && <div className="provider-show-more">
