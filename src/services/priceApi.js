@@ -1,4 +1,5 @@
 // # 2026-11-09 | 가격 데이터 진입점. 데모/API 전환, 요청 취소·시간제한·응답 검증 담당
+import { normalizeCollectionStatus } from '../utils/collectionStatus.js';
 import { readApiResponse } from './apiResponse.js';
 import { demoPrices } from './demoPrices.js';
 import { getModelPriceSample, historiesByModel, providersByModel } from './modelData.js';
@@ -8,7 +9,7 @@ import { createDefaultFilters } from '../utils/filterDefaults.js';
 import { GPU_MODELS } from '../utils/gpuModels.js';
 import { selectedReservedTerm, validContractMonths } from '../utils/contractTerms.js';
 
-const resources = { summary: 'summary', history: 'history', providers: 'providers', offering: 'offerings', filters: 'filters', models: 'models', changes: 'changes' };
+const resources = { summary: 'summary', history: 'history', providers: 'providers', offering: 'offerings', filters: 'filters', models: 'models', changes: 'changes', collectionStatus: 'collection-status' };
 const price = value => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
 const count = value => Number.isInteger(value) && value >= 0;
 const safeUrl = value => {
@@ -18,6 +19,7 @@ const invalid = () => { throw new Error('가격 데이터 형식을 확인할 �
 
 // # 2026-11-09 | API 응답을 화면 전용 형식으로 변환. 가격 미공개는 null 유지
 export function normalizePriceResponse(resource, data) {
+  if (resource === 'collectionStatus') return normalizeCollectionStatus(data);
   if (!data || typeof data !== 'object') return invalid();
   // # 2026-11-11 | PRICE-006은 data 자체가 배열. 모델 ID와 PRICE 요청용 이름을 구분
   if (resource === 'models') {
@@ -138,6 +140,8 @@ export function normalizePriceResponse(resource, data) {
 
 // # 2026-11-09 | 데모는 기존 고정값을 반환. API 오류 시 대체값으로 사용하지 않음
 function demoResponse(resource, query) {
+  // # 2026-11-13 | 데모에서 실제 수집 성공 시각을 만들어내지 않음
+  if (resource === 'collectionStatus') return { last_success_at: null, last_run_at: null, last_run_status: null, daily: [], sources: [] };
   // # 2026-11-13 | 관측 근거 없는 상품 변경 이력은 데모로 생성하지 않음
   if (resource === 'changes') return { unit: 'USD/GPU-hour', changes: [] };
   if (resource === 'models') return GPU_MODELS.map(name => ({ gpu_model_id: name.toLowerCase().replaceAll(' ', '-'), model_name: name }));
@@ -194,7 +198,11 @@ export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = global
       const params = new URLSearchParams();
       if (!['offering', 'models'].includes(resource)) Object.entries(query).forEach(([key, value]) => { if (value !== null && value !== undefined) params.set(key, String(value)); });
       const path = resource === 'offering' ? `offerings/${encodeURIComponent(query.offering_id)}` : resources[resource];
-      const response = await fetchImpl(`${baseUrl.replace(/\/$/, '')}/${path}${params.size ? `?${params}` : ''}`, { signal: controller.signal, headers: { Accept: 'application/json' } });
+      // # 2026-11-13 | OPS-002는 /prices 하위가 아닌 /ops. 같은 API 서버와 개발 프록시 경로 유지
+      const endpoint = resource === 'collectionStatus'
+        ? `${baseUrl.replace(/\/$/, '').replace(/\/prices$/, '')}/ops/collection-status`
+        : `${baseUrl.replace(/\/$/, '')}/${path}`;
+      const response = await fetchImpl(`${endpoint}${params.size ? `?${params}` : ''}`, { signal: controller.signal, headers: { Accept: 'application/json' } });
       const data = await readApiResponse(response);
       // 공통 응답의 빈 배열은 정상 빈 조회. 가격 상세 필드는 별도 명세 확정 필요
       if (Array.isArray(data) && data.length === 0) {
