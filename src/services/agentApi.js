@@ -2,6 +2,7 @@
 import { createAgentStream } from './agentStream.js';
 const endpoint = import.meta.env?.VITE_AGENT_ENDPOINT || '';
 const mode = import.meta.env?.VITE_AGENT_MODE || (endpoint ? 'api' : 'demo');
+export const isAgentPreview = mode === 'demo';
 const streamChat = createAgentStream();
 
 export async function sendAgentMessage({ message, context, signal, onEvent }) {

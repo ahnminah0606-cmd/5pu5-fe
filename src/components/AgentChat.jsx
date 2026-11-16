@@ -4,6 +4,7 @@ import useAgentChat from '../hooks/useAgentChat.js';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import AgentSuggestions from './AgentSuggestions.jsx';
+import { isAgentPreview } from '../services/agentApi.js';
 
 // # 2026-11-11 | 답변만 마크다운 표시. HTML은 실행하지 않고 표는 말풍선 안에서 가로 스크롤
 const answerComponents = {
@@ -85,7 +86,7 @@ export default function AgentChat({ model, filters }) {
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }
     }}>
-      <header className="agent-chat-header"><img className="agent-chat-brand" src="/assets/5PUS-master.svg" alt="5PUS" width="56" height="24" /><button type="button" onClick={close} aria-label="채팅 닫기">×</button></header>
+      <header className="agent-chat-header"><img className="agent-chat-brand" src="/assets/5PUS-master.svg" alt="5PUS" width="56" height="24" />{isAgentPreview && <span className="agent-chat-preview" title="실제 AI 연결 전, 예시 데이터로 구성한 답변입니다.">미리보기 · 예시 데이터</span>}<button type="button" onClick={close} aria-label="채팅 닫기">×</button></header>
       {/* # 2026-11-10 | 첫 질문을 보내면 추천 목록을 숨겨 대화 공간 확보 */}
       {!chat.messages.length && !chat.pending && <div className="agent-chat-faq">
         <p>자주 묻는 질문</p>
@@ -98,7 +99,7 @@ export default function AgentChat({ model, filters }) {
           {message.content && (message.role === 'assistant'
             ? <div className="agent-answer"><ReactMarkdown remarkPlugins={[remarkGfm]} components={answerComponents} skipHtml>{message.content}</ReactMarkdown></div>
             : <p>{message.content}</p>)}
-          {message.status === 'cancelled' && <small>생성 중단 · 미완성 답변</small>}
+          {message.status === 'cancelled' && <small>{message.presentationOnly ? '표시 중단 · 일부 답변' : '생성 중단 · 미완성 답변'}</small>}
           {message.status === 'failed' && <small>답변 미완료</small>}
           {message.status === 'completed' && message.memoryResetReason && <small>이전 대화 기억이 초기화되어 새 대화로 답변했어요.</small>}
           {message.sources?.length > 0 && <ul>{message.sources.map((source, index) => <li key={`${source.url}-${index}`}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>{source.fetchedAt && <time> · {source.fetchedAt}</time>}</li>)}</ul>}
@@ -117,7 +118,7 @@ export default function AgentChat({ model, filters }) {
           }
         }} disabled={chat.pending} rows={1} maxLength={4000} aria-label="질문 입력" />
         {chat.pending
-          ? <button type="button" onClick={event => { event.preventDefault(); chat.stop(); }} aria-label="답변 생성 중단">■</button>
+          ? <button type="button" onClick={event => { event.preventDefault(); chat.stop(); }} aria-label={chat.stage === '답변을 표시하고 있어요…' ? '답변 표시 중단' : '답변 생성 중단'}>■</button>
           : <button type="submit" disabled={!input.trim()} aria-label="질문 전송">
               {/* # 2026-11-11 | B안: 원형 버튼 중앙의 둥근 선 종이비행기 */}
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
