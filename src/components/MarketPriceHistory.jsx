@@ -1,9 +1,9 @@
-// # 2026-11-16 | 기존 시장 선 + 날짜가 확인된 상품 변경 기록 + 별도 현재 단가 점. 위치 고정
+// # 2026-11-16 | 기존 시장 선 + 상품별 주간 관측 + 별도 현재 단가 점. 위치 고정
 import { useState } from 'react';
 import usePriceData from '../hooks/usePriceData.js';
 import useFavoriteGraphColors from '../hooks/useFavoriteGraphColors.js';
-import useFavoriteChanges from '../hooks/useFavoriteChanges.js';
-import { favoriteGraphOffers, favoriteChangeSeries } from '../utils/favoriteGraph.js';
+import useFavoriteHistory from '../hooks/useFavoriteHistory.js';
+import { favoriteGraphOffers, favoriteHistoryTargets, favoriteHistorySeries } from '../utils/favoriteGraph.js';
 import { priceFilterQuery } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
 import PriceHistoryPlot from './PriceHistoryPlot.jsx';
@@ -34,26 +34,24 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const state = metadataReady ? priceState : filterMetadataState;
   const history = state.data;
   const rows = (history?.rows || []).filter(row => row.billing_type !== 'RESERVATION' || selectedTerm === null || row.reservation_months === selectedTerm);
-  const marketSeries = historySeries(kinds, rows).map(line => ({ ...line, label: `시장 · ${line.label}` }));
+  const marketSeries = historySeries(kinds, rows).map(line => ({ ...line, label: `시장 · ${line.label}`, snapshotDate: history?.snapshotDate }));
   const providerState = usePriceData('providers', { ...priceFilterQuery(model, filters), billing_type: 'all', contract_months: selectedTerm, include_unknown_stock: true },
     { enabled: metadataReady && favorites.length > 0 });
-  // 즐겨찾기 현재가·변경 기록은 별을 끈 상태에서도 축 계산에 사용. 추가/제거 표시만 토글
-  const axisOffers = providerState.status === 'success'
+  // 별을 끈 상태에서도 동일한 표본으로 축 계산. 현재가 조회와 상품 이력 조회는 독립적이다.
+  const axisCurrentOffers = providerState.status === 'success'
     ? favoriteGraphOffers(providerState.data, favorites, model, hues, { term: selectedTerm }, filterMetadataState.data?.providers) : [];
-  const changeState = useFavoriteChanges(axisOffers, { ...priceFilterQuery(model, filters), billing_type: 'all', contract_months: selectedTerm,
-    period_months: months, min_change_pct: 0 }, metadataReady && favorites.length > 0 && providerState.status === 'success');
-  const changes = changeState.results.flatMap(result => result.changes);
-  const axisCurrentOffers = axisOffers.map(offer => ({ ...offer, limited: changeState.results.some(result => result.providerId === offer.providerId && result.limited) }));
-  const axisFavoriteSeries = favoriteChangeSeries(axisCurrentOffers, changes);
+  const historyTargets = favoriteHistoryTargets(favorites, model, hues, providerState.status === 'success' ? providerState.data : []);
+  const favoriteHistoryState = useFavoriteHistory(historyTargets, query, metadataReady && favorites.length > 0);
+  const axisFavoriteSeries = favoriteHistorySeries(historyTargets, favoriteHistoryState.results);
   const axisSeries = [...marketSeries, ...axisFavoriteSeries];
   const currentOffers = showFavorites ? axisCurrentOffers.filter(offer => visible[offer.key] !== false) : [];
   const offers = currentOffers;
   const favoriteSeries = showFavorites ? axisFavoriteSeries.filter(line => visible[line.key] !== false) : [];
   const series = [...marketSeries.filter(line => visible[line.key]), ...favoriteSeries];
   const overlayKey = JSON.stringify([favoriteSeries, currentOffers]);
-  const snapshotDate = [history?.snapshotDate, ...axisFavoriteSeries.flatMap(line => line.rows.map(row => row.date))].filter(Boolean).sort().at(-1);
+  const snapshotDate = [history?.snapshotDate, ...axisFavoriteSeries.map(line => line.snapshotDate)].filter(Boolean).sort().at(-1);
   const axisLoading = metadataReady && favorites.length > 0 && (providerState.status === 'loading'
-    || (providerState.status === 'success' && changeState.status === 'loading'));
+    || favoriteHistoryState.status === 'loading');
   const chartState = state.status === 'success' && axisLoading ? { ...state, status: 'loading' } : state;
 
 
@@ -79,10 +77,10 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
     </div>
     {/* # 2026-11-16 | 안내는 접근성 알림으로만 제공. 목록·문구로 그래프를 밀지 않음. 별을 켜면 replay로 선·점 애니메이션 다시 시작 */}
     <span className="history-favorites-status" role="status">{showFavorites
-      ? !favorites.length ? '즐겨찾기한 상품이 없어요.' : providerState.status === 'error' ? '즐겨찾기 단가를 불러오지 못했어요.' : providerState.status === 'loading' ? '즐겨찾기 단가를 불러오는 중이에요.' : `${offers.length}개 상품의 현재 단가를 점으로 표시해요. 가격 변경 기록이 있는 상품만 이력선을 표시해요.`
+      ? !favorites.length ? '즐겨찾기한 상품이 없어요.' : favoriteHistoryState.status === 'loading' ? '즐겨찾기 가격 이력을 불러오는 중이에요.' : `${offers.length}개 상품의 현재 단가와 ${axisFavoriteSeries.length}개 상품의 주간 이력을 표시해요.${favoriteHistoryState.results.some(result => result.status === 'error') ? ' 일부 상품의 이력을 불러오지 못했어요.' : ''}`
       : ''}</span>
     <PriceDataState state={chartState}>
-      <div className="market-history-unit">USD / GPU 1장 / 1시간 · {favoriteSeries.length ? '시장 주간 중앙값 · 상품 변경 단가' : '주간 중앙값'}</div>
+      <div className="market-history-unit">USD / GPU 1장 / 1시간 · {favoriteSeries.length ? '시장 주간 중앙값 · 상품 주간 단가' : '주간 중앙값'}</div>
       <PriceHistoryPlot key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
         snapshotDate={snapshotDate} months={months} description={`${model} 시장 가격 추이`} />
     </PriceDataState>

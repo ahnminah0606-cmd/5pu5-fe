@@ -20,3 +20,17 @@ test('기간 시작일이 속한 UTC 월요일을 보존', () => {
   assert.equal(date(utcWeekStart(Date.parse('2026-08-10'))), '2026-08-10');
   assert.equal(date(utcWeekStart(Date.parse('2026-08-16'))), '2026-08-10');
 });
+
+// 상품과 시장의 최신 관측일이 다를 때 공통 최신일로 오래된 상품 기록을 잘라내지 않는다.
+test('상품별 snapshot_date로 조회 기간을 유지하고 공통 축에 포함', async () => {
+  const { historyPlotWindow } = await import('../src/utils/historyPeriod.js');
+  const input = [
+    { id: 'market', snapshotDate: '2026-11-12', rows: [{ date: '2026-11-09' }] },
+    { id: 'favorite', snapshotDate: '2026-05-12', rows: [{ date: '2026-02-09' }, { date: '2026-03-02' }, { date: '2026-05-11' }] },
+  ];
+  const result = historyPlotWindow(input, '2026-11-12', 3);
+  assert.deepEqual(result.lines[1].rows, input[1].rows);
+  assert.equal(result.end, Date.parse('2026-11-12T00:00Z'));
+  assert.equal(result.start, Date.parse('2026-02-09T00:00Z'));
+  assert.equal(result.rows.length, 4);
+});

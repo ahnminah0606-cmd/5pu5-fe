@@ -61,7 +61,7 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 | `src/utils/historyPeriod.js`, `src/utils/historySeries.js` | UTC 달력 개월·주간 경계, 약정별 시계열 분리 |
 | `src/components/ProviderList.jsx`, `src/components/ProviderDetails.jsx` | 순위·상품 구성·상세 조회 |
 | `src/components/GpuFilterPanel.jsx` | 필터 초안, 결과 개수 미리보기, 적용 |
-| `src/hooks/useFavoriteChanges.js` | 즐겨찾기 그래프의 상품별 변경 기록 조회 |
+| `src/hooks/useFavoriteHistory.js` | PRICE-002 offering_id로 상품별 주간 이력 조회 |
 | `src/services/exportProviders.js` | 현재 조건의 전체 사업자 목록 XLSX 생성 |
 | `src/components/Footer.jsx`, `src/components/CollectionStatus.jsx` | 공개용 출처 안내와 최근 수집 시각 |
 
@@ -132,6 +132,17 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 - 매일 수집해도 주간 행으로 집계되므로 5일 데이터가 점 5개가 되는 것은 아니다. 일별 API 지원은 확정되지 않았다.
 - 요약·목록과 관측 시점·표본이 다를 수 있다. 정상 빈 결과는 rows 빈 배열이다.
 
+### 즐겨찾기 상품별 주간 이력 (2026-11-16 PRICE-002 확장)
+
+`GET /api/v1/prices/history?gpu_model=B300&billing_type=all&period_months=3&interval=weekly&statistic=median&offering_id=<상품ID>`
+
+- 선택 필드 `offering_id`는 PRICE-003 `configurations[].id`다. 상품 하나씩 최대 4개 동시 조회한다. 다른 공통 필터와 AND로 적용하며, `gpu_model`은 저장한 상품의 모델을 사용한다. PRICE-007 전용 `limit`, `min_change_pct`는 보내지 않는다.
+- 응답 형식은 위와 같으며 상품 ID가 없으므로 요청한 `(model, id)`로 연결한다. 상품 행은 최저·중앙·최고가가 같고 사업자·상품 수는 각각 1이다. 단가를 FE에서 재환산하지 않는다.
+- VALID 관측(기존 confirmed)만 집계한다. 같은 주의 마지막 VALID 관측을 사용하며 같은 가격인 관측 주도 유지한다. 없는 주는 채우거나 보간하지 않는다. 각 상품의 `snapshot_date`로 기간을 자르고 공통 축에 포함한다.
+- `snapshot_date: null, rows: []`는 정상이다. 없는 ID는 404 RESOURCE_NOT_FOUND, 다른 모델 ID는 400 INVALID_INPUT(`details[].field=offering_id`)다. 한 상품의 오류는 그 상품 선만 제외하며 시장 그래프·다른 상품은 유지한다.
+- PRICE-003 현재가 점은 이력과 독립적이다. 시작가·범위가·협의가·비공개 상품은 VALID 이력이 없어 현재가만 표시될 수 있다. 현재 목록/현재 가격이 없어도 저장한 상품 ID의 과거 이력 조회는 수행한다.
+- BE PR #22가 들어간 `refactor/10-getdeploying-schema-be` 버전이 필요하다(main 미반영, 2026-11-16 공유 기준). 현재 DB는 상품별 관측 1개이므로 점 하나가 정상이다. 정기 수집 시작 일정은 별도 확인한다. 상세 흐름은 [상품 즐겨찾기](favorites.md)를 참고한다.
+
 ## PRICE-003 · 사업자별 가격과 상품 구성
 
 ```json
@@ -200,16 +211,14 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 
 ## PRICE-007 · 가격 변경 이력
 
-- 공개 화면에는 그래프 아래의 별도 가격 변경 이력 표를 표시하지 않는다. PRICE-007은 즐겨찾기 그래프의 날짜가 확인된 상품별 변경 기록에 사용한다.
-- 즐겨찾기가 있는 모델에서는 해당 회사들의 PRICE-007을 `limit=200`으로 조회한다(회사별 중복 제거·동시 최대 4개). 상품 ID와 변경 날짜가 확인된 현재 단가만 선/점으로 사용한다. 전체 관측 이력으로 간주하거나 이전 가격의 날짜를 추정하지 않는다. 별을 켜고 꺼도 축 범위가 달라지지 않도록 즐겨찾기 현재가·변경 기록을 미리 읽으며, 즐겨찾기가 없는 모델은 추가 조회하지 않는다. 현재 가격은 PRICE-003의 별도 현재가 점으로 구분하며 자세한 범위는 [상품 즐겨찾기](favorites.md)를 참고한다.
+- 공개 화면에는 그래프 아래의 별도 가격 변경 이력 표를 표시하지 않는다. 즐겨찾기 그래프도 PRICE-002 offering_id로 전환하여 PRICE-007을 호출하지 않는다. 변경 이력 응답 검증과 미사용 `PriceChanges` 컴포넌트는 추후 사용을 위해 유지한다.
 - `data`는 `unit: USD/GPU-hour`와 `changes` 배열이다. 각 행은 `changed_at`, `offering_id`, nullable `offering_name`, `provider{id,name}`, `billing_type`, nullable `contract_months`, `previous_price`, `current_price`, `change_amount`, nullable `change_pct`를 사용한다.
-- 서버의 변동액·변동률을 표시하며 주간 그래프에서 재계산하지 않는다. 이전 가격이 0일 때 변동률 null은 —로 표시한다. 변경 시각은 UTC이며 최신 순으로 정렬한다.
-- 즐겨찾기 회사별 최신 최대 200건이며 전체 변경 건수로 해석하지 않는다. 변경이 없거나 한 번만 수집된 경우 빈 배열은 정상이다.
+- PRICE-007은 바뀐 가격만 제공하므로 같은 가격으로 관측된 주는 나타나지 않는다. 전체 관측 이력으로 해석하거나 이전 가격의 날짜를 추정하지 않는다. 변경이 없거나 한 번만 수집된 경우 빈 배열은 정상이다.
 
 ## 데모와 실데이터 구분
 
 - Runpod B300 3개 구성은 제공 스크린샷 기반이다. 다른 회사의 데모 구성·수량·vCPU·RAM·3년 할인 예시는 UI 확인용 합성 데이터다.
-- 데모 이력은 모델별로 준비된 표본을 사용하며 관측 근거 없는 변경 이력·최근 수집 시각은 생성하지 않는다. API 오류를 데모로 감추지 않는다.
+- 데모 시장 이력은 모델별로 준비된 표본을 사용한다. 상품별 이력은 빈 배열이며 시장 선을 복사하지 않는다. 또한 관측 근거 없는 변경 이력·최근 수집 시각은 생성하지 않는다. API 오류를 데모로 감추지 않는다.
 - 시험 ZIP 데이터의 별도 로컬 조회와 정식 V3·자동 수집·운영 API 검증은 구분한다. 수집·적재 시각 의미와 가격 집계 정책이 미확정이면 확정된 것처럼 안내하지 않는다.
 
 ## 남은 합의와 검증

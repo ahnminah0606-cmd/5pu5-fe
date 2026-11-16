@@ -13,3 +13,20 @@ export function utcWeekStart(time) {
   date.setUTCHours(0, 0, 0, 0);
   return date.getTime();
 }
+
+// # 2026-11-16 | 상품마다 최신 관측일이 다르므로 각자의 snapshot_date로 기간을 자른다.
+// 공통 축은 모든 조회 표본을 포함하며 별을 끄더라도 동일하다. 결측 주는 생성하지 않는다.
+export function historyPlotWindow(series, snapshotDate, months) {
+  const timestamp = date => Date.parse(`${date}T00:00:00Z`);
+  const dates = [snapshotDate, ...series.map(line => line.snapshotDate)].map(timestamp).filter(Number.isFinite);
+  const allRows = series.flatMap(line => line.rows);
+  const end = dates.length ? Math.max(...dates) : allRows.length ? Math.max(...allRows.map(row => timestamp(row.date))) : Date.now();
+  const lines = series.map(line => {
+    const lineEnd = Number.isFinite(timestamp(line.snapshotDate)) ? timestamp(line.snapshotDate) : end;
+    const cutoff = historyPeriodStart(lineEnd, months);
+    return { ...line, cutoff, rows: line.rows.filter(row => timestamp(row.date) >= utcWeekStart(cutoff) && timestamp(row.date) <= lineEnd) };
+  });
+  const rows = lines.flatMap(line => line.rows);
+  const start = Math.min(historyPeriodStart(end, months), ...lines.filter(line => line.rows.length).map(line => line.cutoff), ...rows.map(row => timestamp(row.date)));
+  return { lines, rows, start, end };
+}

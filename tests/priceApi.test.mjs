@@ -390,3 +390,39 @@ const changeRow = { changed_at: '2026-11-03T03:40:00Z', offering_id: 'offering-7
     assert.equal(requested.searchParams.get('source_id'), 'getdeploying');
   }
 });
+
+// # 2026-11-16 | PRICE-002 offering_id 계약. 일반 시장 응답을 상품 곡선으로 오인하지 않음
+const offeringHistory = { unit: 'USD/GPU-hour', snapshot_date: '2026-11-12', rows: [{ date: '2026-11-09', billing_type: 'spot', contract_months: null, min_price: 4.08, median_price: 4.08, max_price: 4.08, provider_count: 1, offering_count: 1 }] };
+test('상품 주간 추이는 ID를 URL 인코딩하고 snapshot_date·단가를 재환산 없이 사용', async () => {
+  let requested;
+  const api = createPriceApi({ mode: 'api', baseUrl: 'https://example.com/api/v1/prices', fetchImpl: async url => { requested = new URL(url); return json(offeringHistory); } });
+  const result = await api('history', { gpu_model: 'B300', billing_type: 'all', period_months: 3, interval: 'weekly', statistic: 'median', offering_id: 'product/a+b &8' });
+  assert.equal(requested.pathname, '/api/v1/prices/history');
+  assert.equal(requested.searchParams.get('offering_id'), 'product/a+b &8');
+  assert.equal(requested.searchParams.has('limit'), false);
+  assert.equal(requested.searchParams.has('min_change_pct'), false);
+  assert.equal(result.snapshotDate, '2026-11-12'); assert.equal(result.rows[0].median_price, 4.08);
+});
+test('상품 history의 빈 결과는 정상이며 시장 집계 응답·잘못된 ID는 거부', async () => {
+  const empty = createPriceApi({ mode: 'api', baseUrl: '/api/v1/prices', fetchImpl: async () => json({ ...offeringHistory, snapshot_date: null, rows: [] }) });
+  assert.deepEqual(await empty('history', { offering_id: 'empty' }), { rows: [], snapshotDate: null });
+  for (const patch of [{ provider_count: 2 }, { offering_count: 2 }, { max_price: 5 }]) {
+    const api = createPriceApi({ mode: 'api', baseUrl: '/api/v1/prices', fetchImpl: async () => json({ ...offeringHistory, rows: [{ ...offeringHistory.rows[0], ...patch }] }) });
+    await assert.rejects(api('history', { offering_id: 'one' }), /형식/);
+  }
+  await assert.rejects(empty('history', { offering_id: ' ' }), /상품 ID/);
+});
+test('상품 history의 400·404는 status·code·details를 보존하고 데모로 대체하지 않음', async () => {
+  for (const status of [400, 404]) {
+    const details = status === 400 ? [{ field: 'offering_id', reason: 'gpu_model과 같은 모델의 상품이어야 합니다.' }] : [];
+    const code = status === 400 ? 'INVALID_INPUT' : 'RESOURCE_NOT_FOUND';
+    const api = createPriceApi({ mode: 'api', baseUrl: '/api/v1/prices', fetchImpl: async () => ({ ok: false, status, json: async () => ({ success: false, data: null, error: { code, message: '오류', details } }) }) });
+    await assert.rejects(api('history', { offering_id: 'one' }), error => error.status === status && error.code === code && JSON.stringify(error.details) === JSON.stringify(details));
+  }
+});
+test('데모는 상품별 누적 이력이 없으므로 시장 선을 복제하지 않고 빈 이력 반환', async () => {
+  const api = createPriceApi({ mode: 'demo' });
+  const market = await api('history', { gpu_model: 'B300' });
+  assert.ok(market.rows.length > 0);
+  assert.deepEqual(await api('history', { gpu_model: 'B300', offering_id: 'one' }), { rows: [], snapshotDate: null });
+});

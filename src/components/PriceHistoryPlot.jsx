@@ -1,6 +1,6 @@
-// # 2026-11-16 | 시장 선과 상품의 변경 기록·현재 단가를 구분. 툴팁은 화면 위에 띄워 정렬 유지
+// # 2026-11-16 | 시장 선과 상품의 주간 관측·현재 단가를 구분. 툴팁은 화면 위에 띄워 정렬 유지
 import { useEffect, useId, useRef, useState } from 'react';
-import { historyPeriodStart, utcWeekStart } from '../utils/historyPeriod.js';
+import { historyPlotWindow } from '../utils/historyPeriod.js';
 import PriceHistoryTooltip from './PriceHistoryTooltip.jsx';
 import { historyScaleCeiling } from '../utils/historyScale.js';
 const day = 86400000;
@@ -13,12 +13,10 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
   const [tooltip, setTooltip] = useState(null);
   const root = useRef(null);
   const clipId = useId().replace(/:/g, '');
-  const sourceRows = axisSeries.flatMap(line => line.rows);
-  const end = snapshotDate ? timestamp(snapshotDate) : sourceRows.length ? Math.max(...sourceRows.map(row => timestamp(row.date))) : Date.now();
-  const cutoff = historyPeriodStart(end, months);
-  const filtered = series.map(line => ({ ...line, rows: line.rows.filter(row => timestamp(row.date) >= utcWeekStart(cutoff) && timestamp(row.date) <= end) }));
+  const plotWindow = historyPlotWindow(axisSeries, snapshotDate, months);
+  const { start, end, rows: axisRows } = plotWindow;
+  const filtered = series.map(line => ({ ...line, rows: plotWindow.lines.find(item => item.id === line.id)?.rows || [] }));
   const rows = filtered.flatMap(line => line.rows);
-  const axisRows = sourceRows.filter(row => timestamp(row.date) >= utcWeekStart(cutoff) && timestamp(row.date) <= end);
   const hasRows = rows.length > 0 || currentOffers.length > 0;
   useEffect(() => {
     setEntered(false);
@@ -28,7 +26,6 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
     return () => observer.disconnect();
   }, [hasRows]);
   if (!hasRows) return <div className="price-data-state">표시할 가격 이력이 없어요. 계약 유형이나 즐겨찾기 표시를 확인해 주세요.</div>;
-  const start = Math.min(cutoff, ...axisRows.map(row => timestamp(row.date)));
   const plot = { left: 50, top: 24, width: 690, height: 250 };
   const ceiling = historyScaleCeiling(axisRows, axisCurrentOffers);
   const x = date => plot.left + (timestamp(date) - start) / Math.max(1, end - start) * plot.width;
@@ -48,7 +45,7 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
     return { x: rect.left + rect.width / 2, y: rect.top };
   };
   const renderLayer = lines => <>
-    {lines.map(line => <g key={line.id} data-favorite-key={line.offer?.id}>
+    {lines.map(line => <g key={line.id} data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
       <path data-series-id={line.id} aria-label={line.label} d={path(line.rows)} fill="none" stroke={line.color} strokeWidth={line.favorite ? '2.2' : '2.6'} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={line.key === 'ON_DEMAND' ? undefined : line.favorite && line.key === 'SPOT' ? '2 4' : '6 4'} />
       {line.favorite && <path d={path(line.rows)} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke" />}
     </g>)}
@@ -56,10 +53,10 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
       {lines.filter(line => line.rows.length).map(line => {
         const low = line.rows.reduce((best, row) => row.median_price < best.median_price ? row : best);
         const high = line.rows.reduce((best, row) => row.median_price > best.median_price ? row : best);
-        const points = line.favorite ? line.rows.map(row => ({ row, label: '변경', offset: -12 }))
+        const points = line.favorite ? line.rows.map(row => ({ row, label: '관측', offset: -12 }))
           : low.median_price === high.median_price ? [{ row: low, label: '최고·최저', offset: -12 }]
             : [{ row: low, label: '최저', offset: 20 }, { row: high, label: '최고', offset: -12 }];
-        return <g key={line.id} className="market-history-extrema" data-favorite-key={line.offer?.id}>
+        return <g key={line.id} className="market-history-extrema" data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
           {points.map(({ row, label, offset }) => <g key={`${label}:${row.date}`}>
             <circle cx={x(row.date)} cy={y(row.median_price)} r={line.favorite ? '3' : '4'} fill={line.color} stroke="#fff" strokeWidth="2" />
             {!line.favorite && <text x={x(row.date)} y={y(row.median_price) + offset} textAnchor={x(row.date) > 650 ? 'end' : x(row.date) < 130 ? 'start' : 'middle'} style={{ fill: line.color }}>{label} ${row.median_price.toFixed(2)}</text>}
@@ -77,8 +74,8 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
         const position = { x: event.clientX, y: event.clientY };
         const nearby = currentOffers.map(offer => ({ offer, distance: Math.hypot(currentX(offer) - px, y(offer.price) - py) })).sort((a, b) => a.distance - b.distance)[0];
         if (nearby && nearby.distance <= 13) { showOffer(nearby.offer, null, position); return; }
-        const target = event.target.closest?.('[data-favorite-key]')?.getAttribute('data-favorite-key');
-        const line = favorites.find(item => item.offer.id === target && item.rows.length);
+        const target = event.target.closest?.('[data-favorite-line]')?.getAttribute('data-favorite-line');
+        const line = favorites.find(item => item.id === target && item.rows.length);
         if (line) {
           const row = line.rows.reduce((best, item) => Math.abs(x(item.date) - px) < Math.abs(x(best.date) - px) ? item : best, line.rows[0]);
           showOffer(line.offer, row, position); return;
@@ -111,6 +108,6 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
       </g>}
       {entered && hoverDate && focused.length > 0 && <g pointerEvents="none"><line x1={x(hoverDate)} x2={x(hoverDate)} y1={plot.top} y2="274" stroke="#aaaab3" strokeDasharray="3 4" />{focused.map(line => <circle key={line.id} cx={x(hoverDate)} cy={y(line.row.median_price)} r="4" fill={line.color} />)}</g>}
     </svg>
-    {tooltip && (!tooltip.offer || currentOffers.some(offer => offer.id === tooltip.offer.id)) && (tooltip.offer || focused.length > 0) && <PriceHistoryTooltip key={tooltip.offer?.id || 'market'} {...tooltip} marketRows={focused} />}
+    {tooltip && (!tooltip.offer || (currentOffers.some(offer => offer.id === tooltip.offer.id) || favorites.some(line => line.offer.id === tooltip.offer.id))) && (tooltip.offer || focused.length > 0) && <PriceHistoryTooltip key={tooltip.offer?.id || 'market'} {...tooltip} marketRows={focused} />}
   </div>;
 }

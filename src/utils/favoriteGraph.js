@@ -1,6 +1,7 @@
-// # 2026-11-16 | 개별 상품의 현재 단가와 날짜가 확인된 PRICE-007 변경 기록만 그래프에 사용
+// # 2026-11-16 | 개별 상품의 현재 단가와 PRICE-002 상품별 주간 관측을 구분
 import { favoriteOfferingKey } from './favoriteOfferings.js';
 import { offeringName } from './offeringName.js';
+import { historySeries } from './historySeries.js';
 import { providers as logoCatalog } from '../services/providers.js';
 
 const billingKeys = { on_demand: 'ON_DEMAND', spot: 'SPOT', reserved: 'RESERVATION', custom: 'CUSTOM' };
@@ -50,40 +51,56 @@ export function favoriteGraphOffers(providers, favorites, model, hues, { term = 
   }));
 }
 
-// 이전 가격의 관측 날짜는 없으므로 current_price와 changed_at만 사용. 없는 날·주는 생성하지 않음
-export function favoriteChangeSeries(offers, changes) {
-  return offers.flatMap(offer => {
-    const rowsByDate = new Map();
-    changes.filter(row => row.offering_id === offer.offeringId
-      && (offer.providerId ? row.provider.id === offer.providerId : row.provider.name === offer.providerName)
-      && row.billing_type === offer.billingType && (row.contract_months ?? null) === offer.contractMonths)
-      .sort((a, b) => Date.parse(a.changed_at) - Date.parse(b.changed_at)).forEach(row => {
-        rowsByDate.set(new Date(row.changed_at).toISOString().slice(0, 10), row);
-      });
-    const rows = [...rowsByDate].map(([date, row]) => ({ date, observedAt: row.changed_at,
-      min_price: row.current_price, median_price: row.current_price, max_price: row.current_price,
-      provider_count: 1, offering_count: 1 }));
-    return rows.length ? [{ id: `favorite:${offer.id}`, key: offer.key, color: offer.color,
-      favorite: true, offer, label: `${offer.providerName} · ${offer.productName}`, rows }] : [];
+// 현재 목록에서 빠졌거나 현재 가격이 null인 상품도 자신의 ID로 이력을 조회한다.
+// 저장한 사양은 툴팁용이며, 과거/현재 가격을 저장값으로 만들지 않는다.
+export function favoriteHistoryTargets(favorites, model, hues, providers = []) {
+  return favorites.filter(item => item.model === model).flatMap(item => {
+    const id = favoriteOfferingKey(item);
+    if (!validFavoriteHue(hues[id])) return [];
+    const provider = providers.find(company => company.configurations?.some(row => row.id === item.id));
+    const row = provider?.configurations.find(row => row.id === item.id);
+    const name = provider?.name || item.providerName;
+    return [{ id, offeringId: item.id, model: item.model, providerId: provider?.id || item.providerId,
+      providerName: name, logo: provider?.logo || logoCatalog.find(company => company.name.toLowerCase() === name.toLowerCase())?.logo || null,
+      productName: offeringName(row ? row.name : item.name, model), gpuCount: row?.gpu_count ?? item.gpu_count,
+      memory: row ? row.memory_gb_per_gpu : item.memory_gb_per_gpu, billingType: row?.billing_type ?? item.billing_type,
+      contractMonths: row ? row.contract_months ?? null : item.contract_months,
+      color: `hsl(${hues[id]} 68% var(--favorite-graph-lightness, 46%))` }];
   });
 }
 
-// 같은 회사의 즐겨찾기는 한 요청으로 묶고 최대 4개씩 조회. 요청 취소·개별 실패를 구분
-export async function loadFavoriteChanges(providerIds, query, request, signal, concurrency = 4) {
-  const ids = [...new Set(providerIds.filter(Boolean))];
-  const results = Array(ids.length);
+// 응답에는 상품 ID가 없으므로 요청의 (모델, ID)로 매칭. 같은 가격의 주도 그대로 보존한다.
+export function favoriteHistorySeries(offers, results) {
+  return offers.flatMap(offer => {
+    const result = results.find(item => item.model === offer.model && item.offeringId === offer.offeringId);
+    if (result?.status !== 'success') return [];
+    const kinds = Object.entries(billingKeys).filter(([type]) => type !== 'custom')
+      .map(([type, key]) => ({ key, label: type, color: offer.color }));
+    return historySeries(kinds, result.data.rows).filter(line => line.rows.length).map(line => ({ ...line,
+      id: `favorite:${offer.id}:${line.id}`, favorite: true, snapshotDate: result.data.snapshotDate,
+      offer: { ...offer, key: line.key, billingType: Object.keys(billingKeys).find(type => billingKeys[type] === line.key),
+        contractMonths: line.rows[0].reservation_months ?? null },
+      label: `${offer.providerName} · ${offer.productName}` }));
+  });
+}
+
+// 상품별 한 번씩 최대 4개 동시 요청. 공통 필터를 유지하고 모델/상품 ID만 요청 대상에 맞춘다.
+export async function loadFavoriteHistories(offers, query, request, signal, concurrency = 4) {
+  const targets = [...new Map(offers.map(offer => [JSON.stringify([offer.model, offer.offeringId]), offer])).values()];
+  const results = Array(targets.length);
   let cursor = 0;
-  await Promise.all(Array.from({ length: Math.min(concurrency, ids.length) }, async () => {
-    while (cursor < ids.length) {
+  await Promise.all(Array.from({ length: Math.min(Math.max(1, concurrency), targets.length) }, async () => {
+    while (cursor < targets.length) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       const index = cursor++;
+      const { model, offeringId } = targets[index];
       try {
-        const data = await request({ ...query, provider: ids[index], limit: 200 }, { signal });
+        const data = await request({ ...query, gpu_model: model, offering_id: offeringId }, { signal });
         if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-        results[index] = { providerId: ids[index], status: 'success', changes: data.changes, limited: data.changes.length === 200 };
+        results[index] = { model, offeringId, status: 'success', data };
       } catch (error) {
         if (signal?.aborted || error.name === 'AbortError') throw error;
-        results[index] = { providerId: ids[index], status: 'error', changes: [] };
+        results[index] = { model, offeringId, status: 'error', error: { status: error.status, code: error.code, details: error.details } };
       }
     }
   }));

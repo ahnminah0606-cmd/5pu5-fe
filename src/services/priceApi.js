@@ -175,7 +175,8 @@ function demoResponse(resource, query) {
     return { min: values[0] ?? null, median: values.length ? (values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2) : null,
       max: values.at(-1) ?? null, unit: 'USD/GPU-hour', empty: !values.length };
   }
-  if (resource === 'history') return historiesByModel[model] || { rows: [] };
+  // 상품별 누적 관측은 데모에 없음. 시장 집계선을 상품 이력으로 복사하지 않는다.
+  if (resource === 'history') return query.offering_id != null ? { rows: [], snapshotDate: null } : historiesByModel[model] || { rows: [] };
   return (providersByModel[model] || []).map(provider => {
     const official = providerSourceUrls[provider.name];
     return { ...provider, configurations: getDemoConfigurations(model, provider), sourceUrl: official && (model === 'B300' || !official.toLowerCase().includes('b300')) ? official : null };
@@ -186,6 +187,7 @@ export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = global
   return async function getPriceData(resource, query, { signal } = {}) {
     if (!resources[resource]) throw new Error('지원하지 않는 가격 조회예요.');
     if (resource === 'offering' && (typeof query.offering_id !== 'string' || !query.offering_id.trim())) throw new Error('상품 ID를 확인해 주세요.');
+    if (resource === 'history' && query.offering_id != null && (typeof query.offering_id !== 'string' || !query.offering_id.trim())) throw new Error('상품 ID를 확인해 주세요.');
     if (mode === 'demo') return demoResponse(resource, query);
     if (mode !== 'api' || !baseUrl) throw new Error('가격 API 연결 설정을 확인해 주세요.');
     const controller = new AbortController();
@@ -207,11 +209,16 @@ export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = global
       // 공통 응답의 빈 배열은 정상 빈 조회. 가격 상세 필드는 별도 명세 확정 필요
       if (Array.isArray(data) && data.length === 0) {
         if (resource === 'providers') return [];
-        if (resource === 'history') return { rows: [] };
+        if (resource === 'history') return { rows: [], snapshotDate: null };
       }
       const result = normalizePriceResponse(resource, data);
       if (resource === 'filters' && result.gpu_model.toLowerCase() !== query.gpu_model.toLowerCase()) return invalid();
       if (resource === 'offering' && result.id !== query.offering_id) return invalid();
+      // 상품 조건을 무시하는 구버전 서버의 시장 집계를 개별 상품 가격으로 표시하지 않는다.
+      if (resource === 'history' && query.offering_id != null && result.rows.length
+        && (!/^\d{4}-\d{2}-\d{2}$/.test(result.snapshotDate) || !Number.isFinite(Date.parse(result.snapshotDate))
+          || result.rows.some(row => row.min_price !== row.median_price || row.max_price !== row.median_price
+            || row.provider_count !== 1 || row.offering_count !== 1))) return invalid();
       return result;
     } catch (error) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
