@@ -26,7 +26,8 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
     if (root.current) observer.observe(root.current);
     return () => observer.disconnect();
   }, [hasRows]);
-  if (!hasRows) return <div className="price-data-state">표시할 가격 이력이 없어요. 계약 유형이나 즐겨찾기 표시를 확인해 주세요.</div>;
+  // 선을 전부 숨겨도 전체 표본으로 계산한 눈금·날짜·높이는 유지한다.
+  if (!hasRows && !axisRows.length && !axisCurrentOffers.length) return <div className="price-data-state">표시할 가격 이력이 없어요. 계약 유형이나 즐겨찾기 표시를 확인해 주세요.</div>;
   const plot = { left: 50, top: 24, width: 690, height: 250 };
   const ceiling = historyScaleCeiling(axisRows, axisCurrentOffers);
   const x = date => plot.left + (timestamp(date) - start) / Math.max(1, end - start) * plot.width;
