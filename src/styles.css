@@ -577,7 +577,7 @@ html {
 .provider-ranking-name { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; }
 .provider-ranking-name small { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--theme-muted); }
 /* 계약 글자의 실제 높이에 재고 점 중심을 시각적으로 맞춤. 상품 표의 점에는 적용하지 않음 */
-.provider-ranking-name small .provider-stock-status { transform: translateY(-1px); }
+.provider-ranking-name small .provider-stock-status { transform: translateY(-2px); }
 /* # 2026-11-16 | 상품별 별 버튼. 첫 번째 고정 열에서 중앙 정렬 */
 .provider-name-heading { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .provider-name-heading > span { min-width: 0; overflow-wrap: anywhere; }
