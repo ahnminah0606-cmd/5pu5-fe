@@ -21,3 +21,15 @@ test('잘못된 시각과 음수 집계는 오류', () => {
  assert.throws(() => normalizeCollectionStatus({ ...data, last_run_at: 'invalid' }));
  assert.throws(() => normalizeCollectionStatus({ ...data, daily: [{ ...data.daily[0], success: -1 }] }));
 });
+// # 2026-11-16 | v0.2: 파일 적재는 정상 성공 집계. 원본 status와 성공 시각·횟수를 유지
+ test('ARCHIVE_IMPORTED를 파일 적재로 표시하고 서버 성공 집계를 그대로 보존', () => {
+  const imported = { ...data, last_run_status: 'ARCHIVE_IMPORTED', last_success_at: data.last_run_at,
+    daily: [{ date: '2026-11-10', run_count: 1, success: 1, warnings: 0, failed: 0 }],
+    sources: [{ ...data.sources[0], status: 'ARCHIVE_IMPORTED' }] };
+  const result = normalizeCollectionStatus(imported);
+  assert.equal(collectionStatusLabel(result.last_run_status), '파일 적재');
+  assert.equal(result.last_run_status, 'ARCHIVE_IMPORTED');
+  assert.equal(result.last_success_at, data.last_run_at);
+  assert.equal(result.daily[0].success, 1);
+  assert.equal(collectionStatusLabel(result.sources[0].status), '파일 적재');
+});

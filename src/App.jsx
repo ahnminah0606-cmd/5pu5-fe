@@ -14,6 +14,7 @@ import usePriceData from './hooks/usePriceData.js';
 import { visibleGpuModels } from './utils/gpuModels.js';
 import { reservedTermOptions } from './utils/contractTerms.js';
 import { filtersFromMetadata } from './utils/filterMetadata.js';
+import useFavoriteOfferings from './hooks/useFavoriteOfferings.js';
 
 const sections = [
   { id: 'price-history', label: '가격 현황' },
@@ -22,6 +23,8 @@ const sections = [
 ];
 
 export default function App() {
+  // # 2026-11-16 | 즐겨찾기 상태를 공통으로 보관해 모델·계약 전환 시에도 상품 선택 유지
+  const favoriteOfferings = useFavoriteOfferings();
   // # 2026-11-05 | 로그인 없이 랜딩과 메인 화면 사이를 전환
   const [dashboard, setDashboard] = useState(() => new URLSearchParams(window.location.search).get('landing') !== '1');
   const [opening, setOpening] = useState(true);
@@ -142,8 +145,8 @@ export default function App() {
           {sections.map((section) => (
             <section key={section.id} id={section.id} className="gpu-content-section" aria-labelledby={`${section.id}-title`}>
               {section.id !== 'comparison-guide' && <h2 id={`${section.id}-title`}>{section.label}</h2>}
-              {section.id === 'price-comparison' && <MarketPriceHistory model={selectedGpu} filters={currentFilters} filterMetadataState={filterMetadataState} />}
-              {section.id === 'comparison-guide' && <ProviderList model={selectedGpu} filters={currentFilters} filterMetadataState={filterMetadataState} />}
+              {section.id === 'price-comparison' && <MarketPriceHistory model={selectedGpu} filters={currentFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings} />}
+              {section.id === 'comparison-guide' && <ProviderList model={selectedGpu} filters={currentFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings} />}
               {/* # 2026-11-06 | 가격추이 상단에 선택 모델의 가격 요약 표시 */}
               {section.id === 'price-history' && <PriceSummary
                 model={selectedGpu}

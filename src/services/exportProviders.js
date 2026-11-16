@@ -1,5 +1,5 @@
 // # 2026-11-09 | 현재 표시 순서와 조건을 실제 XLSX 파일로 내보내기
-export async function createProviderWorkbook({ model, tab, hideUnknown, rows, query = {} }) {
+export async function createProviderWorkbook({ model, tab, hideUnknown, rows, query = {}, favoritesOnly = false }) {
   const { default: ExcelJS } = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('사업자 가격', { views: [{ state: 'frozen', ySplit: 1 }] });
@@ -21,7 +21,7 @@ export async function createProviderWorkbook({ model, tab, hideUnknown, rows, qu
   const conditions = workbook.addWorksheet('조회 조건');
   conditions.columns = [{ width: 24 }, { width: 80 }];
   conditions.addRows([
-    ['GPU 모델', model], ['계약 탭', tab], ['재고 미확인 숨기기', hideUnknown ? '켜짐' : '꺼짐'],
+    ['GPU 모델', model], ['계약 탭', tab], ['재고 미확인 숨기기', hideUnknown ? '켜짐' : '꺼짐'], ['즐겨찾기 상품만 보기', favoritesOnly ? '켜짐' : '꺼짐'],
     // # 2026-11-11 | 화면 조회에 실제 사용한 조건 기록. 기본 경계 생략은 제한 없음
     // # 2026-11-13 | PRICE-005 region은 판매 리전이 아닌 본사 국가 코드
     ['사업자 국가', query.region || 'all'], ['사업자', query.provider || 'all'],
@@ -41,7 +41,7 @@ export async function downloadProviderWorkbook(options) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `5PUS_${options.model.replace(/\s+/g, '_')}_${options.tab}.xlsx`;
+  link.download = `5PUS_${options.model.replace(/\s+/g, '_')}_${options.tab}${options.favoritesOnly ? '_favorites' : ''}.xlsx`;
   document.body.appendChild(link);
   link.click();
   link.remove();

@@ -1,0 +1,52 @@
+// # 2026-11-16 | 그래프의 위치를 밀지 않는 커서 위 툴팁. 단일 상품과 시장 집계 정보를 구분
+import { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { contractTermLabel } from '../utils/contractTerms.js';
+const billing = { on_demand: 'On-Demand', spot: 'Spot', reserved: 'Reserved', custom: 'Custom' };
+export default function PriceHistoryTooltip({ position, anchor, offer, row, date, marketRows = [] }) {
+  const root = useRef(null);
+  const [size, setSize] = useState({ width: 280, height: 160 });
+  const [brokenLogo, setBrokenLogo] = useState(false);
+  const [anchorPosition, setAnchorPosition] = useState(null);
+  useLayoutEffect(() => {
+    const rect = root.current.getBoundingClientRect();
+    setSize({ width: rect.width, height: rect.height });
+  }, [offer?.id, row?.date, date, marketRows.length, offer?.logo, brokenLogo]);
+  // 키보드로 선택한 점은 페이지가 부드럽게 스크롤되는 동안에도 점 위를 따라감
+  useLayoutEffect(() => {
+    if (!anchor) { setAnchorPosition(null); return; }
+    let frame;
+    const update = () => {
+      const rect = anchor.getBoundingClientRect();
+      setAnchorPosition({ x: rect.left + rect.width / 2, y: rect.top });
+    };
+    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', schedule, true);
+    window.addEventListener('resize', schedule);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', schedule, true); window.removeEventListener('resize', schedule); };
+  }, [anchor]);
+  const cursor = anchor && anchorPosition ? anchorPosition : position;
+  const left = Math.max(8, Math.min(cursor.x - size.width / 2, window.innerWidth - size.width - 8));
+  const above = cursor.y - size.height - 14;
+  const top = above >= 8 ? above : Math.max(8, Math.min(cursor.y + 14, window.innerHeight - size.height - 8));
+  return createPortal(<div ref={root} className={`price-history-hover${offer ? ' is-offering' : ''}`} role="tooltip" style={{ left, top }}>
+    {offer ? <>
+      <div className="price-history-hover-heading">
+        {offer.logo && !brokenLogo ? <img src={offer.logo} alt="" width="28" height="28" onError={() => setBrokenLogo(true)} />
+          : <span className="price-history-hover-logo" aria-hidden="true">{offer.providerName[0]}</span>}
+        <div><strong>{offer.providerName}</strong><span>{offer.productName}</span></div>
+        <i style={{ background: offer.color }} aria-hidden="true" />
+      </div>
+      <div className="price-history-hover-spec">{offer.gpuCount}장{offer.memory == null ? '' : ` · ${offer.memory}GB/장`} · {billing[offer.billingType]}{offer.contractMonths ? ` · ${contractTermLabel(offer.contractMonths)}` : ''}</div>
+      <div className="price-history-hover-price"><span>{row ? `${row.date} 변경 단가` : '현재 단가'}</span><strong>${(row?.median_price ?? offer.price).toFixed(2)}</strong></div>
+      <small>USD / GPU 1장 / 1시간</small>
+      {row && offer.limited && <small>최근 최대 200건의 변경 기록 기준</small>}
+    </> : <>
+      <strong>{date} 시장 가격</strong>
+      <table><thead><tr><th>구분</th><th>중앙값</th><th>가격 범위</th><th>사업자</th><th>상품</th></tr></thead>
+        <tbody>{marketRows.map(line => <tr key={line.id}><th><i style={{ background: line.color }} />{line.label}</th><td>${line.row.median_price.toFixed(2)}</td><td>${line.row.min_price.toFixed(2)}–${line.row.max_price.toFixed(2)}</td><td>{line.row.provider_count ?? '—'}</td><td>{line.row.offering_count ?? '—'}</td></tr>)}</tbody>
+      </table>
+    </>}
+  </div>, document.body);
+}

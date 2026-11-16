@@ -2,16 +2,19 @@
 import { useId, useState } from 'react';
 import usePriceData from '../hooks/usePriceData.js';
 import PriceDataState from './PriceDataState.jsx';
+import StockIndicator from './StockIndicator.jsx';
 import { offeringName } from '../utils/offeringName.js';
 import { contractTermLabel } from '../utils/contractTerms.js';
+import { favoriteOffering, favoriteOfferingLabel } from '../utils/favoriteOfferings.js';
 
 const money = value => Number.isFinite(value) ? `$${value.toFixed(2)}` : '—';
 const types = { on_demand: 'On-Demand', spot: 'Spot', reserved: 'Reserved', custom: 'Custom' };
-const availability = { in_stock: '재고 있음', out_of_stock: '품절', unknown: '미확인', preorder: '예약 판매', waitlist: '대기' };
 
-export default function ProviderDetails({ model, configurations = [], billingType, hideUnknown }) {
+export default function ProviderDetails({ model, configurations = [], billingType, hideUnknown, header, provider, favoriteOfferings, defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen);
   const [selectedId, setSelectedId] = useState(null);
   const panelId = useId();
+  const contentId = useId();
   const [count, setCount] = useState('all');
   const [memory, setMemory] = useState('all');
   const base = configurations.filter(row => (billingType === 'all' || row.billing_type === billingType)
@@ -21,9 +24,17 @@ export default function ProviderDetails({ model, configurations = [], billingTyp
   const rows = base.filter(row => (count === 'all' || !counts.includes(count) || row.gpu_count === count)
     && (memory === 'all' || !memories.includes(memory) || row.memory_gb_per_gpu === memory));
   const selected = rows.find(row => row.id === selectedId);
-  return <details className="provider-details" onToggle={event => { if (!event.currentTarget.open) setSelectedId(null); }}>
-    <summary>상품 구성 보기{base.length ? ` (${base.length})` : ''}</summary>
-    <div className="provider-details-content">
+  return <div className="provider-details">
+    {/* # 2026-11-16 | 표와 분리한 헤더 안에서 가격·출처를 항상 세로 중앙 정렬 */}
+    <div className="provider-card-header">
+      {header}
+      <button type="button" className="provider-details-toggle" aria-expanded={open} aria-controls={contentId}
+        aria-label={`상품 구성 보기${base.length ? ` (${base.length})` : ''}`}
+        onClick={() => { setOpen(value => !value); setSelectedId(null); }}>
+        <span aria-hidden="true">{open ? '▾' : '▸'}</span> 상품 구성 보기{base.length ? ` (${base.length})` : ''}
+      </button>
+    </div>
+    <div id={contentId} hidden={!open}>{open && <div className="provider-details-content">
       {counts.length > 1 && <div className="provider-spec-toggle" role="group" aria-label="상품 GPU 수량">
         <span>GPU 수량</span>{['all', ...counts].map(value => <button key={value} type="button" aria-pressed={(counts.includes(count) ? count : 'all') === value} onClick={() => { setCount(value); setSelectedId(null); }}>{value === 'all' ? '전체' : `${value}장`}</button>)}
       </div>}
@@ -31,20 +42,35 @@ export default function ProviderDetails({ model, configurations = [], billingTyp
         <span>메모리 / GPU 1장</span>{['all', ...memories].map(value => <button key={value} type="button" aria-pressed={(memories.includes(memory) ? memory : 'all') === value} onClick={() => { setMemory(value); setSelectedId(null); }}>{value === 'all' ? '전체' : `${value}GB`}</button>)}
       </div>}
       {rows.length ? <div className="provider-details-scroll"><table>
-        <thead><tr><th>상품</th><th>GPU 수량</th><th>메모리 / 1장</th><th>vCPU</th><th>RAM</th><th>계약</th><th>GPU 1장·1시간</th><th>상품 전체·1시간</th><th>재고</th></tr></thead>
-        <tbody>{rows.map(row => <tr key={row.id}>
+        <colgroup><col className="provider-favorite-column" /><col span="9" /></colgroup>
+        <thead><tr><th className="provider-favorite-cell" scope="col" aria-label="즐겨찾기" /><th scope="col">상품</th><th>GPU 수량</th><th>메모리 / 1장</th><th>CPU</th><th>RAM</th><th>계약</th><th>GPU 1장·1시간</th><th>상품 전체·1시간</th><th>재고</th></tr></thead>
+        <tbody>{rows.map(row => {
+          const offering = favoriteOffering(model, provider, row);
+          const favorite = favoriteOfferings.isFavorite(offering);
+          return <tr key={row.id}>
+          <td className="provider-favorite-cell">
+            {/* # 2026-11-16 | 회사가 아닌 configurations[].id별 저장. 상품 상세 열기와 별 버튼을 분리 */}
+            <button type="button" className="provider-favorite-button" aria-pressed={favorite}
+              aria-label={`${favoriteOfferingLabel(offering)} 즐겨찾기 ${favorite ? '해제' : '추가'}`}
+              title={favorite ? '즐겨찾기 해제' : '즐겨찾기 추가'} onClick={() => favoriteOfferings.toggleFavorite(offering)}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill={favorite ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+                <path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" />
+              </svg>
+            </button>
+          </td>
           <td><button type="button" className="provider-offering-button" aria-expanded={selected?.id === row.id} aria-controls={selected?.id === row.id ? panelId : undefined}
-            onClick={() => setSelectedId(current => current === row.id ? null : row.id)}>{offeringName(row.name, model)}</button></td><td>{row.gpu_count}장</td><td>{row.memory_gb_per_gpu == null ? '—' : `${row.memory_gb_per_gpu}GB`}</td>
+            onClick={() => setSelectedId(current => current === row.id ? null : row.id)}>{offeringName(row.name, model)}</button></td>
+          <td>{row.gpu_count}장</td><td>{row.memory_gb_per_gpu == null ? '—' : `${row.memory_gb_per_gpu}GB`}</td>
           <td>{row.vcpu ?? '—'}</td><td>{row.ram_gb == null ? '—' : `${row.ram_gb}GB`}</td>
           <td>{types[row.billing_type]}{row.contract_months ? ` · ${contractTermLabel(row.contract_months)}` : ''}</td>
           {/* # 2026-11-13 | PRICE-003 공개 가격 null은 0원·사양 미확인과 구분해 견적 문의로 표시 */}
           <td className="provider-detail-unit-price">{row.normalized_price_usd_per_gpu_hour === null ? '견적 문의' : money(row.normalized_price_usd_per_gpu_hour)}</td>
-          <td>{money(row.node_price_usd_per_hour)}</td><td>{availability[row.availability] || '미확인'}</td>
-        </tr>)}</tbody>
+          <td>{money(row.node_price_usd_per_hour)}</td><td><StockIndicator value={row.availability} /></td>
+        </tr>; })}</tbody>
       </table></div> : <p className="model-empty">확인된 상세 사양 없음</p>}
       {selected && <OfferingDetails key={`${model}:${selected.id}`} model={model} configuration={selected} panelId={panelId} onClose={() => setSelectedId(null)} />}
-    </div>
-  </details>;
+    </div>}</div>
+  </div>;
 }
 
 // # 2026-11-11 | 클릭한 상품만 PRICE-004 조회. 닫기·상품 변경 시 기존 hook이 요청 취소
@@ -61,11 +87,11 @@ function OfferingDetails({ model, configuration, panelId, onClose }) {
         {[
           ['상품', offeringName(data.name, model)], ['GPU 수량', `${configuration.gpu_count}장`],
           ['메모리 / GPU 1장', data.memory_gb_per_gpu == null ? '—' : `${data.memory_gb_per_gpu}GB`],
-          ['vCPU', data.vcpu ?? '—'], ['RAM', data.ram_gb == null ? '—' : `${data.ram_gb}GB`],
+          ['CPU', data.vcpu ?? '—'], ['RAM', data.ram_gb == null ? '—' : `${data.ram_gb}GB`],
           ['계약', `${types[data.billing_type]}${data.contract_months ? ` · ${contractTermLabel(data.contract_months)}` : ''}`],
           // # 2026-11-13 | PRICE-004 유효 가격 없음은 0원으로 환산하지 않고 003 구성 표와 같은 문구 사용
           ['GPU 1장 · 1시간 (USD)', data.normalized_price_usd_per_gpu_hour === null ? '견적 문의' : money(data.normalized_price_usd_per_gpu_hour)],
-          ['상품 전체 · 1시간 (USD)', money(data.node_price_usd_per_hour)], ['재고', availability[data.availability] || '미확인'],
+          ['상품 전체 · 1시간 (USD)', money(data.node_price_usd_per_hour)], ['재고', <StockIndicator value={data.availability} />],
         ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>}
     </PriceDataState>

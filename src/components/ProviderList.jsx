@@ -6,10 +6,12 @@ import { useState } from 'react';
 import { downloadProviderWorkbook } from '../services/exportProviders.js';
 import { providerCounts } from '../utils/providerCounts.js';
 import ProviderDetails from './ProviderDetails.jsx';
+import StockIndicator from './StockIndicator.jsx';
+import { favoriteProviderListings } from '../utils/favoriteProviders.js';
 
 const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'], ['custom', 'Custom']];
 
-export default function ProviderList({ model, filters, filterMetadataState }) {
+export default function ProviderList({ model, filters, filterMetadataState, favoriteOfferings }) {
   // # 2026-11-13 | 필터 적용 때 계약 탭 동기화. 이후 목록 탭은 독립적으로 선택 가능
   const selectionKey = JSON.stringify([model, filters.filterRevision, filters.comparisonBillingType]);
   const [tabSelection, setTabSelection] = useState(null);
@@ -17,6 +19,7 @@ export default function ProviderList({ model, filters, filterMetadataState }) {
   const setSelectedTab = tab => setTabSelection({ key: selectionKey, tab });
   const [stockSelection, setStockSelection] = useState({ key: '', hidden: false });
   const [exporting, setExporting] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [exportError, setExportError] = useState('');
   // # 2026-11-10 | 모델·필터·탭이 바뀌면 처음 10개부터 표시
   const [pagination, setPagination] = useState({ key: '', count: 10 });
@@ -29,7 +32,7 @@ export default function ProviderList({ model, filters, filterMetadataState }) {
   const providers = state.data || [];
   const hasStockData = state.status === 'success' && providers.some(provider => knownStatuses.includes(provider.status));
   const hideUnknown = hasStockData && stockSelection.key === conditionKey && stockSelection.hidden;
-  const listKey = JSON.stringify([conditionKey, hideUnknown]);
+  const listKey = JSON.stringify([conditionKey, hideUnknown, favoritesOnly]);
   const visibleCount = pagination.key === listKey ? pagination.count : 10;
   // # 2026-11-09 | All은 회사별 공개된 계약 유형 중 가장 낮은 시작 가격으로 정렬
   const offerFor = provider => {
@@ -40,7 +43,9 @@ export default function ProviderList({ model, filters, filterMetadataState }) {
       : quote ? { type: quote[0], price: null } : { type: null, price: undefined };
   };
   // # 2026-11-09 | 토글을 켜면 재고 미확인 회사만 제외하고 순위를 다시 계산
-  const ordered = providers.filter(provider => !hideUnknown || knownStatuses.includes(provider.status)).sort((a, b) => {
+  const displayedProviders = favoritesOnly
+    ? favoriteProviderListings(providers, favoriteOfferings.favorites, model, { billingType: selectedTab, hideUnknown }) : providers;
+  const ordered = displayedProviders.filter(provider => !hideUnknown || knownStatuses.includes(provider.status)).sort((a, b) => {
     const first = offerFor(a).price;
     const second = offerFor(b).price;
     return (Number.isFinite(first) ? first : Infinity) - (Number.isFinite(second) ? second : Infinity)
@@ -64,24 +69,31 @@ export default function ProviderList({ model, filters, filterMetadataState }) {
         priceStatus: Number.isFinite(price) ? '공개 시작 가격' : price === null ? '견적 문의' : '해당 요금 없음',
         stock: status[provider.status] || '재고 미확인', source: provider.sourceUrl, checkedAt: provider.checkedAt || '' };
     });
-    try { await downloadProviderWorkbook({ model, tab: selectedTab, hideUnknown, rows, query }); }
+    try { await downloadProviderWorkbook({ model, tab: selectedTab, hideUnknown, rows, query, favoritesOnly }); }
     catch { setExportError('다운로드하지 못했어요. 다시 시도해 주세요.'); }
     finally { setExporting(false); }
   }
   return <div className="provider-ranking">
     {/* # 2026-11-13 | 제목·엑셀 버튼을 같은 행에 배치해 음수 여백 없이 수직 중앙 정렬 */}
     <div className="provider-section-heading"><h2 id="comparison-guide-title">가격 비교</h2>
-    <div className="provider-export-toolbar"><button type="button" onClick={exportExcel} disabled={exporting || state.status !== 'success' || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드 ↓'}</button></div></div>
+    <div className="provider-export-toolbar">
+      <button type="button" className="provider-favorites-open" aria-label="즐겨찾기 상품만 보기" aria-pressed={favoritesOnly}
+        title={favoritesOnly ? '전체 상품 보기' : '즐겨찾기 상품만 보기'} onClick={() => setFavoritesOnly(value => !value)}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill={favoritesOnly ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" /></svg>
+      </button>
+      <button type="button" onClick={exportExcel} disabled={exporting || state.status !== 'success' || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드 ↓'}</button></div></div>
     {/* # 2026-11-13 | 계약 탭별 전체 응답 집계. 조회 중에는 이전 개수 표시하지 않음 */}
     <p className="provider-result-count" role="status" aria-live="polite">{state.status === 'success' ? `사업자 ${counts.providers}곳 · 조회된 상품 구성 ${counts.configurations}개` : state.status === 'loading' ? '조회 결과 확인 중…' : '조회 결과를 확인하지 못했어요'}</p>
     {exportError && <p role="alert">{exportError}</p>}
+    {favoriteOfferings.saveError && <p className="provider-favorite-notice" role="status">브라우저 저장을 사용할 수 없어 즐겨찾기가 현재 화면에서만 유지돼요.</p>}
     <div className="provider-ranking-tabs" role="group" aria-label="사업자 계약 유형">
       {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={selectedTab === key} onClick={() => setSelectedTab(key)}>{label}</button>)}
       {hasStockData && <button className="provider-stock-toggle" type="button" aria-pressed={hideUnknown}
         onClick={() => setStockSelection({ key: conditionKey, hidden: !hideUnknown })}>재고 미확인 숨기기</button>}
     </div>
     <div className="provider-ranking-heading"><span>{selectedTab === 'all' ? '계약 유형별 시작 가격' : tabs.find(([key]) => key === selectedTab)[1]}</span><span>USD / GPU 1장 / 1시간</span></div>
-    <PriceDataState state={state} empty={!ordered.length}>
+    <PriceDataState state={state} empty={!favoritesOnly && !ordered.length}>
+    {favoritesOnly && !ordered.length ? <div className="price-data-state"><p>현재 조건에 맞는 즐겨찾기 상품이 없어요.</p><button type="button" onClick={() => setFavoritesOnly(false)}>전체 상품 보기</button></div> : <>
     <ol className="provider-ranking-list" aria-label="사업자 시작 가격 낮은 순">
     {ordered.slice(0, visibleCount).map((provider, index) => {
       const { price, type } = offerFor(provider);
@@ -89,20 +101,24 @@ export default function ProviderList({ model, filters, filterMetadataState }) {
       if (priced && price !== previous) rank = index + 1;
       previous = price;
       return <li key={provider.id || provider.name}>
+      <ProviderDetails key={`${listKey}:${provider.id}`} model={model} configurations={provider.configurations} billingType={selectedTab} hideUnknown={hideUnknown} defaultOpen={favoritesOnly} provider={provider} favoriteOfferings={favoriteOfferings} header={
       <div className="provider-card-main">
       <span className="provider-rank">{priced ? rank : '—'}</span>
       {provider.logo ? <img src={provider.logo} alt="" width="32" height="32" loading="lazy" /> : <span className="provider-logo-fallback" aria-hidden="true">{provider.name[0]}</span>}
-      <div className="provider-ranking-name"><span>{provider.name}</span><small>{selectedTab === 'all' && type ? `${tabs.find(([key]) => key === type)?.[1]} · ` : ''}{status[provider.status] || '재고 미확인'}</small></div>
+      <div className="provider-ranking-name">
+        <div className="provider-name-heading"><span>{provider.name}</span></div>
+        <small>{selectedTab === 'all' && type ? tabs.find(([key]) => key === type)?.[1] : ''}<StockIndicator value={{ 'In stock': 'in_stock', 'Out of stock': 'out_of_stock', 'Pre-order': 'preorder', Waitlist: 'waitlist' }[provider.status]} /></small>
+      </div>
       <div className="provider-card-price"><strong className={!priced ? 'provider-quote-label' : undefined}>{priced ? `$${price.toFixed(2)}` : price === null ? '견적 문의' : '해당 요금 없음'}</strong>{priced && <small>부터 · USD / GPU 1장 / 1시간</small>}</div>
       {provider.sourceUrl && <a href={provider.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${provider.name} 가격 수집 출처`}>출처 ↗</a>}
       </div>
-      {/* # 2026-11-13 | PRICE-003 조회 조건 변경 시 이전 상세 선택·사양 토글·진행 중 004 요청 정리 */}
-      <ProviderDetails key={`${listKey}:${provider.id}`} model={model} configurations={provider.configurations} billingType={selectedTab} hideUnknown={hideUnknown} />
+      } />
     </li>; })}
     </ol>
     {visibleCount < ordered.length && <div className="provider-show-more">
       <button type="button" onClick={() => setPagination({ key: listKey, count: visibleCount + 10 })}>Show more</button>
     </div>}
+    </>}
     </PriceDataState>
   </div>;
 }

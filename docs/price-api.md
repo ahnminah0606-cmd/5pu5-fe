@@ -61,7 +61,7 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 | `src/utils/historyPeriod.js`, `src/utils/historySeries.js` | UTC 달력 개월·주간 경계, 약정별 시계열 분리 |
 | `src/components/ProviderList.jsx`, `src/components/ProviderDetails.jsx` | 순위·상품 구성·상세 조회 |
 | `src/components/GpuFilterPanel.jsx` | 필터 초안, 결과 개수 미리보기, 적용 |
-| `src/components/PriceChanges.jsx` | 펼쳤을 때 변경 이력 조회 |
+| `src/hooks/useFavoriteChanges.js` | 즐겨찾기 그래프의 상품별 변경 기록 조회 |
 | `src/services/exportProviders.js` | 현재 조건의 전체 사업자 목록 XLSX 생성 |
 | `src/components/Footer.jsx`, `src/components/CollectionStatus.jsx` | 공개용 출처 안내와 최근 수집 시각 |
 
@@ -200,10 +200,11 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 
 ## PRICE-007 · 가격 변경 이력
 
-- 그래프 아래 ‘가격 변경 이력’을 펼칠 때만 GET. 공통 필터와 그래프 기간·약정 조건을 공유하고 `billing_type=all`, `min_change_pct=0`, `limit=50`을 보낸다.
+- 공개 화면에는 그래프 아래의 별도 가격 변경 이력 표를 표시하지 않는다. PRICE-007은 즐겨찾기 그래프의 날짜가 확인된 상품별 변경 기록에 사용한다.
+- 즐겨찾기가 있는 모델에서는 해당 회사들의 PRICE-007을 `limit=200`으로 조회한다(회사별 중복 제거·동시 최대 4개). 상품 ID와 변경 날짜가 확인된 현재 단가만 선/점으로 사용한다. 전체 관측 이력으로 간주하거나 이전 가격의 날짜를 추정하지 않는다. 별을 켜고 꺼도 축 범위가 달라지지 않도록 즐겨찾기 현재가·변경 기록을 미리 읽으며, 즐겨찾기가 없는 모델은 추가 조회하지 않는다. 현재 가격은 PRICE-003의 별도 현재가 점으로 구분하며 자세한 범위는 [상품 즐겨찾기](favorites.md)를 참고한다.
 - `data`는 `unit: USD/GPU-hour`와 `changes` 배열이다. 각 행은 `changed_at`, `offering_id`, nullable `offering_name`, `provider{id,name}`, `billing_type`, nullable `contract_months`, `previous_price`, `current_price`, `change_amount`, nullable `change_pct`를 사용한다.
 - 서버의 변동액·변동률을 표시하며 주간 그래프에서 재계산하지 않는다. 이전 가격이 0일 때 변동률 null은 —로 표시한다. 변경 시각은 UTC이며 최신 순으로 정렬한다.
-- 최신 최대 50건이며 전체 변경 건수로 해석하지 않는다. 변경이 없거나 한 번만 수집된 경우 빈 배열은 정상이다.
+- 즐겨찾기 회사별 최신 최대 200건이며 전체 변경 건수로 해석하지 않는다. 변경이 없거나 한 번만 수집된 경우 빈 배열은 정상이다.
 
 ## 데모와 실데이터 구분
 
@@ -221,3 +222,10 @@ npm run build
 ```
 
 자동 테스트는 쿼리·응답 검증·null·범위·날짜·엑셀·SSE 동작을 확인하며 운영 데이터나 공개 API의 정상 동작을 보장하지 않는다. 정식 데이터 연동 시 6개 모델, 빈 결과, 견적, 다른 약정기간, 상세 404, 출처·단위·수집 시각과 모바일 화면을 함께 확인한다.
+
+## 2026-11-16 · v0.2 표시 반영
+
+- OPS-002의 ARCHIVE_IMPORTED는 파일 적재로 표시한다. 성공 횟수와 last_success_at은 서버 응답을 유지하며 FE에서 별도로 재계산하지 않는다.
+- 재고 in_stock·out_of_stock·waitlist·unknown의 점 색상과 접근성 문구를 지원한다.
+- 상품 표·상세는 CPU 라벨을 사용하며 API vcpu 키·숫자·null 처리는 그대로다.
+- PRICE-003·004의 price_status 표시는 선택 사항으로 별도 화면 표기는 추가하지 않았다. 가격 집계는 서버의 확정 가격 기준을 따른다.

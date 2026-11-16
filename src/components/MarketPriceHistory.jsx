@@ -1,10 +1,12 @@
-// # 2026-11-09 | 공개 주간 중앙값 이력. 날짜 비례 축과 진입 시 선 그리기 애니메이션
-import { useEffect, useId, useRef, useState } from 'react';
-import PriceChanges from './PriceChanges.jsx';
+// # 2026-11-16 | 기존 시장 선 + 날짜가 확인된 상품 변경 기록 + 별도 현재 단가 점. 위치 고정
+import { useState } from 'react';
 import usePriceData from '../hooks/usePriceData.js';
+import useFavoriteGraphColors from '../hooks/useFavoriteGraphColors.js';
+import useFavoriteChanges from '../hooks/useFavoriteChanges.js';
+import { favoriteGraphOffers, favoriteChangeSeries } from '../utils/favoriteGraph.js';
 import { priceFilterQuery } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
-import { historyPeriodStart, utcWeekStart } from '../utils/historyPeriod.js';
+import PriceHistoryPlot from './PriceHistoryPlot.jsx';
 import { historySeries } from '../utils/historySeries.js';
 import { selectedReservedTerm, contractTermLabel } from '../utils/contractTerms.js';
 
@@ -13,130 +15,76 @@ const kinds = [
   { key: 'SPOT', label: 'Spot', color: '#159a78' },
   { key: 'RESERVATION', label: 'Reserved', color: '#e98236' },
 ];
-const day = 86400000;
-const timestamp = date => Date.parse(`${date}T00:00:00Z`);
-// # 2026-11-09 | 축 날짜를 월/일 형식으로 표시
-const dateLabel = date => {
-  const value = new Date(date);
-  return `${value.getUTCMonth() + 1}/${value.getUTCDate()}`;
-};
 
-export default function MarketPriceHistory({ model, filters, filterMetadataState }) {
+export default function MarketPriceHistory({ model, filters, filterMetadataState, favoriteOfferings }) {
   const [months, setMonths] = useState(3);
   const [term, setTerm] = useState(12);
   const terms = filters.contractOptions || [];
   const selectedTerm = selectedReservedTerm(terms, term, true);
   const [visible, setVisible] = useState({ ON_DEMAND: true, SPOT: true, RESERVATION: true });
-  const [entered, setEntered] = useState(false);
+  const [showFavorites, setShowFavorites] = useState(false);
   const [replay, setReplay] = useState(0);
-  const [hoverDate, setHoverDate] = useState(null);
-  const root = useRef(null);
-  const priceState = usePriceData('history', { ...priceFilterQuery(model, filters),
-    billing_type: 'all', contract_months: selectedTerm, period_months: months, interval: 'weekly', statistic: 'median' },
-    { enabled: filterMetadataState.status === 'success' });
-  const state = filterMetadataState.status === 'success' ? priceState : filterMetadataState;
+  const allFavorites = favoriteOfferings?.favorites || [];
+  const favorites = allFavorites.filter(item => item.model === model);
+  const hues = useFavoriteGraphColors(allFavorites);
+  const metadataReady = filterMetadataState.status === 'success';
+  const query = { ...priceFilterQuery(model, filters), billing_type: 'all', contract_months: selectedTerm,
+    period_months: months, interval: 'weekly', statistic: 'median' };
+  const priceState = usePriceData('history', query, { enabled: metadataReady });
+  const state = metadataReady ? priceState : filterMetadataState;
   const history = state.data;
-  const clipId = useId().replace(/:/g, '');
+  const rows = (history?.rows || []).filter(row => row.billing_type !== 'RESERVATION' || selectedTerm === null || row.reservation_months === selectedTerm);
+  const marketSeries = historySeries(kinds, rows).map(line => ({ ...line, label: `시장 · ${line.label}` }));
+  const providerState = usePriceData('providers', { ...priceFilterQuery(model, filters), billing_type: 'all', contract_months: selectedTerm, include_unknown_stock: true },
+    { enabled: metadataReady && favorites.length > 0 });
+  // 즐겨찾기 현재가·변경 기록은 별을 끈 상태에서도 축 계산에 사용. 추가/제거 표시만 토글
+  const axisOffers = providerState.status === 'success'
+    ? favoriteGraphOffers(providerState.data, favorites, model, hues, { term: selectedTerm }, filterMetadataState.data?.providers) : [];
+  const changeState = useFavoriteChanges(axisOffers, { ...priceFilterQuery(model, filters), billing_type: 'all', contract_months: selectedTerm,
+    period_months: months, min_change_pct: 0 }, metadataReady && favorites.length > 0 && providerState.status === 'success');
+  const changes = changeState.results.flatMap(result => result.changes);
+  const axisCurrentOffers = axisOffers.map(offer => ({ ...offer, limited: changeState.results.some(result => result.providerId === offer.providerId && result.limited) }));
+  const axisFavoriteSeries = favoriteChangeSeries(axisCurrentOffers, changes);
+  const axisSeries = [...marketSeries, ...axisFavoriteSeries];
+  const currentOffers = showFavorites ? axisCurrentOffers.filter(offer => visible[offer.key] !== false) : [];
+  const offers = currentOffers;
+  const favoriteSeries = showFavorites ? axisFavoriteSeries.filter(line => visible[line.key] !== false) : [];
+  const series = [...marketSeries.filter(line => visible[line.key]), ...favoriteSeries];
+  const overlayKey = JSON.stringify([favoriteSeries, currentOffers]);
+  const snapshotDate = [history?.snapshotDate, ...axisFavoriteSeries.flatMap(line => line.rows.map(row => row.date))].filter(Boolean).sort().at(-1);
+  const axisLoading = metadataReady && favorites.length > 0 && (providerState.status === 'loading'
+    || (providerState.status === 'success' && changeState.status === 'loading'));
+  const chartState = state.status === 'success' && axisLoading ? { ...state, status: 'loading' } : state;
 
-  useEffect(() => {
-    setEntered(false);
-    setHoverDate(null);
-    const observer = new IntersectionObserver(([entry]) => setEntered(entry.isIntersecting), { threshold: 0.2 });
-    if (root.current) observer.observe(root.current);
-    return () => observer.disconnect();
-  }, [model, state.status]);
 
-  // # 2026-11-11 | PRICE-002: 날짜 축은 최신 관측일 기준. 기준일 없는 기존 데모만 마지막 주간 날짜 사용
-  const sourceRows = history?.rows || [];
-  const end = history?.snapshotDate
-    ? timestamp(history.snapshotDate)
-    : Math.max(0, ...sourceRows.map(row => timestamp(row.date)));
-  // # 2026-11-11 | 개월×30일 재절삭 제거. 조회 시작일이 속한 주의 월요일 행도 보존
-  const cutoff = historyPeriodStart(end, months);
-  const rows = sourceRows.filter(row => timestamp(row.date) >= utcWeekStart(cutoff) && timestamp(row.date) <= end
-    && (row.billing_type !== 'RESERVATION' || selectedTerm === null || row.reservation_months === selectedTerm));
-  const start = Math.min(cutoff, ...rows.map(row => timestamp(row.date)));
-  const dates = [...new Set(rows.map(row => row.date))].sort();
-  const series = historySeries(kinds, rows);
-  const plot = { left: 50, top: 24, width: 690, height: 250 };
-  const maxPrice = Math.max(1, ...series.filter(s => visible[s.key]).flatMap(s => s.rows.map(r => r.median_price)));
-  const ceiling = Math.ceil(maxPrice / 2) * 2;
-  const x = date => plot.left + (timestamp(date) - start) / (end - start) * plot.width;
-  const y = value => plot.top + plot.height * (1 - value / ceiling);
-  // 결측 주간은 선으로 연결하거나 0원으로 채우지 않음
-  const path = data => data.map((row, i) => `${!i || timestamp(row.date) - timestamp(data[i - 1].date) > 8 * day ? 'M' : 'L'}${x(row.date)},${y(row.median_price)}`).join(' ');
-  const focused = series.filter(s => visible[s.key]).map(s => ({ ...s, row: s.rows.find(r => r.date === hoverDate) })).filter(s => s.row);
-
-  return <div className="market-history" ref={root}>
+  return <div className="market-history">
     <div className="market-history-controls">
       <div className="market-history-legend" role="group" aria-label="표시할 계약 유형">
-        {kinds.map(s => <button key={s.key} type="button" aria-pressed={visible[s.key]} onClick={() => setVisible(current => ({ ...current, [s.key]: !current[s.key] }))}>
-          <i style={{ background: s.color }} />{s.label}
+        {kinds.map(kind => <button key={kind.key} type="button" aria-pressed={visible[kind.key]}
+          onClick={() => setVisible(current => ({ ...current, [kind.key]: !current[kind.key] }))}>
+          <i style={{ background: kind.color }} />{kind.label}
         </button>)}
       </div>
       <div className="market-history-settings">
-        {terms.length > 0 && <label>약정 <select value={selectedTerm ?? 'all'} onChange={e => { setTerm(e.target.value === 'all' ? 'all' : Number(e.target.value)); setHoverDate(null); setReplay(current => current + 1); }}><option value="all">전체 약정기간</option>{terms.map(months => <option key={months} value={months}>{contractTermLabel(months)}</option>)}</select></label>}
-        <div role="group" aria-label="조회 기간">{[1, 3, 6, 12].map(m => <button type="button" key={m} aria-pressed={months === m} onClick={() => { setMonths(m); setHoverDate(null); setReplay(current => current + 1); }}>{m === 12 ? '1년' : `${m}개월`}</button>)}</div>
+        <button type="button" className="history-favorites-toggle" aria-label="즐겨찾기 가격 추이 표시" aria-pressed={showFavorites}
+          title={showFavorites ? '즐겨찾기 가격 추이 숨기기' : '즐겨찾기 가격 추이 표시'} onClick={() => { setShowFavorites(!showFavorites); if (!showFavorites) setReplay(value => value + 1); }}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill={showFavorites ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" /></svg>
+        </button>
+        {terms.length > 0 && <label>약정 <select value={selectedTerm ?? 'all'}
+          onChange={event => { setTerm(event.target.value === 'all' ? 'all' : Number(event.target.value)); setReplay(value => value + 1); }}>
+          <option value="all">전체 약정기간</option>{terms.map(month => <option key={month} value={month}>{contractTermLabel(month)}</option>)}</select></label>}
+        <div role="group" aria-label="조회 기간">{[1, 3, 6, 12].map(month => <button type="button" key={month} aria-pressed={months === month}
+          onClick={() => { setMonths(month); setReplay(value => value + 1); }}>{month === 12 ? '1년' : `${month}개월`}</button>)}</div>
       </div>
     </div>
-    <PriceDataState state={state} empty={!rows.length}>
-    <div className="market-history-unit">USD / GPU 1장 / 1시간 · 주간 중앙값</div>
-    <div className="market-history-plot">
-    {/* # 2026-11-10 | 가격 눈금은 왼쪽으로, 날짜 눈금은 아래로 띄워 그래프와 간격 확보 */}
-    <svg className="market-history-svg" viewBox="0 0 760 340" role="img" aria-label={`${model} 시장 전체 계약 유형별 주간 중앙값 가격 추이`}
-      onPointerMove={event => {
-        const bounds = event.currentTarget.getBoundingClientRect();
-        const position = (event.clientX - bounds.left) / bounds.width * 760;
-        setHoverDate(dates.reduce((best, date) => Math.abs(x(date) - position) < Math.abs(x(best) - position) ? date : best, dates[0]));
-      }} onPointerLeave={() => setHoverDate(null)}>
-      {/* # 2026-11-09 | 기간 버튼을 다시 눌러도 새 요소로 애니메이션 재생 */}
-      <defs><clipPath id={clipId}><rect key={replay} className={`history-reveal${entered ? ' is-visible' : ''}`} x="49" y="0" width="694" height="300" /></clipPath></defs>
-      {[0, 1, 2, 3, 4].map(tick => <g key={tick}>
-        <line x1={plot.left} x2={740} y1={y(ceiling * tick / 4)} y2={y(ceiling * tick / 4)} stroke="#e9e9ed" strokeDasharray="3 5" />
-        <text x="24" y={y(ceiling * tick / 4) + 4} textAnchor="end">${(ceiling * tick / 4).toFixed(1)}</text>
-      </g>)}
-      {[0, 1, 2, 3, 4].map(tick => { const time = start + (end - start) * tick / 4; return <text key={tick} x={plot.left + plot.width * tick / 4} y="320" textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(time)}</text>; })}
-      <g clipPath={`url(#${clipId})`}>
-        {series.filter(s => visible[s.key]).map(s => <path key={s.id} d={path(s.rows)} fill="none" stroke={s.color} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.key === 'ON_DEMAND' ? undefined : '6 4'} />)}
-      {/* # 2026-11-13 | 선과 점·라벨을 같은 마스크로 공개해 선이 해당 위치에 도달할 때 함께 표시 */}
-      {entered && <g key={replay} className="market-history-annotations">
-      {series.filter(s => visible[s.key] && s.rows.length).map(s => {
-        const low = s.rows.reduce((best, row) => row.median_price < best.median_price ? row : best);
-        const high = s.rows.reduce((best, row) => row.median_price > best.median_price ? row : best);
-        const points = low.median_price === high.median_price
-          ? [{ row: low, label: '최고·최저', offset: -12 }]
-          : [{ row: low, label: '최저', offset: 20 }, { row: high, label: '최고', offset: -12 }];
-        return <g key={s.id} className="market-history-extrema">
-          {points.map(({ row, label, offset }) => <g key={label}>
-            <circle cx={x(row.date)} cy={y(row.median_price)} r="4" fill={s.color} stroke="#fff" strokeWidth="2" />
-            <text x={x(row.date)} y={y(row.median_price) + offset}
-              textAnchor={x(row.date) > 650 ? 'end' : x(row.date) < 130 ? 'start' : 'middle'}
-              style={{ fill: s.color }}>
-              {label} ${row.median_price.toFixed(2)}
-            </text>
-            <title>{s.label} · {row.date} · {label} ${row.median_price.toFixed(2)}</title>
-          </g>)}
-        </g>;
-      })}
-      {hoverDate && <g><line x1={x(hoverDate)} x2={x(hoverDate)} y1={plot.top} y2={274} stroke="#aaaab3" strokeDasharray="3 4" />{focused.map(s => <circle key={s.id} cx={x(hoverDate)} cy={y(s.row.median_price)} r="4" fill={s.color} />)}</g>}
-      </g>}
-      </g>
-    </svg>
-    {/* # 2026-11-09 | 날짜 선택 메뉴 대신 커서 위치에 해당 주간 가격 표시 */}
-    {hoverDate && <div className="market-history-tooltip">
-      <strong>{hoverDate} 주간</strong>
-      <table>
-        <thead><tr><th scope="col">계약</th><th scope="col">중앙값</th><th scope="col">가격 범위</th><th scope="col">사업자</th></tr></thead>
-        <tbody>{focused.map(s => <tr key={s.id}>
-          <th scope="row"><i style={{ background: s.color }} />{s.label}</th>
-          <td><strong>${s.row.median_price.toFixed(2)}</strong></td>
-          <td>${s.row.min_price.toFixed(2)}–${s.row.max_price.toFixed(2)}</td>
-          <td>{s.row.provider_count}</td>
-        </tr>)}</tbody>
-      </table>
-    </div>}
-    </div>
+    {/* # 2026-11-16 | 안내는 접근성 알림으로만 제공. 목록·문구로 그래프를 밀지 않음. 별을 켜면 replay로 선·점 애니메이션 다시 시작 */}
+    <span className="history-favorites-status" role="status">{showFavorites
+      ? !favorites.length ? '즐겨찾기한 상품이 없어요.' : providerState.status === 'error' ? '즐겨찾기 단가를 불러오지 못했어요.' : providerState.status === 'loading' ? '즐겨찾기 단가를 불러오는 중이에요.' : `${offers.length}개 상품의 현재 단가를 점으로 표시해요. 가격 변경 기록이 있는 상품만 이력선을 표시해요.`
+      : ''}</span>
+    <PriceDataState state={chartState}>
+      <div className="market-history-unit">USD / GPU 1장 / 1시간 · {favoriteSeries.length ? '시장 주간 중앙값 · 상품 변경 단가' : '주간 중앙값'}</div>
+      <PriceHistoryPlot key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
+        snapshotDate={snapshotDate} months={months} description={`${model} 시장 가격 추이`} />
     </PriceDataState>
-    <PriceChanges model={model} filters={filters} months={months} contractMonths={selectedTerm} filterMetadataState={filterMetadataState} />
   </div>;
 }

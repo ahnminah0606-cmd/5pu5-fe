@@ -14,7 +14,7 @@ export function normalizeCollectionStatus(data) {
   return { ...data, daily: [...data.daily].sort((a, b) => b.date.localeCompare(a.date)) };
 }
 export function collectionStatusLabel(status) {
-  return { SUCCESS: '성공', PARTIAL: '부분 성공', FAILED: '실패' }[status] || (status == null ? '수집 이력 없음' : '상태 확인 필요');
+  return { SUCCESS: '성공', ARCHIVE_IMPORTED: '파일 적재', PARTIAL: '부분 성공', FAILED: '실패' }[status] || (status == null ? '수집 이력 없음' : '상태 확인 필요');
 }
 export function collectionTime(value) {
   return value === null ? '수집 이력 없음' : `${new Date(value).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
