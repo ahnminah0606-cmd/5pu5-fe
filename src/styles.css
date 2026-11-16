@@ -145,7 +145,6 @@ img {
 .price-summary-item { min-width: 0; }
 /* # 2026-11-06 | 최저가 × 시간 계산: 테두리 없이 한 줄 수식으로 정렬 */
 .cost-calculator { margin: 0 0 24px; padding: 24px; background: var(--theme-soft); border-radius: 12px; text-align: center; }
-.cost-calculator h3 { margin: 0 0 24px; font-size: 14px; font-weight: 600; text-align: left; } /* # 2026-11-06 | 예상 이용요금 제목 왼쪽 정렬 */
 .cost-calculator-equation { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; align-items: center; max-width: 600px; margin: 0 auto; }
 .cost-calculator-rate, .cost-calculator-total { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .cost-calculator-label, .cost-calculator-hours label { color: var(--theme-muted); font-size: 11px; }
@@ -1062,6 +1061,8 @@ html {
 /* # 2026-11-16 | 단가·시간·합계의 제목, 값, 단위를 공통 높이에 정렬 */
 .cost-calculator-rate, .cost-calculator-total { display: grid; grid-template-rows: 16px 44px 16px; gap: 8px; align-items: center; justify-items: center; }
 .cost-calculator-hours { grid-template-rows: 16px 44px 16px; row-gap: 8px; align-items: center; }
+/* # 2026-11-17 | 제목을 빼고 수식만 동일한 상하 여백에 배치. 시간 입력 묶음은 가운데에서 축소 */
+.cost-calculator-hours { width: 100%; max-width: 140px; justify-self: center; }
 .cost-calculator-label, .cost-calculator-hours label { line-height: 16px; }
 .cost-calculator-hours label { margin-bottom: 0; }
 .cost-calculator-hours input { height: 44px; }
