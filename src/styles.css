@@ -1161,9 +1161,14 @@ html {
 .price-summary-empty-note { position: absolute; top: calc(100% + 29px); left: 0; right: 0; transform: translateY(-50%); margin: 0; color: var(--theme-muted); font-size: 11px; line-height: 18px; text-align: center; }
 
 /* # 2026-11-16 | 답변 말풍선의 가벼운 등장 효과. 동작 줄이기 설정에서는 즉시 표시 */
-.agent-message-assistant .agent-answer { animation: agent-answer-appear .22s ease-out; }
+.agent-message-assistant .agent-answer { animation: agent-answer-appear .28s ease-out; transform-origin: left top; }
+.agent-typing { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; padding: 12px 14px; border-radius: 12px; background: var(--theme-soft); }
+.agent-typing span { width: 5px; height: 5px; border-radius: 50%; background: var(--theme-muted); animation: agent-typing-dot .9s ease-in-out infinite; }
+.agent-typing span:nth-child(2) { animation-delay: .15s; }
+.agent-typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes agent-typing-dot { 0%, 60%, 100% { opacity: .4; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
 .agent-message-user { animation: agent-question-appear .22s ease-out; }
 .agent-chat-preview { color: var(--theme-muted); font-size: 10px; white-space: nowrap; }
 @keyframes agent-question-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes agent-answer-appear { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .agent-message-user, .agent-message-assistant .agent-answer { animation: none; } }
+@keyframes agent-answer-appear { from { opacity: 0; transform: translateY(5px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .agent-message-user, .agent-message-assistant .agent-answer, .agent-typing span { animation: none; } }

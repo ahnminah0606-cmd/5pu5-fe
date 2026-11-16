@@ -1,4 +1,4 @@
-// # 2026-11-16 | 한 번에 받은 답변은 1.2~2.4초 동안 표시. 서버 작업 지연이 아닌 화면 표시 효과
+// # 2026-11-16 | 질문 먼저 표시 → 점 세 개 → 최종 답변. 서버 작업과 화면 대기를 구분
 function pause(ms, signal) {
   return new Promise((resolve, reject) => {
     const cancel = () => { clearTimeout(timer); signal?.removeEventListener('abort', cancel); reject(new DOMException('Aborted', 'AbortError')); };
@@ -13,15 +13,10 @@ export async function waitForQuestion({ signal, reducedMotion = false, wait = pa
   if (!reducedMotion) await wait(600, signal);
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 }
-export async function revealAnswer(text, { signal, onText, reducedMotion = false, wait = pause } = {}) {
-  const chars = Array.from(text);
-  const cancelled = () => { if (signal?.aborted) throw new DOMException('Aborted', 'AbortError'); };
-  cancelled();
-  if (reducedMotion || !chars.length) { onText(text); return; }
-  const duration = Math.max(1200, Math.min(2400, chars.length * 10));
-  const frames = Math.ceil(duration / 32);
-  for (let frame = 1; frame <= frames; frame++) {
-    await wait(32, signal); cancelled();
-    onText(chars.slice(0, Math.ceil(chars.length * frame / frames)).join(''));
-  }
+export async function waitForReply({ startedAt, signal, reducedMotion = false, now = () => performance.now(), wait = pause } = {}) {
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  // 이미 오래 걸린 실제 응답에는 지연을 더하지 않는다.
+  const remaining = Math.max(0, 900 - (now() - startedAt));
+  if (!reducedMotion && remaining > 0) await wait(remaining, signal);
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 }

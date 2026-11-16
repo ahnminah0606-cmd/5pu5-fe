@@ -72,7 +72,7 @@ export default function AgentChat({ model, filters }) {
     };
   }, [open, compact]);
   useEffect(() => { if (open) field.current?.focus(); }, [open]);
-  useEffect(() => { if (open) bottom.current?.scrollIntoView({ block: 'nearest' }); }, [open, chat.messages, chat.pending, chat.error]);
+  useEffect(() => { if (open) bottom.current?.scrollIntoView({ block: 'nearest' }); }, [open, chat.messages, chat.pending, chat.stage, chat.error]);
   function close() { setOpen(false); launcher.current?.focus(); }
 
   return <>
@@ -96,16 +96,16 @@ export default function AgentChat({ model, filters }) {
       </div>}
       <div className="agent-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
         {chat.messages.map(message => <div key={message.id} className={`agent-message agent-message-${message.role}`}>
+          {message.role === 'assistant' && message.status === 'streaming' && !message.content && chat.stage !== '질문을 보내고 있어요…' && <div className="agent-typing" role="status" aria-label={chat.stage || '답변 준비 중'}><span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" /></div>}
           {message.content && (message.role === 'assistant'
             ? <div className="agent-answer"><ReactMarkdown remarkPlugins={[remarkGfm]} components={answerComponents} skipHtml>{message.content}</ReactMarkdown></div>
             : <p>{message.content}</p>)}
-          {message.status === 'cancelled' && <small>{message.presentationOnly ? '표시 중단 · 일부 답변' : '생성 중단 · 미완성 답변'}</small>}
+          {message.status === 'cancelled' && <small>{message.presentationOnly ? '답변 표시 중단' : '답변 생성 중단'}{message.content ? ' · 일부 답변' : ''}</small>}
           {message.status === 'failed' && <small>답변 미완료</small>}
           {message.status === 'completed' && message.memoryResetReason && <small>이전 대화 기억이 초기화되어 새 대화로 답변했어요.</small>}
           {message.sources?.length > 0 && <ul>{message.sources.map((source, index) => <li key={`${source.url}-${index}`}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>{source.fetchedAt && <time> · {source.fetchedAt}</time>}</li>)}</ul>}
           {message.role === 'assistant' && <AgentSuggestions message={message} latestId={chat.messages.at(-1)?.id} pending={chat.pending} onSelect={chat.send} />}
         </div>)}
-        {chat.pending && <p className="agent-chat-status">{chat.stage}</p>}
         <div ref={bottom} />
       </div>
       {chat.error && <p className="agent-chat-error" role="alert">{chat.error} <button type="button" onClick={chat.retry} disabled={chat.pending}>다시 시도</button></p>}
@@ -118,7 +118,7 @@ export default function AgentChat({ model, filters }) {
           }
         }} disabled={chat.pending} rows={1} maxLength={4000} aria-label="질문 입력" />
         {chat.pending
-          ? <button type="button" onClick={event => { event.preventDefault(); chat.stop(); }} aria-label={chat.stage === '답변을 표시하고 있어요…' ? '답변 표시 중단' : '답변 생성 중단'}>■</button>
+          ? <button type="button" onClick={event => { event.preventDefault(); chat.stop(); }} aria-label="답변 중단">■</button>
           : <button type="submit" disabled={!input.trim()} aria-label="질문 전송">
               {/* # 2026-11-11 | B안: 원형 버튼 중앙의 둥근 선 종이비행기 */}
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
