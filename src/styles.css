@@ -1059,6 +1059,13 @@ html {
 .cost-calculator-hours > div { display: contents; }
 .cost-calculator-hours input { grid-column: 1; grid-row: 2; }
 .cost-calculator-hours > div > span { grid-column: 2; grid-row: 2; align-self: center; }
+/* # 2026-11-16 | 단가·시간·합계의 제목, 값, 단위를 공통 높이에 정렬 */
+.cost-calculator-rate, .cost-calculator-total { display: grid; grid-template-rows: 16px 44px 16px; gap: 8px; align-items: center; justify-items: center; }
+.cost-calculator-hours { grid-template-rows: 16px 44px 16px; row-gap: 8px; align-items: center; }
+.cost-calculator-label, .cost-calculator-hours label { line-height: 16px; }
+.cost-calculator-hours label { margin-bottom: 0; }
+.cost-calculator-hours input { height: 44px; }
+.cost-calculator-rate strong, .cost-calculator-total strong { display: flex; align-items: center; justify-content: center; min-height: 44px; line-height: 1.2; }
 /* # 2026-11-16 | 상품·사양·계약·가격·재고를 모두 칸의 가운데 정렬. 숫자 폭은 일정하게 유지 */
 .provider-details :is(th, td) { text-align: center; font-variant-numeric: tabular-nums; }
 .provider-ranking-name > span { overflow-wrap: anywhere; }

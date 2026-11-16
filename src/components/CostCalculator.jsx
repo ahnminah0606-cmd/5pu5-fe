@@ -25,7 +25,7 @@ export default function CostCalculator({ minimumPrice }) {
       </div>
       <span className="cost-calculator-symbol" aria-hidden="true">=</span>
       <output className="cost-calculator-total" htmlFor={`${id}-hours`} aria-live="polite">
-        <span className="cost-calculator-label">예상 이용요금</span>
+        <span className="cost-calculator-label">합계</span>
         <strong>{total !== null && Number.isFinite(total) ? `$${money(total)}` : '—'}</strong>
         <span className="cost-calculator-label">USD</span>
       </output>
