@@ -46,13 +46,11 @@ export default function GpuFilterPanel({ model, appliedFilters, onApply }) {
           ? disabled ? placeholder : values?.billingType === 'reserved' ? '전체 약정기간' : 'Reserved에서 선택' : `${value}개월`])}
         onChange={value => change('contractMonths', value)} />
     </div>
-    {state.status === 'error' && <p className="filter-provider-error" role="alert">필터를 불러오지 못했어요. <button type="button" onClick={state.retry}>다시 시도</button></p>}
-    {metadata?.empty && <p className="filter-provider-error" role="status">데이터 준비 중</p>}
     <div className="gpu-filter-ranges">
       {range('GPU 수량', '장 / 상품', 'gpuCount', 'gpu_count')}
       {range('가격 범위', 'USD / GPU 1장 / 1시간', 'price', 'price', 0.01)}
       {range('GPU 메모리', 'GB / GPU 1장', 'memory', 'memory_gb')}
     </div>
-    <div className="gpu-filter-actions"><span className="filter-result-count" role="status" aria-live="polite">{disabled ? '' : preview.status === 'success' ? <>검색 결과 <strong>{previewCount}개</strong></> : preview.status === 'error' ? <>개수 조회 실패 <button type="button" onClick={preview.retry}>다시 시도</button></> : '검색 결과 확인 중…'}</span><button className="filter-apply" type="submit" disabled={disabled}>적용</button></div>
+    <div className="gpu-filter-actions"><span className="filter-result-count" role={state.status === 'error' ? 'alert' : 'status'} aria-live="polite">{state.status === 'error' ? <>필터 조회 실패 <button type="button" onClick={state.retry}>다시 시도</button></> : disabled ? placeholder : preview.status === 'success' ? <>검색 결과 <strong>{previewCount}개</strong></> : preview.status === 'error' ? <>개수 조회 실패 <button type="button" onClick={preview.retry}>다시 시도</button></> : '검색 결과 확인 중…'}</span><button className="filter-apply" type="submit" disabled={disabled}>적용</button></div>
   </form>;
 }
