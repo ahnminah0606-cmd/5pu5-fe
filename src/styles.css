@@ -498,6 +498,11 @@ html {
 .market-history-legend button[aria-pressed="false"] i { opacity: .3; }
 .market-history label { font-size: 11px; color: var(--theme-muted); }
 .market-history select { padding: 6px; border: 0; border-radius: 5px; background: var(--theme-soft); color: var(--theme-text); font: inherit; }
+/* # 2026-11-16 | 짧은 전체 문구와 64px 최소 폭. 화살표를 가장자리에서 9px 안으로 배치 */
+.market-history .history-term-field { display: inline-flex; align-items: center; gap: 6px; }
+.history-term-control { position: relative; display: inline-flex; align-items: center; }
+.market-history .history-term-control select { appearance: none; min-width: 64px; padding: 6px 25px 6px 10px; }
+.history-term-control svg { position: absolute; right: 9px; pointer-events: none; }
 .market-history-unit { color: var(--theme-muted); font-size: 10px; margin-bottom: 12px; }
 .market-history-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .market-history-svg text { fill: var(--theme-muted); font-size: 11px; font-family: inherit; }

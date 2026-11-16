@@ -68,9 +68,9 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
           title={showFavorites ? '즐겨찾기 가격 추이 숨기기' : '즐겨찾기 가격 추이 표시'} onClick={() => { setShowFavorites(!showFavorites); if (!showFavorites) setReplay(value => value + 1); }}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill={showFavorites ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" /></svg>
         </button>
-        {terms.length > 0 && <label>약정 <select value={selectedTerm ?? 'all'}
+        {terms.length > 0 && <label className="history-term-field">약정 <span className="history-term-control"><select value={selectedTerm ?? 'all'}
           onChange={event => { setTerm(event.target.value === 'all' ? 'all' : Number(event.target.value)); setReplay(value => value + 1); }}>
-          <option value="all">전체 약정기간</option>{terms.map(month => <option key={month} value={month}>{contractTermLabel(month)}</option>)}</select></label>}
+          <option value="all">전체</option>{terms.map(month => <option key={month} value={month}>{contractTermLabel(month)}</option>)}</select><svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3" /></svg></span></label>}
         <div role="group" aria-label="조회 기간">{[1, 3, 6, 12].map(month => <button type="button" key={month} aria-pressed={months === month}
           onClick={() => { setMonths(month); setReplay(value => value + 1); }}>{month === 12 ? '1년' : `${month}개월`}</button>)}</div>
       </div>
