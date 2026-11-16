@@ -22,10 +22,11 @@ export default function GpuFilterPanel({ model, appliedFilters, onApply }) {
   const preview = usePriceData('providers', providerPriceQuery(model, { ...values, contractOptions: terms }, values?.billingType || 'all'), { enabled: !disabled, delayMs: 350 });
   const previewCount = providerCounts(preview.data || []).configurations;
   function range(label, unit, key, rangeKey, step = 1) {
-    const bounds = metadata?.ranges[rangeKey];
-    if (!bounds) return <fieldset className="range-filter" disabled><legend>{label} <span>{unit}</span></legend><div className="range-values"><span>데이터 준비 중</span></div></fieldset>;
-    return <RangeFilter label={label} unit={unit} min={bounds.min} max={bounds.max} step={step}
-      value={values[key]} onChange={value => change(key, value)} />;
+    const selectable = key !== 'memory' || model === 'H100';
+    const bounds = selectable ? metadata?.ranges[rangeKey] : null;
+    return <RangeFilter label={label} unit={unit} min={bounds?.min} max={bounds?.max} step={step}
+      disabled={disabled} emptyMessage={disabled ? placeholder : key === 'memory' && !bounds ? '별도 메모리 선택 없음' : '선택할 범위 없음'}
+      value={values?.[key]} onChange={value => change(key, value)} />;
   }
   return <form className="gpu-filter-form" onSubmit={event => { event.preventDefault(); if (!disabled) onApply(model, values); }}>
     <div className="gpu-filter-heading"><h2>{model}</h2><button type="button" className="filter-reset" disabled={disabled} onClick={() => setDraft(filtersFromMetadata(metadata))}>초기화</button></div>
@@ -39,16 +40,18 @@ export default function GpuFilterPanel({ model, appliedFilters, onApply }) {
       <FilterSelect label="사업자" value={values?.provider || 'all'} disabled={disabled || !metadata?.providers.length}
         options={disabled ? [['all', placeholder]] : [['all', '전체 사업자'], ...metadata.providers.map(item => [item.id, item.name])]}
         onChange={value => change('provider', value)} />
-      {values?.billingType === 'reserved' && <FilterSelect label="약정기간" value={values.contractMonths} disabled={disabled || !terms.length}
-        options={['all', ...terms.map(String)].map(value => [value, value === 'all' ? '전체 약정기간' : `${value}개월`])}
-        onChange={value => change('contractMonths', value)} />}
+      {/* 모델·계약을 바꿔도 네 번째 항목의 자리는 유지하고 선택 가능한 경우에만 활성화 */}
+      <FilterSelect label="약정기간" value={values?.contractMonths || 'all'} disabled={disabled || values?.billingType !== 'reserved' || !terms.length}
+        options={['all', ...terms.map(String)].map(value => [value, value === 'all'
+          ? disabled ? placeholder : values?.billingType === 'reserved' ? '전체 약정기간' : 'Reserved에서 선택' : `${value}개월`])}
+        onChange={value => change('contractMonths', value)} />
     </div>
     {state.status === 'error' && <p className="filter-provider-error" role="alert">필터를 불러오지 못했어요. <button type="button" onClick={state.retry}>다시 시도</button></p>}
     {metadata?.empty && <p className="filter-provider-error" role="status">데이터 준비 중</p>}
     <div className="gpu-filter-ranges">
-      {model === 'H100' && range('GPU 메모리', 'GB / GPU', 'memory', 'memory_gb')}
-      {range('GPU 수량', '장 / 인스턴스', 'gpuCount', 'gpu_count')}
-      {range('가격 범위', 'USD / GPU-hour', 'price', 'price', 0.01)}
+      {range('GPU 수량', '장 / 상품', 'gpuCount', 'gpu_count')}
+      {range('가격 범위', 'USD / GPU 1장 / 1시간', 'price', 'price', 0.01)}
+      {range('GPU 메모리', 'GB / GPU 1장', 'memory', 'memory_gb')}
     </div>
     <div className="gpu-filter-actions"><span className="filter-result-count" role="status" aria-live="polite">{disabled ? '' : preview.status === 'success' ? <>검색 결과 <strong>{previewCount}개</strong></> : preview.status === 'error' ? <>개수 조회 실패 <button type="button" onClick={preview.retry}>다시 시도</button></> : '검색 결과 확인 중…'}</span><button className="filter-apply" type="submit" disabled={disabled}>적용</button></div>
   </form>;
