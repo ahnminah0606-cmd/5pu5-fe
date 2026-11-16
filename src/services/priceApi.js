@@ -1,4 +1,5 @@
 // # 2026-11-09 | 가격 데이터 진입점. 데모/API 전환, 요청 취소·시간제한·응답 검증 담당
+import { localProviderLogo } from '../utils/providerLogo.js';
 import { normalizeCollectionStatus } from '../utils/collectionStatus.js';
 import { readApiResponse } from './apiResponse.js';
 import { demoPrices } from './demoPrices.js';
@@ -55,11 +56,15 @@ export function normalizePriceResponse(resource, data) {
       || ![data.normalized_price_usd_per_gpu_hour, data.node_price_usd_per_hour].every(price)
       || ![data.memory_gb_per_gpu, data.vcpu, data.ram_gb].every(value => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0))
       || !(data.contract_months === null || validContractMonths(data.contract_months))
-      || !['in_stock', 'out_of_stock', 'preorder', 'waitlist', 'unknown'].includes(data.availability)) return invalid();
+      || !['in_stock', 'out_of_stock', 'preorder', 'waitlist', 'unknown'].includes(data.availability)
+      || !(data.listing_status == null || ['listed', 'delisted'].includes(data.listing_status))
+      || !(data.fetched_at == null || (typeof data.fetched_at === 'string'
+        && /^\d{4}-\d{2}-\d{2}T.*(?:Z|\+00:00)$/.test(data.fetched_at) && Number.isFinite(Date.parse(data.fetched_at))))) return invalid();
     return { id: data.id, name: data.name, billing_type: data.billing_type, contract_months: data.contract_months,
       memory_gb_per_gpu: data.memory_gb_per_gpu, vcpu: data.vcpu, ram_gb: data.ram_gb,
       normalized_price_usd_per_gpu_hour: data.normalized_price_usd_per_gpu_hour,
-      node_price_usd_per_hour: data.node_price_usd_per_hour, availability: data.availability };
+      node_price_usd_per_hour: data.node_price_usd_per_hour, availability: data.availability,
+      listing_status: data.listing_status ?? null, fetched_at: data.fetched_at ?? null };
   }
   if (resource === 'summary') {
     const values = [data.min_price, data.median_price, data.max_price];
@@ -131,7 +136,7 @@ export function normalizePriceResponse(resource, data) {
         configIds.add(config.id);
       });
       return { id: row.id, name: row.name, prices: row.prices, configurations,
-        logo: safeUrl(row.logo_url), sourceUrl: safeUrl(row.source_url),
+        logo: safeUrl(row.logo_url) || localProviderLogo(row.id), sourceUrl: safeUrl(row.source_url),
         checkedAt: row.fetched_at || null, status: statuses[row.availability] || 'Not reported' };
     });
   }

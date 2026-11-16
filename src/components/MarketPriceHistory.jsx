@@ -40,7 +40,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   // 별을 끈 상태에서도 동일한 표본으로 축 계산. 현재가 조회와 상품 이력 조회는 독립적이다.
   const axisCurrentOffers = providerState.status === 'success'
     ? favoriteGraphOffers(providerState.data, favorites, model, hues, { term: selectedTerm }, filterMetadataState.data?.providers) : [];
-  const historyTargets = favoriteHistoryTargets(favorites, model, hues, providerState.status === 'success' ? providerState.data : []);
+  const historyTargets = favoriteHistoryTargets(favorites, model, hues, providerState.status === 'success' ? providerState.data : [], favoriteOfferings?.detailsState?.results);
   const favoriteHistoryState = useFavoriteHistory(historyTargets, query, metadataReady && favorites.length > 0);
   const axisFavoriteSeries = favoriteHistorySeries(historyTargets, favoriteHistoryState.results);
   const axisSeries = [...marketSeries, ...axisFavoriteSeries];

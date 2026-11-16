@@ -53,15 +53,17 @@ export function favoriteGraphOffers(providers, favorites, model, hues, { term = 
 
 // 현재 목록에서 빠졌거나 현재 가격이 null인 상품도 자신의 ID로 이력을 조회한다.
 // 저장한 사양은 툴팁용이며, 과거/현재 가격을 저장값으로 만들지 않는다.
-export function favoriteHistoryTargets(favorites, model, hues, providers = []) {
+export function favoriteHistoryTargets(favorites, model, hues, providers = [], details = []) {
   return favorites.filter(item => item.model === model).flatMap(item => {
     const id = favoriteOfferingKey(item);
     if (!validFavoriteHue(hues[id])) return [];
     const provider = providers.find(company => company.configurations?.some(row => row.id === item.id));
     const row = provider?.configurations.find(row => row.id === item.id);
     const name = provider?.name || item.providerName;
+    const detail = details.find(result => result.model === model && result.offeringId === item.id && result.status === 'success')?.data;
     return [{ id, offeringId: item.id, model: item.model, providerId: provider?.id || item.providerId,
       providerName: name, logo: provider?.logo || logoCatalog.find(company => company.name.toLowerCase() === name.toLowerCase())?.logo || null,
+      listingStatus: detail?.listing_status ?? null, fetchedAt: detail?.fetched_at ?? null,
       productName: offeringName(row ? row.name : item.name, model), gpuCount: row?.gpu_count ?? item.gpu_count,
       memory: row ? row.memory_gb_per_gpu : item.memory_gb_per_gpu, billingType: row?.billing_type ?? item.billing_type,
       contractMonths: row ? row.contract_months ?? null : item.contract_months,

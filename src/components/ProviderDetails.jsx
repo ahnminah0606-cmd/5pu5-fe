@@ -5,6 +5,7 @@ import PriceDataState from './PriceDataState.jsx';
 import StockIndicator from './StockIndicator.jsx';
 import { offeringName } from '../utils/offeringName.js';
 import { contractTermLabel } from '../utils/contractTerms.js';
+import { listingLabel } from '../utils/favoriteListingStatus.js';
 import { favoriteOffering, favoriteOfferingLabel } from '../utils/favoriteOfferings.js';
 
 const money = value => Number.isFinite(value) ? `$${value.toFixed(2)}` : '—';
@@ -59,7 +60,7 @@ export default function ProviderDetails({ model, configurations = [], billingTyp
             </button>
           </td>
           <td><button type="button" className="provider-offering-button" aria-expanded={selected?.id === row.id} aria-controls={selected?.id === row.id ? panelId : undefined}
-            onClick={() => setSelectedId(current => current === row.id ? null : row.id)}>{offeringName(row.name, model)}</button></td>
+            onClick={() => setSelectedId(current => current === row.id ? null : row.id)}>{offeringName(row.name, model, row.gpu_count)}</button></td>
           <td>{row.gpu_count}장</td><td>{row.memory_gb_per_gpu == null ? '—' : `${row.memory_gb_per_gpu}GB`}</td>
           <td>{row.vcpu ?? '—'}</td><td>{row.ram_gb == null ? '—' : `${row.ram_gb}GB`}</td>
           <td>{types[row.billing_type]}{row.contract_months ? ` · ${contractTermLabel(row.contract_months)}` : ''}</td>
@@ -74,23 +75,26 @@ export default function ProviderDetails({ model, configurations = [], billingTyp
 }
 
 // # 2026-11-11 | 클릭한 상품만 PRICE-004 조회. 닫기·상품 변경 시 기존 hook이 요청 취소
-function OfferingDetails({ model, configuration, panelId, onClose }) {
-  const state = usePriceData('offering', { offering_id: configuration.id, gpu_model: model });
+export function OfferingDetails({ model, configuration, panelId, onClose, resolvedState }) {
+  const fetched = usePriceData('offering', { offering_id: configuration.id, gpu_model: model }, { enabled: !resolvedState });
+  const state = resolvedState || fetched;
   const data = state.data;
   // # 2026-11-13 | PRICE-004 404는 사양·가격 결측과 구분. 기존 오류 영역과 재시도 동작 유지
   const displayState = state.status === 'error' && state.httpStatus === 404
     ? { ...state, error: '이 상품을 찾을 수 없어요. 상품 목록을 다시 확인해 주세요.' } : state;
-  return <section id={panelId} className="provider-offering-panel" aria-label={`${offeringName(configuration.name, model)} 상세 정보`}>
+  return <section id={panelId} className="provider-offering-panel" aria-label={`${offeringName(configuration.name, model, configuration.gpu_count)} 상세 정보`}>
     <div className="provider-offering-heading"><strong>상품 상세</strong><button type="button" onClick={onClose}>닫기</button></div>
     <PriceDataState state={displayState}>
       {data && <dl className="provider-offering-fields">
         {[
-          ['상품', offeringName(data.name, model)], ['GPU 수량', `${configuration.gpu_count}장`],
+          ['상품', offeringName(data.name, model, configuration.gpu_count)], ['목록 상태', listingLabel(data.listing_status)],
+          ['마지막 확인 (UTC)', data.fetched_at ? new Date(data.fetched_at).toISOString().replace('T', ' ').replace('.000Z', ' UTC').replace('Z', ' UTC') : '—'],
+          [data.listing_status === 'delisted' ? '저장한 GPU 수량' : 'GPU 수량', `${configuration.gpu_count}장`],
           ['메모리 / GPU 1장', data.memory_gb_per_gpu == null ? '—' : `${data.memory_gb_per_gpu}GB`],
           ['CPU', data.vcpu ?? '—'], ['RAM', data.ram_gb == null ? '—' : `${data.ram_gb}GB`],
           ['계약', `${types[data.billing_type]}${data.contract_months ? ` · ${contractTermLabel(data.contract_months)}` : ''}`],
           // # 2026-11-13 | PRICE-004 유효 가격 없음은 0원으로 환산하지 않고 003 구성 표와 같은 문구 사용
-          ['GPU 1장 · 1시간 (USD)', data.normalized_price_usd_per_gpu_hour === null ? '견적 문의' : money(data.normalized_price_usd_per_gpu_hour)],
+          [data.listing_status === 'delisted' ? '마지막 확인 단가 (USD / GPU 1장 / 1시간)' : 'GPU 1장 · 1시간 (USD)', data.normalized_price_usd_per_gpu_hour === null ? '견적 문의' : money(data.normalized_price_usd_per_gpu_hour)],
           ['상품 전체 · 1시간 (USD)', money(data.node_price_usd_per_hour)], ['재고', <StockIndicator value={data.availability} />],
         ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>}

@@ -15,6 +15,7 @@ import { visibleGpuModels } from './utils/gpuModels.js';
 import { reservedTermOptions } from './utils/contractTerms.js';
 import { filtersFromMetadata } from './utils/filterMetadata.js';
 import useFavoriteOfferings from './hooks/useFavoriteOfferings.js';
+import useFavoriteDetails from './hooks/useFavoriteDetails.js';
 
 const sections = [
   { id: 'price-history', label: '가격 현황' },
@@ -24,7 +25,7 @@ const sections = [
 
 export default function App() {
   // # 2026-11-16 | 즐겨찾기 상태를 공통으로 보관해 모델·계약 전환 시에도 상품 선택 유지
-  const favoriteOfferings = useFavoriteOfferings();
+  const savedOfferings = useFavoriteOfferings();
   // # 2026-11-05 | 로그인 없이 랜딩과 메인 화면 사이를 전환
   const [dashboard, setDashboard] = useState(() => new URLSearchParams(window.location.search).get('landing') !== '1');
   const [opening, setOpening] = useState(true);
@@ -33,6 +34,8 @@ export default function App() {
   const models = visibleGpuModels(modelState.status === 'success' ? modelState.data : null);
   const [selectedModel, setSelectedGpu] = useState(null);
   const selectedGpu = models.includes(selectedModel) ? selectedModel : models[0];
+  const detailsState = useFavoriteDetails(savedOfferings.favorites, selectedGpu);
+  const favoriteOfferings = { ...savedOfferings, detailsState };
   // # 2026-11-05 | 적용한 조건은 모델별로 부모에서 보관. 실제 가격 조회는 API 연결 후 구현
   const [filtersByModel, setFiltersByModel] = useState({});
   // # 2026-11-13 | 조회 전 005 약정 목록 확인. 메타데이터 오류는 가격 영역에서 재시도

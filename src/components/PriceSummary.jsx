@@ -36,7 +36,10 @@ export default function PriceSummary({ model, filters, billingType, contractMont
     {/* # 2026-11-11 | PRICE-001: 정상 빈 응답도 기존 세 칸과 계산기를 유지하고 가격을 —로 표시 */}
     <PriceDataState state={state}>
     {/* # 2026-11-11 | 조건별 새 데이터에만 애니메이션을 다시 시작. 계산에는 최종 원본 가격 사용 */}
+    <div className="price-summary-values">
     <AnimatedPriceValues key={JSON.stringify([model, billingType, selectedMonths, values])} values={values} />
+    {summary?.empty && <p className="price-summary-empty-note" role="status">선택한 조건으로 집계할 {billingTypes.find(([key]) => key === billingType)?.[1]} 가격이 없어요. 다른 계약 유형이나 필터를 선택해 주세요.</p>}
+    </div>
     <CostCalculator minimumPrice={summary?.min} />
     </PriceDataState>
   </>;

@@ -1,6 +1,7 @@
 // # 2026-11-16 | 그래프의 위치를 밀지 않는 커서 위 툴팁. 단일 상품과 시장 집계 정보를 구분
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { lastCheckedLabel } from '../utils/favoriteListingStatus.js';
 import { contractTermLabel } from '../utils/contractTerms.js';
 const billing = { on_demand: 'On-Demand', spot: 'Spot', reserved: 'Reserved', custom: 'Custom' };
 export default function PriceHistoryTooltip({ position, anchor, offer, row, date, marketRows = [] }) {
@@ -41,6 +42,7 @@ export default function PriceHistoryTooltip({ position, anchor, offer, row, date
       <div className="price-history-hover-spec">{offer.gpuCount}장{offer.memory == null ? '' : ` · ${offer.memory}GB/장`} · {billing[offer.billingType]}{offer.contractMonths ? ` · ${contractTermLabel(offer.contractMonths)}` : ''}</div>
       <div className="price-history-hover-price"><span>{row ? `${row.date} 주간 단가` : '현재 단가'}</span><strong>${(row?.median_price ?? offer.price).toFixed(2)}</strong></div>
       <small>USD / GPU 1장 / 1시간</small>
+      {offer.listingStatus === 'delisted' && <small>목록에서 내려감{offer.fetchedAt ? ` · ${lastCheckedLabel(offer.fetchedAt)}` : ''}</small>}
     </> : <>
       <strong>{date} 시장 가격</strong>
       <table><thead><tr><th>구분</th><th>중앙값</th><th>가격 범위</th><th>사업자</th><th>상품</th></tr></thead>

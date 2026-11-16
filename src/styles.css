@@ -1137,3 +1137,25 @@ html {
 @media (max-width: 480px) { .price-history-hover table { font-size: 8px; } .price-history-hover th, .price-history-hover td { padding-inline: 2px; } }
 
 .price-history-hover tbody th:first-child { white-space: normal; max-width: 120px; overflow-wrap: anywhere; line-height: 1.4; }
+
+/* # 2026-11-16 | 내려간 즐겨찾기는 현재 가격 순위 밖에서 기존 색상·간격으로 보관 */
+.removed-favorites { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--theme-line); }
+.removed-favorites-heading, .removed-favorite-heading { display: flex; align-items: center; gap: 16px; }
+.removed-favorites-heading { justify-content: space-between; margin-bottom: 16px; }
+.removed-favorites h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.removed-favorites ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.removed-favorites li { padding: 20px; border: 1px solid var(--theme-line); border-radius: 12px; }
+.removed-favorite-heading > div { flex: 1; min-width: 0; }
+.removed-favorite-heading strong { font-size: 13px; }
+.removed-favorite-heading p, .removed-favorite-heading small { margin: 4px 0 0; font-size: 11px; color: var(--theme-muted); overflow-wrap: anywhere; }
+.removed-favorites button:not(.provider-favorite-button), .provider-favorite-notice button { flex-shrink: 0; border: 0; border-radius: 6px; padding: 8px 12px; background: var(--theme-soft); color: var(--theme-text); font-size: 11px; }
+
+/* # 2026-11-16 | 연관 질문도 메시지 스크롤 안에 배치하여 입력창을 가리지 않음 */
+.agent-related-questions { margin-top: 12px; }
+.agent-related-questions > p { padding: 0; margin: 0 0 6px; border-radius: 0; background: transparent; color: var(--theme-muted); font-size: 11px; }
+.agent-related-questions button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 9px 10px; margin-top: 6px; border: 1px solid var(--theme-line); border-radius: 8px; background: var(--theme-surface); color: var(--theme-text); text-align: left; font-size: 11px; line-height: 1.6; }
+.agent-related-questions button span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.agent-related-questions button span:last-child { flex-shrink: 0; color: var(--theme-muted); }
+.agent-related-questions button:hover { background: var(--theme-soft); }
+.price-summary-values { position: relative; }
+.price-summary-empty-note { position: absolute; top: calc(100% + 29px); left: 0; right: 0; transform: translateY(-50%); margin: 0; color: var(--theme-muted); font-size: 11px; line-height: 18px; text-align: center; }

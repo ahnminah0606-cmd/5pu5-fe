@@ -7,6 +7,13 @@ const statuses = ['sample_results', 'insufficient_collected_evidence', 'needs_de
 const invalid = () => new Error('채팅 응답 형식을 확인할 수 없어요.');
 const abortError = () => new DOMException('Aborted', 'AbortError');
 
+// 선택 필드가 없는 기존 SSE와 호환하되, 추천은 전송 가능한 문자열 최대 3개만 허용한다.
+export function suggestedQuestions(value) {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > 3 || value.some(text => typeof text !== 'string' || !text.trim() || Array.from(text.trim()).length > 4000)) throw invalid();
+  return [...new Set(value.map(text => text.trim()))];
+}
+
 export function sourcesFromEvidence(data) {
   const seen = new Set();
   return (data?.rows || []).flatMap(row => {
@@ -38,12 +45,13 @@ export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75
       if (!response.ok) {
         let payload;
         try { payload = await response.json(); } catch { /* HTTP 상태로 오류 안내 */ }
-        const error = new Error(response.status === 422 ? '질문 형식을 확인해 주세요. (HTTP 422)'
+        const fallback = response.status === 400 ? '질문 형식을 확인해 주세요. (HTTP 400)' : response.status === 422 ? '질문 형식을 확인해 주세요. (HTTP 422)'
           : response.status === 503 ? '채팅 서버가 아직 준비되지 않았어요. (HTTP 503)'
-          : `채팅 요청을 처리하지 못했어요. (HTTP ${response.status})`);
-        error.status = response.status;
-        error.code = payload?.detail?.code || 'HTTP_ERROR';
-        throw error;
+          : `채팅 요청을 처리하지 못했어요. (HTTP ${response.status})`;
+        const detail = payload?.error || payload?.detail;
+        const details = Array.isArray(detail?.details) ? detail.details.filter(item => typeof item?.field === 'string' && typeof item?.reason === 'string') : [];
+        const message = typeof detail?.message === 'string' && detail.message.trim() ? detail.message : fallback;
+        throw Object.assign(new Error(message), { status: response.status, code: detail?.code || 'HTTP_ERROR', details });
       }
       if (!response.headers.get('content-type')?.includes('text/event-stream') || !response.body) {
         await response.body?.cancel();
@@ -71,7 +79,9 @@ export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75
           if (result || failure || payload.format !== 'markdown' || typeof payload.answer !== 'string' || !payload.answer.trim()
             || !payload.data || payload.data.schema_version !== 1 || !statuses.includes(payload.data.status)
             || !Array.isArray(payload.data.rows)) throw invalid();
-          result = { answer: payload.answer, evidence: payload.data, sources: sourcesFromEvidence(payload.data) };
+          if (payload.memory_reset_reason != null && !['turn_limit', 'token_limit'].includes(payload.memory_reset_reason)) throw invalid();
+          result = { answer: payload.answer, evidence: payload.data, sources: sourcesFromEvidence(payload.data),
+            suggestedQuestions: suggestedQuestions(payload.suggested_questions), memoryResetReason: payload.memory_reset_reason ?? null };
         } else if (event === 'error') {
           if (failure || !codes.includes(payload.code) || typeof payload.message !== 'string') throw invalid();
           failure = Object.assign(new Error(payload.message || '답변 생성에 실패했어요.'), { code: payload.code });

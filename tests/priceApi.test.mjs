@@ -340,7 +340,7 @@ test('약정기간 6·18·24·60개월을 필터·이력·목록 요청에서 �
   assert.equal(result.contract_months, 18);
   assert.equal(result.normalized_price_usd_per_gpu_hour, null);
   assert.equal(result.node_price_usd_per_hour, null);
-  for (const field of ['gpu_count', 'provider', 'region', 'source_url', 'fetched_at', 'verification', 'checks']) assert.equal(Object.hasOwn(result, field), false);
+  for (const field of ['gpu_count', 'provider', 'region', 'source_url', 'verification', 'checks']) assert.equal(Object.hasOwn(result, field), false);
 });
  test('004 없는 상품의 404 상태·오류 코드·빈 details를 보존', async () => {
   const api = createPriceApi({ mode: 'api', baseUrl: '/api/v1/prices', fetchImpl: async () => ({ ok: false, status: 404, json: async () => ({ success: false, data: null, error: { code: 'RESOURCE_NOT_FOUND', message: '요청한 데이터를 찾을 수 없습니다.', details: [] } }) }) });
@@ -425,4 +425,17 @@ test('데모는 상품별 누적 이력이 없으므로 시장 선을 복제하�
   const market = await api('history', { gpu_model: 'B300' });
   assert.ok(market.rows.length > 0);
   assert.deepEqual(await api('history', { gpu_model: 'B300', offering_id: 'one' }), { rows: [], snapshotDate: null });
+});
+
+// # 2026-11-16 | PRICE-004의 출처 목록 상태와 마지막 확인 시각. 누락은 미확인으로 유지
+ test('004 listed/delisted/null과 UTC fetched_at을 보존, 구버전 필드 생략도 미확인', () => {
+  for (const listing_status of ['listed', 'delisted', null]) {
+    const data = normalizePriceResponse('offering', { ...offering, listing_status, fetched_at: '2026-11-12T23:30:00Z' });
+    assert.equal(data.listing_status, listing_status); assert.equal(data.fetched_at, '2026-11-12T23:30:00Z');
+  }
+  const legacy = normalizePriceResponse('offering', offering);
+  assert.equal(legacy.listing_status, null); assert.equal(legacy.fetched_at, null);
+  for (const fields of [{ listing_status: 'sold_out' }, { listing_status: false }, { fetched_at: 'not-a-date' }, { fetched_at: 123 }, { fetched_at: '2026-11-12T23:30:00+09:00' }]) {
+    assert.throws(() => normalizePriceResponse('offering', { ...offering, ...fields }));
+  }
 });

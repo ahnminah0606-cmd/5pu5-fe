@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { historyPlotWindow } from '../utils/historyPeriod.js';
 import PriceHistoryTooltip from './PriceHistoryTooltip.jsx';
+import { historyLabelPositions } from '../utils/historyLabels.js';
 import { historyScaleCeiling } from '../utils/historyScale.js';
 const day = 86400000;
 const timestamp = date => Date.parse(`${date}T00:00:00Z`);
@@ -44,6 +45,19 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
     const rect = event.currentTarget.getBoundingClientRect();
     return { x: rect.left + rect.width / 2, y: rect.top };
   };
+  const extrema = line => {
+    if (!line.rows.length) return [];
+    const low = line.rows.reduce((best, row) => row.median_price < best.median_price ? row : best);
+    const high = line.rows.reduce((best, row) => row.median_price > best.median_price ? row : best);
+    return line.favorite ? line.rows.map(row => ({ row, label: '관측', offset: -12 }))
+      : low.median_price === high.median_price ? [{ row: low, label: '최고·최저', offset: -12 }]
+        : [{ row: low, label: '최저', offset: 20 }, { row: high, label: '최고', offset: -12 }];
+  };
+  const anchorFor = row => x(row.date) > 650 ? 'end' : x(row.date) < 130 ? 'start' : 'middle';
+  const labelId = (line, label, row) => JSON.stringify([line.id, label, row.date]);
+  const labelPositions = historyLabelPositions(market.flatMap(line => extrema(line).map(({ row, label, offset }) => ({
+    id: labelId(line, label, row), text: `${label} $${row.median_price.toFixed(2)}`, x: x(row.date), y: y(row.median_price) + offset, anchor: anchorFor(row),
+  }))));
   const renderLayer = lines => <>
     {lines.map(line => <g key={line.id} data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
       <path data-series-id={line.id} aria-label={line.label} d={path(line.rows)} fill="none" stroke={line.color} strokeWidth={line.favorite ? '2.2' : '2.6'} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={line.key === 'ON_DEMAND' ? undefined : line.favorite && line.key === 'SPOT' ? '2 4' : '6 4'} />
@@ -51,15 +65,11 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
     </g>)}
     {entered && <g className="market-history-annotations">
       {lines.filter(line => line.rows.length).map(line => {
-        const low = line.rows.reduce((best, row) => row.median_price < best.median_price ? row : best);
-        const high = line.rows.reduce((best, row) => row.median_price > best.median_price ? row : best);
-        const points = line.favorite ? line.rows.map(row => ({ row, label: '관측', offset: -12 }))
-          : low.median_price === high.median_price ? [{ row: low, label: '최고·최저', offset: -12 }]
-            : [{ row: low, label: '최저', offset: 20 }, { row: high, label: '최고', offset: -12 }];
+        const points = extrema(line);
         return <g key={line.id} className="market-history-extrema" data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
           {points.map(({ row, label, offset }) => <g key={`${label}:${row.date}`}>
             <circle cx={x(row.date)} cy={y(row.median_price)} r={line.favorite ? '3' : '4'} fill={line.color} stroke="#fff" strokeWidth="2" />
-            {!line.favorite && <text x={x(row.date)} y={y(row.median_price) + offset} textAnchor={x(row.date) > 650 ? 'end' : x(row.date) < 130 ? 'start' : 'middle'} style={{ fill: line.color }}>{label} ${row.median_price.toFixed(2)}</text>}
+            {!line.favorite && <text x={x(row.date)} y={labelPositions.get(labelId(line, label, row)) ?? y(row.median_price) + offset} textAnchor={anchorFor(row)} style={{ fill: line.color }}>{label} ${row.median_price.toFixed(2)}</text>}
           </g>)}
         </g>;
       })}

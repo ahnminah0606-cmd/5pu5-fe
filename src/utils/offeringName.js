@@ -1,4 +1,5 @@
-// # 2026-11-13 | 상품명이 없으면 선택 모델명만 표시. GPU 수량·메모리는 각 사양 열에서 표시
-export function offeringName(name, model) {
-  return typeof name === 'string' && name.trim() ? name : model;
+// # 2026-11-16 | 원래 상품명은 유지하고 이름이 없으면 모델과 GPU 수량으로 구분
+export function offeringName(name, model, gpuCount) {
+  if (typeof name === 'string' && name.trim()) return name;
+  return Number.isInteger(gpuCount) && gpuCount > 0 ? `${model} · ${gpuCount} GPU` : model;
 }

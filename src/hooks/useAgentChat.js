@@ -38,12 +38,12 @@ export default function useAgentChat(context) {
         if (event === 'result') update({ content: payload.answer, evidence: payload.data });
       } });
       if (!current() || controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
-      update({ content: result.answer, sources: result.sources, evidence: result.evidence, status: 'completed' });
+      update({ content: result.answer, sources: result.sources, evidence: result.evidence, status: 'completed', suggestedQuestions: result.suggestedQuestions || [], memoryResetReason: result.memoryResetReason || null });
       return true;
     } catch (failure) {
       if (current()) {
         const cancelled = failure.name === 'AbortError';
-        update({ status: cancelled ? 'cancelled' : 'failed', sources: [] });
+        update({ status: cancelled ? 'cancelled' : 'failed', sources: [], suggestedQuestions: [] });
         if (!cancelled) setError(failure.message || '연결을 확인해 주세요.');
       }
       return false;

@@ -7,6 +7,9 @@ import { downloadProviderWorkbook } from '../services/exportProviders.js';
 import { providerCounts } from '../utils/providerCounts.js';
 import ProviderDetails from './ProviderDetails.jsx';
 import StockIndicator from './StockIndicator.jsx';
+import ProviderLogo from './ProviderLogo.jsx';
+import RemovedFavoriteOfferings from './RemovedFavoriteOfferings.jsx';
+import { removedFavorites } from '../utils/favoriteListingStatus.js';
 import { favoriteProviderListings } from '../utils/favoriteProviders.js';
 
 const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'], ['custom', 'Custom']];
@@ -52,6 +55,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
       || a.name.localeCompare(b.name);
   });
   const counts = providerCounts(ordered);
+  const removedCount = removedFavorites(favoriteOfferings.favorites, model, favoriteOfferings.detailsState?.results || []).length;
   let rank = 0;
   let previous;
   const status = { 'In stock': '재고 있음', 'Out of stock': '품절', 'Pre-order': '예약 판매', 'Not reported': '재고 미확인', 'Waitlist': '대기' };
@@ -93,7 +97,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
     </div>
     <div className="provider-ranking-heading"><span>{selectedTab === 'all' ? '계약 유형별 시작 가격' : tabs.find(([key]) => key === selectedTab)[1]}</span><span>USD / GPU 1장 / 1시간</span></div>
     <PriceDataState state={state} empty={!favoritesOnly && !ordered.length}>
-    {favoritesOnly && !ordered.length ? <div className="price-data-state"><p>현재 조건에 맞는 즐겨찾기 상품이 없어요.</p><button type="button" onClick={() => setFavoritesOnly(false)}>전체 상품 보기</button></div> : <>
+    {favoritesOnly && !ordered.length ? removedCount ? null : <div className="price-data-state"><p>현재 조건에 맞는 즐겨찾기 상품이 없어요.</p><button type="button" onClick={() => setFavoritesOnly(false)}>전체 상품 보기</button></div> : <>
     <ol className="provider-ranking-list" aria-label="사업자 시작 가격 낮은 순">
     {ordered.slice(0, visibleCount).map((provider, index) => {
       const { price, type } = offerFor(provider);
@@ -104,7 +108,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
       <ProviderDetails key={`${listKey}:${provider.id}`} model={model} configurations={provider.configurations} billingType={selectedTab} hideUnknown={hideUnknown} defaultOpen={favoritesOnly} provider={provider} favoriteOfferings={favoriteOfferings} header={
       <div className="provider-card-main">
       <span className="provider-rank">{priced ? rank : '—'}</span>
-      {provider.logo ? <img src={provider.logo} alt="" width="32" height="32" loading="lazy" /> : <span className="provider-logo-fallback" aria-hidden="true">{provider.name[0]}</span>}
+      <ProviderLogo id={provider.id} name={provider.name} logo={provider.logo} />
       <div className="provider-ranking-name">
         <div className="provider-name-heading"><span>{provider.name}</span></div>
         <small>{selectedTab === 'all' && type ? tabs.find(([key]) => key === type)?.[1] : ''}<StockIndicator value={{ 'In stock': 'in_stock', 'Out of stock': 'out_of_stock', 'Pre-order': 'preorder', Waitlist: 'waitlist' }[provider.status]} /></small>
@@ -120,5 +124,6 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
     </div>}
     </>}
     </PriceDataState>
+    {favoritesOnly && <RemovedFavoriteOfferings model={model} favoriteOfferings={favoriteOfferings} onRefresh={() => { priceState.retry(); favoriteOfferings.detailsState?.retry(); }} />}
   </div>;
 }

@@ -191,6 +191,13 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 - null 사양과 상품 전체 가격은 —, GPU당 null 가격은 견적 문의다. 실제 숫자 0은 유지한다. 약정은 null 또는 양의 정수다.
 - 같은 상품 다시 클릭·닫기·상품 변경·외부 구성 접기·조회 조건 변경 시 상세 선택과 이전 요청을 정리한다. 404는 상품을 찾을 수 없다는 안내와 재시도를 제공한다.
 
+### PRICE-004 목록 상태 확장 (BE 4703bbf)
+
+- 추가 필드: `listing_status: listed | delisted | null`, `fetched_at: ISO 8601 UTC | null`. 기존 서버에서 필드를 생략하면 미확인(null)으로 유지한다.
+- 상태는 상품 상세가 기준이다. PRICE-003 필터 결과에 없거나 재고가 out_of_stock인 것을 delisted로 해석하지 않는다.
+- delisted도 PRICE-004와 PRICE-002 offering_id를 계속 조회할 수 있다. FE는 저장을 유지하고 ‘목록에서 내려감’과 해당 fetched_at의 UTC 날짜를 안내한다. 과거 가격은 현재 순위와 구분한다.
+- 새로고침 시 listed로 돌아오면 보관 안내가 제거된다. 404·null 상태는 목록에서 내려감으로 표시하지 않는다. 구현 흐름과 테스트 범위는 [상품 즐겨찾기](favorites.md)를 참고한다.
+
 ## PRICE-005 · 필터 선택지
 
 - 모델별 `regions[{code,label}]`, `providers[{id,name}]`, `billing_types[{code,contract_months}]`, `ranges{gpu_count,price,memory_gb}`를 사용한다. 계약 메타데이터는 현재 On-Demand/Spot/Reserved이며 ‘전체’는 FE가 추가한다. Custom은 비교 목록 탭에서 선택할 수 있다.

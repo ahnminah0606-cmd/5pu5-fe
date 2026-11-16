@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import useAgentChat from '../hooks/useAgentChat.js';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import AgentSuggestions from './AgentSuggestions.jsx';
 
 // # 2026-11-11 | 답변만 마크다운 표시. HTML은 실행하지 않고 표는 말풍선 안에서 가로 스크롤
 const answerComponents = {
@@ -33,7 +34,7 @@ export default function AgentChat({ model, filters }) {
     region: filters.region,
     provider: filters.provider,
     gpu_count_range: filters.gpuCount,
-    memory_gb_range: model === 'H100' ? filters.memory.map(value => Math.max(80, Math.min(94, value))) : null,
+    memory_gb_range: model === 'H100' && Array.isArray(filters.memory) ? filters.memory.map(value => Math.max(80, Math.min(94, value))) : null,
     price_usd_per_gpu_hour_range: filters.price,
   });
   // # 2026-11-13 | 모바일 전체 화면과 데스크톱 플로팅 채팅을 동일한 대화 상태로 전환
@@ -99,7 +100,9 @@ export default function AgentChat({ model, filters }) {
             : <p>{message.content}</p>)}
           {message.status === 'cancelled' && <small>생성 중단 · 미완성 답변</small>}
           {message.status === 'failed' && <small>답변 미완료</small>}
+          {message.status === 'completed' && message.memoryResetReason && <small>이전 대화 기억이 초기화되어 새 대화로 답변했어요.</small>}
           {message.sources?.length > 0 && <ul>{message.sources.map((source, index) => <li key={`${source.url}-${index}`}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>{source.fetchedAt && <time> · {source.fetchedAt}</time>}</li>)}</ul>}
+          {message.role === 'assistant' && <AgentSuggestions message={message} latestId={chat.messages.at(-1)?.id} pending={chat.pending} onSelect={chat.send} />}
         </div>)}
         {chat.pending && <p className="agent-chat-status">{chat.stage}</p>}
         <div ref={bottom} />

@@ -38,5 +38,11 @@ export function createDemoAnswer(message, context) {
 
 export async function sendDemoMessage({ message, context, conversationId, signal }) {
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  return { answer: createDemoAnswer(message, context), conversationId: conversationId || crypto.randomUUID(), sources: [] };
+  const history = historiesByModel[context.gpu_model]?.rows || [];
+  const sample = demoPrices[context.gpu_model] || getModelPriceSample(context.gpu_model);
+  const suggestions = [
+    !/최저가|사업자/.test(message) && sample.offers?.some(row => Number.isFinite(row.price)) ? `${context.gpu_model} 최저가 사업자는 어디인가요?` : null,
+    !/최근|변했|추이/.test(message) && history.some(row => row.billing_type === 'ON_DEMAND') ? `${context.gpu_model} 최근 가격은 어떻게 변했나요?` : null,
+  ].filter(Boolean);
+  return { answer: createDemoAnswer(message, context), conversationId: conversationId || crypto.randomUUID(), sources: [], suggestedQuestions: suggestions, memoryResetReason: null };
 }
