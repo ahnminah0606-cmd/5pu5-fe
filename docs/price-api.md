@@ -1,26 +1,36 @@
 # 가격 데이터 연동 안내
 
-<!-- # 2026-11-13 | 과거 제안·누적 정정 내용을 현재 FE 코드와 확정 계약 기준으로 통합 -->
+<!-- # 2026-11-17 | fav 구현과 BE의 v0.2 확정 안내를 기준으로 오래된 설명 정리 -->
 
-기준일: 2026-11-13. [API 명세 v0.1_261112](https://app.notion.com/p/API_-v0-1_261112-416690624d2380d1bf94d4db059d07bd)와 해당 명세에 대한 BE 확정 답변을 반영한다. 이 문서는 현재 FE 구현을 설명하며 서버 구현을 대신 정의하지 않는다. 회의에서 언급된 v0.2는 확정본과 변경 목록을 받은 뒤 대조한다.
+기준일: 2026-11-17. 최신 기준은 [API 명세 v0.2](https://app.notion.com/p/API_-v0-2_261113-417690624d2380b68dacf3a70f3660e5)다. v0.1은 이전 버전이며 신규 연동 기준으로 사용하지 않는다. 이 문서는 현재 `fav`의 FE 구현과 BE팀이 공유한 v0.2 변경 안내·확정 답변을 설명하며 서버 구현을 대신 정의하지 않는다.
+
+이번 문서 정리는 11/13~16 BE 안내와 11/16 밤 수집 데이터 안내를 현재 코드와 대조한 것이다. 노션 v0.2 원문은 이번 연결 권한으로 조회되지 않아, 페이지 전체를 다시 검증했다고 주장하지 않는다. 이 작업으로 BE·AI 코드, DB, 실행 환경이나 공개 사이트 모드를 변경하지 않았다.
+
+대조한 팀 안내:
+
+- [v0.2 최신본 전환·삭제 API 안내 (11/13)](https://theskala.slack.com/archives/D0BHLHXLUTW/p1794536856695359)
+- [V3·파일 적재·재고·국가·가격 상태 안내 (11/16)](https://theskala.slack.com/archives/D0BHLHXLUTW/p1794791660841449), [상품별 PRICE-002 계약](https://theskala.slack.com/archives/D0BHLHXLUTW/p1794796731205199)
+- [공개 API·CORS·인증·데모 유지 안내](https://theskala.slack.com/archives/D0BHLHXLUTW/p1794804189171599), [VALID 통계·무료 주간 표본 사용 보류 안내](https://theskala.slack.com/archives/D0BHLHXLUTW/p1794808519775669)
+- [목록 상태 확장](https://theskala.slack.com/archives/D0BHLHXLUTW/p1794810841064189), [fav 주말 점검·출처 링크 안내](https://theskala.slack.com/archives/D0BHLHXLUTW/p1794813819326129)
+- [정식 첫 수집 DB 및 자동 수집 설정 계획 (11/16 밤)](https://theskala.slack.com/archives/C0CBM2LGZ9V/p1794836048815759)
 
 ## 연동 범위와 검증 상태
 
 | 코드 | GET 경로 | FE 사용처 |
 |---|---|---|
 | PRICE-001 | `/api/v1/prices/summary` | 가격 현황, 예상 이용요금의 기준 단가 |
-| PRICE-002 | `/api/v1/prices/history` | 주간 가격 추이 |
-| PRICE-003 | `/api/v1/prices/providers` | 사업자 가격 비교, 필터 결과 미리보기, 엑셀 |
-| PRICE-004 | `/api/v1/prices/offerings/{offering_id}` | 선택한 상품의 상세 사양·가격 |
+| PRICE-002 | `/api/v1/prices/history` | 시장·즐겨찾기 상품의 주간 가격 추이 |
+| PRICE-003 | `/api/v1/prices/providers` | 사업자 가격 비교, 필터 결과 미리보기, 개발 환경의 엑셀 |
+| PRICE-004 | `/api/v1/prices/offerings/{offering_id}` | 상품 상세 사양·가격, 즐겨찾기 상품의 목록 상태 |
 | PRICE-005 | `/api/v1/prices/filters` | 모델별 선택지와 범위 |
 | PRICE-006 | `/api/v1/prices/models` | 상단·푸터 모델 목록 |
-| PRICE-007 | `/api/v1/prices/changes` | 가격 변경 이력 |
+| PRICE-007 | `/api/v1/prices/changes` | 클라이언트·응답 검증 유지. 현재 화면에서는 호출하지 않음 |
 | OPS-002 | `/api/v1/ops/collection-status` | 데이터 출처 안내의 최근 수집 시각 |
 
-- PRICE-001~007은 제공된 시험 데이터 기준으로 연동을 확인했다. BE팀도 당시 dev의 6개 모델에서 정상 동작을 확인했다. 이는 정식 V3 데이터·공개 배포 환경 검증을 의미하지 않는다.
-- 공개 사이트는 배포용 HTTPS API·CORS와 정식 데이터 검증이 준비되기 전까지 데모 모드를 유지한다. 로컬 API 모드와 공개 사이트 모드는 별개다.
+- PRICE-001~007의 시험 데이터 연동과 당시 dev의 6개 모델 정상 동작을 확인한 이력이 있다. BE팀은 11/16에 주말 수집 데이터를 넣은 로컬 BE와 당시 fav 화면의 요청이 모두 200이며 콘솔 오류가 없었다고 별도로 공유했다. 이후 FE 변경이나 공개 환경까지 검증했다는 뜻은 아니다.
+- 공개 사이트는 BE 안내에 따라 데모 모드를 유지한다. 제공된 대화에는 공개 HTTPS API 주소가 없으며, 실제 전환에는 서버 버전·데이터·CORS·공개 범위 확인이 필요하다. 로컬 API 모드와 공개 사이트 모드는 별개다.
 - PRICE-008은 제안·BE 미구현 상태로 확인했다. 공개 상태·대상 사업자·응답 확정 전 호출하지 않는다.
-- MST 내부 API와 운영 쓰기 API를 공개 FE에 연결하지 않는다. 수집 현황과 내부 API의 범위는 [운영 API 검토](ops-api-review.md), [MST 검토](master-api-review.md)를 참고한다.
+- MST 내부 API와 운영 쓰기 API를 공개 FE에 연결하지 않는다. v0.2에서 MST-003·004·013·014와 OPS-005는 삭제됐다. 호출하거나 복구를 요구하지 않는다. 수집 현황과 내부 API의 범위는 [운영 API 검토](ops-api-review.md), [MST 검토](master-api-review.md)를 참고한다.
 
 ## 설정과 담당 경계
 
@@ -42,8 +52,8 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 - 설정은 FE의 `.env.local`에 저장하고 개발 서버를 재시작한다. 별도 검증 서버가 8081이면 `VITE_PRICE_PROXY_TARGET`만 해당 주소로 맞춘다. 8081은 프로젝트 공통 BE 포트가 아니다.
 - `/price-api` 접두사는 Vite가 제거한다. 기본 프록시 대상은 8080이며 AI용 `/ai-api` → 8000과 구분한다. Vite 개발 프록시는 정적 배포에 포함되지 않는다.
 - `demo`가 기본값이다. 시연용 표본·합성 구성을 사용하며 필터 결과가 실제 DB 검색을 보장하지 않는다. `api`에서 설정·요청·응답 오류가 나도 데모로 대체하지 않는다.
-- 공개 연결에는 실제 HTTPS API 주소 또는 배포 환경의 프록시가 필요하다. 직접 호출 시 FE origin에 대한 CORS 허용이 필요하다. 로컬 허용 origin은 `http://127.0.0.1:3000`, `http://localhost:3000`이다.
-- 현재 FE 클라이언트는 인증 헤더 없이 JSON GET을 보낸다. 배포 인증 방식은 별도 확정 사항이다.
+- 공개 연결에는 실제 HTTPS API 주소 또는 배포 환경의 프록시가 필요하다. BE가 안내한 공개 CORS 대상은 `https://opus-5pus.amina258066.chatgpt.site`(끝 슬래시 없음), 메서드 GET, 경로 `/api/**`이며 배포 서버에서 설정한다. 로컬 허용 origin은 `http://127.0.0.1:3000`, `http://localhost:3000`이다. 실제 배포 후 허용 여부는 별도 확인한다.
+- BE 가격 API는 로그인·인증 없이 조회한다는 확정 답변을 받았다. FE는 토큰·API 키·인증 헤더를 보내지 않는 JSON GET 클라이언트를 유지한다.
 - `VITE_` 값은 공개 빌드에 포함된다. 서버 API 키·DB 비밀번호를 넣지 않는다. FE 연결에 DB 직접 접근은 필요하지 않다.
 - 수집·가격 정규화·통화 환산·집계는 BE/Data 영역이다. FE는 API의 **USD / GPU 1장 / 1시간** 값을 재환산하지 않는다. GPU당 단가 비교가 1장만 대여 가능한 상품임을 뜻하지는 않는다.
 
@@ -62,6 +72,8 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 | `src/components/ProviderList.jsx`, `src/components/ProviderDetails.jsx` | 순위·상품 구성·상세 조회 |
 | `src/components/GpuFilterPanel.jsx` | 필터 초안, 결과 개수 미리보기, 적용 |
 | `src/hooks/useFavoriteHistory.js` | PRICE-002 offering_id로 상품별 주간 이력 조회 |
+| `src/hooks/useFavoriteDetails.js`, `src/utils/favoriteListingStatus.js` | PRICE-004로 목록 상태 확인. 필터 누락과 delisted 구분 |
+| `src/components/ProviderLogo.jsx`, `src/utils/providerLogo.js` | API 로고 → 보유 로고 파일 → 이니셜 대체 |
 | `src/services/exportProviders.js` | 현재 조건의 전체 사업자 목록 XLSX 생성 |
 | `src/components/Footer.jsx`, `src/components/CollectionStatus.jsx` | 공개용 출처 안내와 최근 수집 시각 |
 
@@ -72,7 +84,7 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 ```
 
 ```json
-{"success": false, "data": null, "error": {"code": "INVALID_REQUEST", "message": "입력값을 확인해 주세요.", "details": [{"field": "contract_months", "reason": "1 이상의 정수여야 합니다."}]}}
+{"success": false, "data": null, "error": {"code": "INVALID_INPUT", "message": "입력값을 확인해 주세요.", "details": [{"field": "contract_months", "reason": "1 이상의 정수여야 합니다."}]}}
 ```
 
 위 숫자와 오류 문구는 형식 설명용이며 실제 응답을 의미하지 않는다. 아래 응답 예시는 별도 표시가 없으면 `data` 내부다.
@@ -112,7 +124,9 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 ```
 
 - BE가 계산한 최저·중앙·최고를 그대로 사용한다. FE는 사업자 대표가격으로 중앙값을 다시 계산하지 않는다.
+- V3 기준 요약은 현재 목록에 있는 상품의 최신 가격 중 `price_status=VALID`인 단일 가격만 집계한다. 시작가·범위가·협의가·미공개 가격은 제외되며, 품절 상품은 통계에 포함된다. 이 집계는 BE가 수행한다.
 - 정상 빈 응답은 세 가격 모두 null이다. 일부만 null이거나 `min_price ≤ median_price ≤ max_price`를 만족하지 않으면 형식 오류다. 실제 0원은 0.00으로 표시한다.
+- 빈 요약은 세 칸과 계산기 배치를 유지하고 ‘—’ 및 선택 조건에 집계할 가격이 없다는 안내를 표시한다. 특정 계약 유형의 빈 결과만으로 모델 전체의 공개 여부를 판정하지 않는다.
 - 화면만 소수 둘째 자리로 표시한다. 숫자 애니메이션·반올림과 관계없이 예상 이용요금 계산에는 최종 원본 최저가를 전달한다.
 - 예상 이용요금은 GPU 1장 기준 최저 단가 × 사용 시간이다. 선납·실제 청구액·원가·권장 판매가 계산이 아니다.
 - 현재 FE가 사용하는 요약 필드는 위 4개다. `offering_count`, `fetched_at`, `data_status`를 필수 필드로 요구하지 않는다.
@@ -125,7 +139,7 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 {"unit": "USD/GPU-hour", "snapshot_date": "2026-11-12", "rows": [{"date": "2026-11-09", "billing_type": "reserved", "contract_months": null, "min_price": 4.25, "median_price": 6.32, "max_price": 12.05, "provider_count": 13, "offering_count": 118}]}
 ```
 
-- 한 행은 UTC 주간 시작일·계약 유형·약정기간 조합이다. 날짜는 `YYYY-MM-DD`, 두 count는 0 이상 정수이며 키 조합은 중복되지 않는다.
+- 한 행은 UTC 월요일 시작일·계약 유형·약정기간 조합이다. 날짜는 `YYYY-MM-DD`, 두 count는 0 이상 정수이며 키 조합은 중복되지 않는다. 시장 추이도 VALID 관측만 집계하며, 현재 목록에서 내려간 상품의 과거 관측을 FE에서 임의로 제거하지 않는다.
 - 축 끝은 `snapshot_date`다. 달력 개월을 빼고 월말을 보정하며 시작일이 속한 UTC 월요일의 집계 행을 유지한다. 기준일 없는 기존 데모는 마지막 행 날짜로 보완한다.
 - Reserved `contract_months`는 null 또는 양의 정수다. 전체 기간 조회는 기간별·미확인별 선으로 분리하여 같은 주차의 다른 기간을 연결하지 않는다.
 - 중앙값 null 행은 제외하며 빠진 값을 0원·복제값·추정값으로 채우지 않는다. 8일을 넘는 공백은 선을 끊는다.
@@ -141,7 +155,7 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 - VALID 관측(기존 confirmed)만 집계한다. 같은 주의 마지막 VALID 관측을 사용하며 같은 가격인 관측 주도 유지한다. 없는 주는 채우거나 보간하지 않는다. 각 상품의 `snapshot_date`로 기간을 자르고 공통 축에 포함한다.
 - `snapshot_date: null, rows: []`는 정상이다. 없는 ID는 404 RESOURCE_NOT_FOUND, 다른 모델 ID는 400 INVALID_INPUT(`details[].field=offering_id`)다. 한 상품의 오류는 그 상품 선만 제외하며 시장 그래프·다른 상품은 유지한다.
 - PRICE-003 현재가 점은 이력과 독립적이다. 시작가·범위가·협의가·비공개 상품은 VALID 이력이 없어 현재가만 표시될 수 있다. 현재 목록/현재 가격이 없어도 저장한 상품 ID의 과거 이력 조회는 수행한다.
-- BE PR #22가 들어간 `refactor/10-getdeploying-schema-be` 버전이 필요하다(main 미반영, 2026-11-16 공유 기준). 현재 DB는 상품별 관측 1개이므로 점 하나가 정상이다. 정기 수집 시작 일정은 별도 확인한다. 상세 흐름은 [상품 즐겨찾기](favorites.md)를 참고한다.
+- BE PR #22가 들어간 `refactor/10-getdeploying-schema-be` 버전이 필요하다(main 미반영, 2026-11-16 공유 기준). 기존 11/12 시험 데이터와 11/14~15 주말 점검 데이터는 한 주 안의 관측이므로 점 하나가 정상이다. 11/16 밤에는 정식 수집 첫 분량(KST 11/16, UTC 관측일 11/15)의 DB 백업과 11/17 일일 자동 수집 설정 계획이 공유됐다. 이 공지만으로 FE 로컬 DB 반영이나 정기 실행 완료를 간주하지 않는다. 상세 흐름은 [상품 즐겨찾기](favorites.md)를 참고한다.
 
 ## PRICE-003 · 사업자별 가격과 상품 구성
 
@@ -163,16 +177,18 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 }
 ```
 
-- `providers[].id`와 구성의 `id`는 각각 고유해야 한다. 회사 이름은 필수, 구성의 `name`은 null 허용이다. 이름이 없으면 모델명만 표시하고 수량·메모리는 별도 열에 유지한다. 행 키와 상세 요청에는 이름이 아닌 구성 ID를 사용한다.
+- `providers[].id`와 구성의 `id`는 각각 고유해야 한다. 회사 이름은 필수, 구성의 `name`은 null 허용이다. 상품 표·상세에서 이름이 없으면 모델과 GPU 수량(예: `B300 · 8 GPU`)으로 구분하고, 메모리는 GPU 1장당 별도 열에 유지한다. 원래 상품명은 그대로 사용한다. 행 키와 상세 요청에는 이름이 아닌 구성 ID를 사용한다.
 - `gpu_count`는 1 이상 정수다. 수량을 모르는 상품은 BE가 구성 배열에서 제외한다. 메모리는 GPU 1장당 GB이며 서버 RAM·총 GPU 메모리와 구분한다.
 - `normalized_price_usd_per_gpu_hour`는 GPU 1장·1시간, `node_price_usd_per_hour`는 상품 전체·1시간이다. FE가 나누거나 약정 할인율을 추정하지 않는다.
+- 표와 상세의 CPU 수량 라벨은 `CPU`다. 사업자마다 vCPU·OCPU·코어 단위가 달라 단위 중립적인 라벨을 사용하며, API의 `vcpu` 키·숫자·null 처리는 바꾸지 않는다.
 - `prices`의 해당 유형 키 생략은 ‘해당 요금 없음’, 명시적 null은 ‘견적 문의’다. 구성 표와 상세의 GPU당 null 가격도 현재 ‘견적 문의’로 표시한다. PRICE-008 공개 상태 구분을 이 null만으로 추정하지 않는다.
 - `configurations` 생략·null은 빈 배열로 처리한다. 상세 사양을 합성하지 않는다. 원본 상품명이 있으면 그대로 사용한다.
 - 계약 선택지는 목록의 All/On-Demand/Spot/Reserved/Custom이다. All은 사업자별 공개 가격 중 최저값으로 정렬한다. 같은 값은 동률이며 견적·해당 요금 없음은 하단에 순위 없이 표시한다.
 - 사업자 수는 배열 길이, 상품 구성 수는 각 configurations 길이의 합이다. 10개씩 더보기와 무관한 전체 응답 기준이며 현재 계약 탭·적용 필터 기준이다.
 - API 조회는 `include_unknown_stock=true`로 전체 재고를 받는다. 알려진 재고가 있을 때만 ‘재고 미확인 숨기기’를 노출하고 FE에서 사업자·구성을 숨긴다. 모두 unknown이면 버튼을 표시하지 않는다.
-- 재고 값은 `in_stock/out_of_stock/preorder/waitlist/unknown`이다. 로고 null이면 회사 첫 글자로 대체한다.
-- `source_url`은 가격 수집 출처의 웹 URL 또는 null이다. HTTP/HTTPS만 링크로 사용하며 ‘가격 수집 출처’로 안내한다. GetDeploying 등 실제 수집 페이지를 공식 사업자 페이지로 바꿔 쓰지 않는다. 사업자 홈페이지는 가격 근거와 구분한다.
+- v0.2에서 안내한 실제 재고 값은 `in_stock/out_of_stock/waitlist/unknown`이다. FE는 기존 `preorder`도 호환 처리한다. 각각 초록·빨강·노랑·회색 점으로 표시하며 예약 판매도 노랑이다. 상태 문구는 title과 접근성 이름으로 제공한다. 재고 숨기기는 목록에만 적용하며 요약·추이를 재고 기준으로 재집계하지 않는다.
+- 로고는 유효한 API `logo_url`을 우선하고, 없거나 로딩에 실패하면 실제 보유한 `/assets/providers/{id}.png`를 사용한다. 보유 파일은 39개이며, 파일이 없거나 대체 이미지도 실패하면 회사 첫 글자를 표시한다. 없는 로고 파일의 경로를 임의 요청하지 않는다.
+- `source_url`은 가격 수집 출처의 HTTP/HTTPS URL 또는 null이다. BE PR #29 안내 기준 사업자별 GetDeploying 페이지(`https://getdeploying.com/{사업자 id}`)를 반환한다. FE는 서버의 유효한 웹 링크를 그대로 사용하고 접근성 이름을 ‘가격 수집 출처’로 안내한다. 상품 링크나 공식 사업자 홈페이지로 임의 교체하지 않는다.
 - 사업자당 출처·재고가 하나이므로 대표가격과 어떤 구성을 기준으로 대응하는지는 BE 확인 사항이다. 계약별 출처·재고를 FE에서 임의 생성하지 않는다.
 - 빈 결과는 providers 빈 배열이다. 현재 응답은 페이지네이션 없이 전체 목록이다.
 
@@ -186,8 +202,8 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 
 ## PRICE-004 · 상품 상세
 
-- 구성의 상품명 버튼을 누를 때만 `GET /offerings/{encodeURIComponent(offering_id)}`를 조회한다. 모델·범위 쿼리는 붙이지 않으며 응답 ID가 요청 ID와 일치하는지 검사한다.
-- 사용 필드: `id`, `name`, `memory_gb_per_gpu`, `vcpu`, `ram_gb`, `billing_type`, `contract_months`, `normalized_price_usd_per_gpu_hour`, `node_price_usd_per_hour`, `availability`.
+- 구성의 상품명 버튼을 누르면 `GET /offerings/{encodeURIComponent(offering_id)}`로 상세를 조회한다. 즐겨찾기 상품은 목록 상태 확인을 위해 상세를 열지 않아도 같은 API를 조회한다. 모델·범위 쿼리는 붙이지 않으며 응답 ID가 요청 ID와 일치하는지 검사한다.
+- 사용 필드: `id`, `name`, `memory_gb_per_gpu`, `vcpu`, `ram_gb`, `billing_type`, `contract_months`, `normalized_price_usd_per_gpu_hour`, `node_price_usd_per_hour`, `availability`, `listing_status`, `fetched_at`.
 - GPU 수량은 PRICE-003에서 선택한 구성의 필수 `gpu_count`를 사용한다. PRICE-004에 `gpu_count`를 기대하지 않는다.
 - 원본 가격·통화·환산식·환율·관측 이력·`verification`·`checks`는 현 계약의 필수 항목이 아니다.
 - null 사양과 상품 전체 가격은 —, GPU당 null 가격은 견적 문의다. 실제 숫자 0은 유지한다. 약정은 null 또는 양의 정수다.
@@ -203,6 +219,7 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 ## PRICE-005 · 필터 선택지
 
 - 모델별 `regions[{code,label}]`, `providers[{id,name}]`, `billing_types[{code,contract_months}]`, `ranges{gpu_count,price,memory_gb}`를 사용한다. 계약 메타데이터는 현재 On-Demand/Spot/Reserved이며 ‘전체’는 FE가 추가한다. Custom은 비교 목록 탭에서 선택할 수 있다.
+- 국가 선택지는 사업자 본사 국가 기준이다. 현재 목록에 있는 상품을 기준으로 선택지·범위가 달라질 수 있으며, 가격 범위는 최신 VALID 가격만으로 BE가 계산한다. FE는 API 응답 경계를 사용한다.
 - label null이면 `Intl.DisplayNames(['ko'])`로 국가명을 만든다. 실패하면 국가 코드를 표시하며 요청용 원문 code를 변경하지 않는다.
 - ranges의 세 값은 각각 null 또는 `{min,max}`다. `min ≤ max`; 수량은 1 이상 정수다. null 범위는 해당 입력을 비활성화하고 `min=max`는 고정값으로 표시한다.
 - 모든 선택지가 비고 ranges 값이 모두 null이면 ‘데이터 준비 중’과 함께 필터·초기화·적용을 비활성화한다.
@@ -226,13 +243,22 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 
 ## 데모와 실데이터 구분
 
-- Runpod B300 3개 구성은 제공 스크린샷 기반이다. 다른 회사의 데모 구성·수량·vCPU·RAM·3년 할인 예시는 UI 확인용 합성 데이터다.
-- 데모 시장 이력은 모델별로 준비된 표본을 사용한다. 상품별 이력은 빈 배열이며 시장 선을 복사하지 않는다. 또한 관측 근거 없는 변경 이력·최근 수집 시각은 생성하지 않는다. API 오류를 데모로 감추지 않는다.
-- 시험 ZIP 데이터의 별도 로컬 조회와 정식 V3·자동 수집·운영 API 검증은 구분한다. 수집·적재 시각 의미와 가격 집계 정책이 미확정이면 확정된 것처럼 안내하지 않는다.
+- Runpod B300 3개 구성은 제공 스크린샷 기반이다. 다른 회사의 데모 구성·수량·CPU·RAM·3년 할인 예시는 UI 확인용 합성 데이터다.
+- 현재 데모 시장 이력은 B300의 `b300History.json`과 H100·H200의 `modelHistories.json`에 보관한 GetDeploying 무료 주간 표본(기준 2026-11-08)을 사용한다. 상품별 이력은 빈 배열이며 시장 선을 복사하지 않는다. 관측 근거 없는 변경 이력·최근 수집 시각은 생성하지 않는다. API 오류를 데모로 감추지 않는다.
+- BE는 무료 주간 데이터셋이 품절 상품을 제외해 자체 집계와 차이가 있으므로 사용 여부를 팀 결정 전까지 보류하라고 안내했다. 현재 데모에 기존 표본이 남아 있는 사실과 별개로, 계속 노출할지 확인이 필요하다. 정식 수집 이력으로 소개하거나 API 모드의 빈 기간을 이 표본으로 채우지 않는다. 이번 문서 작업에서 데이터나 화면은 변경하지 않았다.
+- 시험 ZIP의 로컬 조회, BE팀의 주말 데이터 점검, 정식 수집 첫 DB 백업 공유, 자동 수집 가동, 공개 배포 검증은 서로 구분한다. `ARCHIVE_IMPORTED`의 파일 적재 시각을 실제 웹 수집·상품 관측 시각으로 바꾸지 않는다.
 
 ## 남은 합의와 검증
 
-정식 V3 반영 서버·HTTPS 주소·CORS, v0.2 변경 목록, 가격 상태별 집계·품절 포함 정책, 약정 기본 선택, 대표가격과 출처·재고의 대응, 파일 적재/웹 수집 시각 구분, PRICE-008 상태 기준은 확정 답변 후 반영한다. 원가·권장 판매가는 BE 안내에 따라 별도 확정 전까지 연결하지 않는다. [원가 API 검토](cost-api-review.md)를 참고한다.
+이미 확정된 내용: v0.2를 최신 기준으로 사용, 단일 가격의 상태명 VALID(이전 confirmed), 통계에 품절 포함, 본사 국가 필터, 파일 적재 상태 ARCHIVE_IMPORTED, 인증 없는 가격 GET, PRICE-002 offering_id와 PRICE-004 listing_status/fetched_at 지원. 이 항목을 다시 미정 요구사항으로 두지 않는다.
+
+남은 확인은 다음과 같다.
+
+- 공개 HTTPS 주소, V3 및 상품별 추이·목록 상태를 포함한 배포 버전, 사용할 정식 데이터, 실제 CORS 동작과 공개 허용 범위.
+- 공유된 정식 첫 수집 DB의 로컬 반영 여부와 6개 모델 재검증. 자동 수집 최초 완료 시각·적재 건수와 이후 주차 기록은 실제 실행 결과로 확인한다.
+- 기존 무료 주간 표본의 데모 노출 유지 여부. BE의 집계와 같은 데이터라고 안내하지 않는다.
+- 모든 화면의 약정 기본값을 ‘전체’로 통일할지, 대표가격과 사업자 단위 출처·재고를 어떤 구성에 대응시킬지, PRICE-008 공개 상태의 응답·일정.
+- 원가·권장 판매가의 확정 명세와 사용 가능 시점. BE 안내에 따라 현재 화면은 유지하며, 별도 확정 전까지 연결하지 않는다. [원가 API 검토](cost-api-review.md)를 참고한다.
 
 ```sh
 node --test tests/*.test.mjs
@@ -246,4 +272,4 @@ npm run build
 - OPS-002의 ARCHIVE_IMPORTED는 파일 적재로 표시한다. 성공 횟수와 last_success_at은 서버 응답을 유지하며 FE에서 별도로 재계산하지 않는다.
 - 재고 in_stock·out_of_stock·waitlist·unknown의 점 색상과 접근성 문구를 지원한다.
 - 상품 표·상세는 CPU 라벨을 사용하며 API vcpu 키·숫자·null 처리는 그대로다.
-- PRICE-003·004의 price_status 표시는 선택 사항으로 별도 화면 표기는 추가하지 않았다. 가격 집계는 서버의 확정 가격 기준을 따른다.
+- PRICE-003·004의 price_status 표시는 선택 사항으로 별도 화면 표기는 추가하지 않았다. 단일 가격 상태는 V3에서 VALID(이전 confirmed)로 명칭이 바뀌었다. 현재 PRICE-003 구성은 추가 필드를 보존하지만 표시하지 않으며, PRICE-004 화면용 변환은 price_status를 사용하지 않는다. FE는 이 필드를 필수 검증하거나 자체 통계 조건으로 쓰지 않는다.
