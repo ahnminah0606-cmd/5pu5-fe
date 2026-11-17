@@ -13,6 +13,8 @@ import { removedFavorites } from '../utils/favoriteListingStatus.js';
 import { favoriteProviderListings } from '../utils/favoriteProviders.js';
 
 const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'], ['custom', 'Custom']];
+// # 2026-11-17 | 공개 배포에서는 내보내기를 중단. 기존 코드는 개발 환경에서 유지
+const exportEnabled = import.meta.env?.DEV === true;
 
 export default function ProviderList({ model, filters, filterMetadataState, favoriteOfferings }) {
   // # 2026-11-13 | 필터 적용 때 계약 탭 동기화. 이후 목록 탭은 독립적으로 선택 가능
@@ -60,6 +62,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
   let previous;
   const status = { 'In stock': '재고 있음', 'Out of stock': '품절', 'Pre-order': '예약 판매', 'Not reported': '재고 미확인', 'Waitlist': '대기' };
   async function exportExcel() {
+    if (!exportEnabled || exporting || state.status !== 'success' || !ordered.length) return;
     setExporting(true);
     setExportError('');
     let exportRank = 0;
@@ -85,7 +88,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
         title={favoritesOnly ? '전체 상품 보기' : '즐겨찾기 상품만 보기'} onClick={() => setFavoritesOnly(value => !value)}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill={favoritesOnly ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" /></svg>
       </button>
-      <button type="button" onClick={exportExcel} disabled={exporting || state.status !== 'success' || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드 ↓'}</button></div></div>
+      <button type="button" onClick={exportExcel} disabled={!exportEnabled || exporting || state.status !== 'success' || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드'}</button></div></div>
     {/* # 2026-11-13 | 계약 탭별 전체 응답 집계. 조회 중에는 이전 개수 표시하지 않음 */}
     <p className="provider-result-count" role="status" aria-live="polite">{state.status === 'success' ? `사업자 ${counts.providers}곳 · 조회된 상품 구성 ${counts.configurations}개` : state.status === 'loading' ? '조회 결과 확인 중…' : '조회 결과를 확인하지 못했어요'}</p>
     {exportError && <p role="alert">{exportError}</p>}
