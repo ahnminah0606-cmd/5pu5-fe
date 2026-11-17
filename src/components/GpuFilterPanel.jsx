@@ -1,5 +1,5 @@
 // # 2026-11-11 | PRICE-005 모델별 선택지·범위 사용. 적용 전에는 부모 조회 조건 유지
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import FilterSelect from './FilterSelect.jsx';
 import RangeFilter from './RangeFilter.jsx';
 import usePriceData from '../hooks/usePriceData.js';
@@ -12,12 +12,20 @@ const labels = { on_demand: 'On-Demand', spot: 'Spot', reserved: 'Reserved' };
 export default function GpuFilterPanel({ model, appliedFilters, onApply }) {
   const state = usePriceData('filters', { gpu_model: model });
   const [draft, setDraft] = useState(null);
+  const [showAdditional, setShowAdditional] = useState(false);
+  const additionalId = useId();
   const metadata = state.data;
   const values = metadata ? filtersFromMetadata(metadata, draft || appliedFilters || {}) : null;
   const disabled = state.status !== 'success' || metadata?.empty;
   const change = (key, value) => setDraft({ ...values, [key]: value });
   const placeholder = state.status === 'loading' ? '불러오는 중…' : metadata?.empty ? '데이터 준비 중' : '조회 불가';
   const terms = metadata?.billing_types.find(item => item.code === values?.billingType)?.contract_months || [];
+  const termPlaceholder = disabled ? placeholder : values?.billingType !== 'reserved'
+    ? 'Reserved 전용' : terms.length ? '전체' : '약정기간 정보 없음';
+  const memoryBounds = metadata?.ranges.memory_gb;
+  const additionalCount = Number(Boolean(values?.region && values.region !== 'all'))
+    + Number(Boolean(model === 'H100' && memoryBounds && values?.memory
+      && (values.memory[0] !== memoryBounds.min || values.memory[1] !== memoryBounds.max)));
   // # 2026-11-13 | 적용 전 초안 조건으로 개수만 미리 조회. 실제 목록은 적용 시에만 변경
   const preview = usePriceData('providers', providerPriceQuery(model, { ...values, contractOptions: terms }, values?.billingType || 'all'), { enabled: !disabled, delayMs: 350 });
   const previewCount = providerCounts(preview.data || []).configurations;
@@ -29,26 +37,36 @@ export default function GpuFilterPanel({ model, appliedFilters, onApply }) {
       value={values?.[key]} onChange={value => change(key, value)} />;
   }
   return <form className="gpu-filter-form" onSubmit={event => { event.preventDefault(); if (!disabled) onApply(model, values); }}>
-    <div className="gpu-filter-heading"><h2>{model}</h2><button type="button" className="filter-reset" disabled={disabled} onClick={() => setDraft(filtersFromMetadata(metadata))}>초기화</button></div>
+    <div className="gpu-filter-heading"><h2>{model}</h2>
+      <div className="gpu-filter-heading-actions">
+        <button type="button" className="gpu-filter-more" aria-expanded={showAdditional} aria-controls={additionalId}
+          onClick={() => setShowAdditional(value => !value)}>
+          추가 조건{additionalCount > 0 ? ` · ${additionalCount}개 선택` : ''}<span aria-hidden="true">{showAdditional ? '▴' : '▾'}</span>
+        </button>
+        <button type="button" className="filter-reset" disabled={disabled} onClick={() => setDraft(filtersFromMetadata(metadata))}>초기화</button>
+      </div>
+    </div>
     <div className="gpu-filter-selects">
       <FilterSelect label="계약" value={disabled ? '' : values?.billingType || ''} disabled={disabled}
         options={disabled ? [['', placeholder]] : [['all', '전체'], ...metadata.billing_types.map(item => [item.code, labels[item.code]])]}
         onChange={value => setDraft({ ...values, billingType: value, contractMonths: 'all' })} />
-      <FilterSelect label="사업자 국가" value={values?.region || 'all'} disabled={disabled || !metadata?.regions.length}
-        options={disabled ? [['all', placeholder]] : [['all', '전체 국가'], ...metadata.regions.map(item => [item.code, regionLabel(item.code, item.label)])]}
-        onChange={value => change('region', value)} />
-      <FilterSelect label="사업자" value={values?.provider || 'all'} disabled={disabled || !metadata?.providers.length}
+      {/* # 2026-11-17 | 계약 바로 옆에 약정을 고정해 관련 조건을 함께 표시 */}
+      <FilterSelect label="약정기간" value={values?.contractMonths || 'all'} disabled={disabled || values?.billingType !== 'reserved' || !terms.length}
+        options={['all', ...terms.map(String)].map(value => [value, value === 'all' ? termPlaceholder : `${value}개월`])}
+        onChange={value => change('contractMonths', value)} />
+      <FilterSelect className="filter-select-provider" label="사업자" value={values?.provider || 'all'} disabled={disabled || !metadata?.providers.length}
         options={disabled ? [['all', placeholder]] : [['all', '전체 사업자'], ...metadata.providers.map(item => [item.id, item.name])]}
         onChange={value => change('provider', value)} />
-      {/* 모델·계약을 바꿔도 네 번째 항목의 자리는 유지하고 선택 가능한 경우에만 활성화 */}
-      <FilterSelect label="약정기간" value={values?.contractMonths || 'all'} disabled={disabled || values?.billingType !== 'reserved' || !terms.length}
-        options={['all', ...terms.map(String)].map(value => [value, value === 'all'
-          ? disabled ? placeholder : values?.billingType === 'reserved' ? '전체 약정기간' : 'Reserved에서 선택' : `${value}개월`])}
-        onChange={value => change('contractMonths', value)} />
     </div>
     <div className="gpu-filter-ranges">
       {range('GPU 수량', '장 / 상품', 'gpuCount', 'gpu_count')}
       {range('가격 범위', 'USD / GPU 1장 / 1시간', 'price', 'price', 0.01)}
+    </div>
+    {/* # 2026-11-17 | 기본 비교 조건에 집중하고 국가·메모리는 같은 위치의 추가 조건으로 제공 */}
+    <div id={additionalId} className="gpu-filter-additional" hidden={!showAdditional}>
+      <FilterSelect label="사업자 국가" description="사업자 본사 기준" value={values?.region || 'all'} disabled={disabled || !metadata?.regions.length}
+        options={disabled ? [['all', placeholder]] : [['all', '전체 국가'], ...metadata.regions.map(item => [item.code, regionLabel(item.code, item.label)])]}
+        onChange={value => change('region', value)} />
       {range('GPU 메모리', 'GB / GPU 1장', 'memory', 'memory_gb')}
     </div>
     <div className="gpu-filter-actions"><span className="filter-result-count" role={state.status === 'error' ? 'alert' : 'status'} aria-live="polite">{state.status === 'error' ? <>필터 조회 실패 <button type="button" onClick={state.retry}>다시 시도</button></> : disabled ? placeholder : preview.status === 'success' ? <>검색 결과 <strong>{previewCount}개</strong></> : preview.status === 'error' ? <>개수 조회 실패 <button type="button" onClick={preview.retry}>다시 시도</button></> : '검색 결과 확인 중…'}</span><button className="filter-apply" type="submit" disabled={disabled}>적용</button></div>

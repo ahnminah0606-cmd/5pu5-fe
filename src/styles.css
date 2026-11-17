@@ -138,7 +138,7 @@ img {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
-  margin: 16px 0 58px; /* # 2026-11-11 | 위 약정 예약 공간 42+16px와 아래 58px를 동일하게 배치 */
+  margin: 16px 0 0;
   padding: 0;
   text-align: center;
 }
@@ -173,10 +173,49 @@ img {
 .price-summary dt { margin-bottom: 16px; font-size: 14px; font-weight: 500; color: var(--theme-secondary); }
 .price-summary dd { margin: 0; }
 .price-summary-value { display: block; font-size: clamp(28px, 3.5vw, 44px); line-height: 1.2; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.price-summary-unit { display: block; margin-top: 10px; color: var(--theme-muted); font-size: 11px; }
+.price-summary-unit { display: block; color: var(--theme-muted); font-size: 11px; }
+/* # 2026-11-17 | 숫자는 같은 기준선에 고정하고 단위는 전체 영역 오른쪽 아래에 한 번 표시 */
+.summary-change-slot { height: 20px; margin-top: 10px; display: flex; justify-content: center; align-items: center; }
+.summary-price-change { font-size: 11px; line-height: 18px; white-space: nowrap; color: var(--theme-muted); font-variant-numeric: tabular-nums; }
+.summary-price-change[data-direction="up"] { color: #d84343; }
+.summary-price-change[data-direction="down"] { color: #3478cf; }
+:root[data-theme="dark"] .summary-price-change[data-direction="up"] { color: #ff8a80; }
+:root[data-theme="dark"] .summary-price-change[data-direction="down"] { color: #8ab4ff; }
+.summary-provider-slot { height: 50px; margin-top: 8px; display: flex; align-items: flex-start; justify-content: center; }
+.summary-provider-message { font-size: 10px; color: var(--theme-muted); }
+.summary-provider-message button { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-decoration: underline; }
+.price-summary-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; color: var(--theme-muted); font-size: 10px; }
+.price-summary-footer .price-summary-unit { margin-left: auto; text-align: right; }
+.summary-provider-ticker { position: relative; width: min(100%, 210px); min-width: 0; text-align: left; }
+.summary-provider-viewport { position: relative; height: 32px; overflow: hidden; perspective: 400px; }
+.summary-provider-row { position: absolute; inset: 0; display: grid; grid-template-columns: auto 20px minmax(0,max-content) auto; grid-template-rows: 32px; align-items: center; justify-content: center; column-gap: 6px; color: var(--theme-text); text-decoration: none; font-size: 12px; line-height: 18px; backface-visibility: hidden; transform-origin: center; }
+.summary-provider-rank { font-size: 10px; color: var(--theme-secondary); white-space: nowrap; }
+.summary-provider-row img, .summary-provider-row .provider-logo-fallback { width: 20px; height: 20px; object-fit: contain; border-radius: 4px; }
+.summary-provider-row .provider-logo-fallback { display: flex; align-items: center; justify-content: center; background: var(--theme-soft); }
+.summary-provider-name { min-width: 0; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.summary-provider-price { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--theme-secondary); }
+.summary-provider-controls { display: flex; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 120ms; }
+.summary-provider-ticker:hover .summary-provider-controls, .summary-provider-ticker:focus-within .summary-provider-controls,
+.summary-provider-ticker[data-paused="true"] .summary-provider-controls, .summary-provider-ticker[data-reduced-motion="true"] .summary-provider-controls { opacity: 1; pointer-events: auto; }
+@media (hover: none) { .summary-provider-controls { opacity: 1; pointer-events: auto; } }
+.summary-provider-controls button { width: 22px; height: 18px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--theme-muted); font-size: 12px; }
+.summary-provider-controls button:hover { color: var(--theme-text); background: var(--theme-soft); }
+.summary-provider-row:focus-visible, .summary-provider-controls button:focus-visible { outline: 2px solid #1464f4; outline-offset: -2px; }
+.summary-provider-row.is-entering { animation: summary-clock-enter 400ms ease-out both; }
+.summary-provider-row.is-leaving { pointer-events: none; animation: summary-clock-leave 400ms ease-in both; }
+@keyframes summary-clock-enter { from { opacity: 0; transform: translateY(8px) rotateX(-80deg); } to { opacity: 1; transform: none; } }
+@keyframes summary-clock-leave { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-8px) rotateX(80deg); } }
+@media (prefers-reduced-motion: reduce) { .summary-provider-row.is-entering, .summary-provider-row.is-leaving { animation: none; } }
 @media (max-width: 480px) {
-  .price-summary { gap: 12px; margin: 16px 0 58px; }
+  .price-summary { gap: 12px; margin: 16px 0 0; }
   .price-summary-unit { font-size: 9px; }
+  .summary-price-change { font-size: 9px; }
+  .summary-provider-viewport { height: 46px; }
+  .summary-provider-slot { height: 64px; }
+  .summary-provider-row { grid-template-columns: auto 16px minmax(0,1fr); grid-template-rows: 24px 22px; column-gap: 4px; font-size: 11px; }
+  .summary-provider-price { grid-column: 1 / -1; text-align: center; }
+  .summary-provider-rank { font-size: 9px; }
+  .summary-provider-row img, .summary-provider-row .provider-logo-fallback { width: 16px; height: 16px; }
 }
 
 .gpu-product-heading {
@@ -439,13 +478,15 @@ html {
 /* # 2026-11-05 | 호버 박스 내부: 기본 조건과 범위 필터를 작은 글씨로 배치 */
 .gpu-hover-panel-box { max-height: calc(100svh - 78px); overflow-y: auto; overscroll-behavior: contain; }
 /* # 2026-11-05 | 필터 박스 좌우 여백을 넉넉하게 확보 */
-.gpu-filter-form { padding: 24px 40px; color: var(--theme-text); }
+.gpu-filter-form { --filter-column-gap: 16px; padding: 24px 40px; color: var(--theme-text); }
 .gpu-filter-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.gpu-filter-heading-actions { display: flex; align-items: center; gap: 16px; }
 .gpu-filter-heading h2 { margin: 0; font-size: 17px; font-weight: 600; } /* # 2026-11-05 | 필터 상단 모델명 크기 확대 */
 .filter-reset { border: 0; background: transparent; color: var(--theme-secondary); font-size: 12px; padding: 8px; }
 .gpu-filter-form fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .gpu-filter-form legend { padding: 0; margin-bottom: 10px; font-size: 12px; font-weight: 600; }
-.gpu-filter-selects { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; margin: 0 0 24px; }
+.gpu-filter-selects { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: var(--filter-column-gap); margin: 0 0 24px; }
+.filter-select-provider { grid-column: span 2; }
 /* # 2026-11-05 | 운영체제 기본 팝업 대신 입력칸 아래에 정돈된 목록 표시 */
 .filter-select { position: relative; min-width: 0; }
 .filter-select-label { display: block; margin-bottom: 8px; font-size: 11px; color: var(--theme-secondary); }
@@ -460,16 +501,24 @@ html {
 .gpu-filter-selects label { display: flex; flex-direction: column; gap: 6px; font-size: 11px; font-weight: 400; color: var(--theme-secondary); }
 /* # 2026-11-05 | 테두리 대신 옅은 바탕과 여백으로 입력 영역 구분 */
 .gpu-filter-selects select { width: 100%; min-height: 40px; border: 0; border-radius: 7px; padding: 0 12px; background: var(--theme-soft); color: var(--theme-text); font: inherit; font-weight: 400; }
-.gpu-filter-ranges { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; padding: 0 0 24px; }
+/* # 2026-11-17 | 같은 4열 기준에서 수량·가격을 각각 2칸으로 묶어 동일한 너비로 표시 */
+.gpu-filter-ranges { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: var(--filter-column-gap); padding: 0 0 24px; }
+.gpu-filter-ranges > .range-filter { grid-column: span 2; }
+.gpu-filter-more { display: inline-flex; align-items: center; gap: 6px; padding: 8px 0; border: 0; background: transparent; color: var(--theme-secondary); font-size: 12px; }
+.gpu-filter-additional { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--filter-column-gap); margin: 0 0 24px; padding-top: 24px; border-top: 1px solid var(--theme-line); }
+.gpu-filter-additional[hidden] { display: none; }
+.gpu-filter-additional .filter-select-label { font-size: 12px; font-weight: 600; color: var(--theme-text); margin-bottom: 32px; }
+.filter-select-description { display: block; margin-top: 2px; font-size: 10px; line-height: 15px; font-weight: 400; color: var(--theme-muted); }
 .range-filter legend span { display: block; line-height: 15px; margin: 2px 0 0; white-space: nowrap; font-size: 10px; font-weight: 400; color: var(--theme-muted); }
-.range-values { display: flex; align-items: flex-end; gap: 6px; }
-.range-values label { flex: 1; min-width: 0; color: var(--theme-muted); font-size: 10px; }
+.range-values { display: grid; grid-template-columns: minmax(0,1fr) var(--filter-column-gap,16px) minmax(0,1fr); align-items: end; }
+.range-values label { min-width: 0; color: var(--theme-muted); font-size: 10px; line-height: 16px; }
 .range-values input { height: 40px; font-variant-numeric: tabular-nums; display: block; width: 100%; min-width: 0; margin-top: 6px; padding: 9px 10px; border: 0; border-radius: 7px; color: var(--theme-text); background: var(--theme-soft); font: inherit; font-size: 12px; }
-.range-values > span { padding-bottom: 10px; color: var(--theme-muted); }
+.range-values > span { padding-bottom: 10px; color: var(--theme-muted); text-align: center; }
+.range-filter-unavailable { min-height: 118px; padding-top: 22px; display: flex; align-items: flex-start; justify-content: center; color: var(--theme-muted); font-size: 11px; text-align: center; }
+.range-filter-unavailable > span { width: 100%; padding: 12px 10px; border-radius: 7px; background: var(--theme-soft); line-height: 16px; overflow-wrap: anywhere; }
 /* # 2026-11-05 | 겹친 두 슬라이더: 손잡이만 드래그 가능하게 하여 최소·최대 독립 조절 */
 .dual-range { position: relative; height: 32px; margin-top: 8px; }
 .dual-range-track { position: absolute; top: 14px; left: 0; right: 0; height: 4px; border-radius: 4px; background: linear-gradient(to right,var(--theme-line) 0%,var(--theme-line) var(--range-start),var(--theme-text) var(--range-start),var(--theme-text) var(--range-end),var(--theme-line) var(--range-end),var(--theme-line) 100%); }
-.dual-range.is-inactive .dual-range-track { background: var(--theme-line); }
 .range-filter:disabled input { color: var(--theme-muted); cursor: default; -webkit-text-fill-color: var(--theme-muted); opacity: .65; }
 .dual-range input { position: absolute; inset: 0; width: 100%; height: 32px; margin: 0; appearance: none; background: transparent; pointer-events: none; z-index: 3; }
 .dual-range input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border: 1px solid var(--theme-muted); border-radius: 50%; background: var(--theme-surface); box-shadow: 0 1px 3px #0002; cursor: ew-resize; pointer-events: auto; }
@@ -484,6 +533,9 @@ html {
   .gpu-filter-form { padding: 18px; }
   .gpu-filter-selects { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .gpu-filter-ranges { grid-template-columns: minmax(0,1fr); gap: 20px; }
+  .gpu-filter-ranges > .range-filter { grid-column: auto; }
+  .gpu-filter-additional { grid-template-columns: minmax(0,1fr); gap: 20px; }
+  .gpu-filter-additional .filter-select-label { margin-bottom: 10px; }
   .gpu-filter-actions { align-items: flex-start; }
 }
 
@@ -1174,8 +1226,8 @@ html {
 .agent-related-questions button span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .agent-related-questions button span:last-child { flex-shrink: 0; color: var(--theme-muted); }
 .agent-related-questions button:hover { background: var(--theme-soft); }
-.price-summary-values { position: relative; }
-.price-summary-empty-note { position: absolute; top: calc(100% + 29px); left: 0; right: 0; transform: translateY(-50%); margin: 0; color: var(--theme-muted); font-size: 11px; line-height: 18px; text-align: center; }
+.price-summary-values { position: relative; padding-bottom: 44px; }
+.price-summary-empty-note { position: absolute; bottom: 8px; left: 0; right: 0; margin: 0; color: var(--theme-muted); font-size: 11px; line-height: 18px; text-align: center; }
 
 /* # 2026-11-16 | 답변 말풍선의 가벼운 등장 효과. 동작 줄이기 설정에서는 즉시 표시 */
 .agent-message-assistant .agent-answer { animation: agent-answer-appear .28s ease-out; transform-origin: left top; }

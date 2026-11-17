@@ -235,7 +235,8 @@ export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = global
   };
 }
 
-export const getPriceData = createPriceApi({ mode: import.meta.env?.VITE_PRICE_DATA_MODE || 'demo', baseUrl: import.meta.env?.VITE_PRICE_API_BASE_URL || '' });
+export const priceDataMode = import.meta.env?.VITE_PRICE_DATA_MODE || 'demo';
+export const getPriceData = createPriceApi({ mode: priceDataMode, baseUrl: import.meta.env?.VITE_PRICE_API_BASE_URL || '' });
 
 // # 2026-11-09 | 현재 상단 필터를 BE와 공유할 쿼리 이름으로 변환
 export function priceFilterQuery(model, filters = {}) {
