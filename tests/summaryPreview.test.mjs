@@ -7,7 +7,7 @@ test('B300 요약 표본과 동일한 가격으로 서로 다른 3개 회사를 
   const result=demoSummaryPresentation({gpu_model:'B300',billing_type:'on_demand',region:'all',provider:'all'});
   assert.deepEqual(result.entries.map(row=>[row.name,row.price]),[['Daytona',7.1],['Runpod',8.99],['GPU.ai',11.24]]);
   assert.ok(result.entries.every(row=>row.logo));
-  assert.deepEqual(result.previous,{min:6.95,max:11.44});
+  assert.deepEqual(result.previous,{min:6.95,median:9.07,max:11.44});
 });
 test('다른 조건의 전일 예시를 재사용하지 않으며 빈 모델을 합성하지 않음',()=>{
   for(const filter of [{region:'US'},{provider:'runpod'},{price_min:5},{gpu_count_min:2},{memory_gb_min:80}]){

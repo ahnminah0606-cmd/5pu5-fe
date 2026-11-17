@@ -5,11 +5,11 @@ import { providerSourceUrls } from './providerSourceUrls.js';
 import { rankProviderOffers } from '../utils/summaryPresentation.js';
 
 const previousExamples = {
-  B300: { on_demand: { min: 6.95, max: 11.44 }, spot: { min: 4.08, max: 6.75 } },
-  'GB300 NVL72': { on_demand: { min: 17.9, max: 18.2 } },
-  'GB200 NVL72': { on_demand: { min: 10.5, max: 16.2 } },
-  H100: { on_demand: { min: 2.5, max: 2.5 } },
-  H200: { on_demand: { min: 2.95, max: 5.5 } },
+  B300: { on_demand: { min: 6.95, median: 9.07, max: 11.44 }, spot: { min: 4.08, median: 5.86, max: 6.75 } },
+  'GB300 NVL72': { on_demand: { min: 17.9, median: 18, max: 18.2 } },
+  'GB200 NVL72': { on_demand: { min: 10.5, median: 13.25, max: 16.2 } },
+  H100: { on_demand: { min: 2.5, median: 2.5, max: 2.5 } },
+  H200: { on_demand: { min: 2.95, median: 3.85, max: 5.5 } },
 };
 
 export function demoSummaryPresentation(query) {
