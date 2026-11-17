@@ -185,21 +185,15 @@ img {
 .summary-provider-message button { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-decoration: underline; }
 .price-summary-footer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 16px; margin-top: 56px; color: var(--theme-muted); font-size: 10px; }
 .price-summary-footer .price-summary-unit { line-height: 32px; text-align: right; white-space: nowrap; }
-.summary-provider-ticker { position: relative; width: min(100%, 210px); min-width: 0; text-align: left; }
+.summary-provider-ticker { position: relative; width: min(calc(100% - 24px), 260px); min-width: 0; min-height: 50px; margin-left: 24px; text-align: left; }
 .summary-provider-viewport { position: relative; height: 32px; overflow: hidden; perspective: 400px; }
-.summary-provider-row { position: absolute; inset: 0; display: grid; grid-template-columns: auto 20px minmax(0,max-content) auto; grid-template-rows: 32px; align-items: center; justify-content: start; column-gap: 6px; color: var(--theme-text); text-decoration: none; font-size: 12px; line-height: 18px; backface-visibility: hidden; transform-origin: center; }
-.summary-provider-rank { font-size: 10px; color: var(--theme-secondary); white-space: nowrap; }
-.summary-provider-row img, .summary-provider-row .provider-logo-fallback { width: 20px; height: 20px; object-fit: contain; border-radius: 4px; }
+.summary-provider-row { position: absolute; inset: 0; display: grid; grid-template-columns: auto 24px minmax(0,max-content) auto; grid-template-rows: 32px; align-items: center; justify-content: start; column-gap: 8px; color: var(--theme-text); text-decoration: none; font-size: 14px; line-height: 20px; backface-visibility: hidden; transform-origin: center; }
+.summary-provider-rank { font-size: 12px; color: var(--theme-secondary); white-space: nowrap; }
+.summary-provider-row img, .summary-provider-row .provider-logo-fallback { width: 24px; height: 24px; object-fit: contain; border-radius: 4px; }
 .summary-provider-row .provider-logo-fallback { display: flex; align-items: center; justify-content: center; background: var(--theme-soft); }
 .summary-provider-name { min-width: 0; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .summary-provider-price { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--theme-secondary); }
-.summary-provider-controls { display: flex; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 120ms; }
-.summary-provider-ticker:hover .summary-provider-controls, .summary-provider-ticker:focus-within .summary-provider-controls,
-.summary-provider-ticker[data-paused="true"] .summary-provider-controls, .summary-provider-ticker[data-reduced-motion="true"] .summary-provider-controls { opacity: 1; pointer-events: auto; }
-@media (hover: none) { .summary-provider-controls { opacity: 1; pointer-events: auto; } }
-.summary-provider-controls button { width: 22px; height: 18px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--theme-muted); font-size: 12px; }
-.summary-provider-controls button:hover { color: var(--theme-text); background: var(--theme-soft); }
-.summary-provider-row:focus-visible, .summary-provider-controls button:focus-visible { outline: 2px solid #1464f4; outline-offset: -2px; }
+.summary-provider-row:focus-visible { outline: 2px solid #1464f4; outline-offset: -2px; }
 .summary-provider-row.is-entering { animation: summary-clock-enter 400ms ease-out both; }
 .summary-provider-row.is-leaving { pointer-events: none; animation: summary-clock-leave 400ms ease-in both; }
 @keyframes summary-clock-enter { from { opacity: 0; transform: translateY(8px) rotateX(-80deg); } to { opacity: 1; transform: none; } }
@@ -210,9 +204,10 @@ img {
   .price-summary-unit { font-size: 9px; }
   .summary-price-change { font-size: 9px; }
   .price-summary-footer { gap: 8px; }
-  .summary-provider-row { grid-template-columns: auto 16px minmax(0,max-content) auto; column-gap: 4px; font-size: 11px; }
-  .summary-provider-rank { font-size: 9px; }
-  .summary-provider-row img, .summary-provider-row .provider-logo-fallback { width: 16px; height: 16px; }
+  .summary-provider-ticker { width: calc(100% - 8px); margin-left: 8px; }
+  .summary-provider-row { grid-template-columns: auto 20px minmax(0,max-content) auto; column-gap: 5px; font-size: 12px; }
+  .summary-provider-rank { font-size: 11px; }
+  .summary-provider-row img, .summary-provider-row .provider-logo-fallback { width: 20px; height: 20px; }
 }
 
 .gpu-product-heading {
