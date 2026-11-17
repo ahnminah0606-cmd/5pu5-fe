@@ -30,13 +30,18 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
   const [pagination, setPagination] = useState({ key: '', count: 10 });
   const conditionKey = JSON.stringify([model, filters, selectedTab]);
   const knownStatuses = ['In stock', 'Out of stock', 'Pre-order', 'Waitlist'];
-  // # 2026-11-13 | 전체 재고 상태를 받아야 전부 unknown인지 판단 가능. 숨기기는 FE에서만 적용
-  const query = providerPriceQuery(model, filters, selectedTab, false);
-  const priceState = usePriceData('providers', query, { enabled: filterMetadataState.status === 'success' });
-  const state = filterMetadataState.status === 'success' ? priceState : filterMetadataState;
-  const providers = state.data || [];
-  const hasStockData = state.status === 'success' && providers.some(provider => knownStatuses.includes(provider.status));
+  // 전체 응답은 재고 선택지의 표시 여부만 판단한다. 숨김 결과가 비어도 토글을 유지한다.
+  const metadataReady = filterMetadataState.status === 'success';
+  const allPriceState = usePriceData('providers', providerPriceQuery(model, filters, selectedTab, false), { enabled: metadataReady });
+  const hasStockData = allPriceState.status === 'success'
+    && (allPriceState.data || []).some(provider => knownStatuses.includes(provider.status));
   const hideUnknown = hasStockData && stockSelection.key === conditionKey && stockSelection.hidden;
+  const query = providerPriceQuery(model, filters, selectedTab, hideUnknown);
+  // 재고 미확인 상품 제외 후 회사 시작가·구성 개수는 PRICE-003의 동일 응답을 사용한다.
+  const knownPriceState = usePriceData('providers', query, { enabled: metadataReady && hideUnknown });
+  const priceState = hideUnknown ? knownPriceState : allPriceState;
+  const state = metadataReady ? priceState : filterMetadataState;
+  const providers = state.data || [];
   const listKey = JSON.stringify([conditionKey, hideUnknown, favoritesOnly]);
   const visibleCount = pagination.key === listKey ? pagination.count : 10;
   // # 2026-11-09 | All은 회사별 공개된 계약 유형 중 가장 낮은 시작 가격으로 정렬
@@ -47,10 +52,10 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
     return offers.length ? { type: offers[0][0], price: offers[0][1] }
       : quote ? { type: quote[0], price: null } : { type: null, price: undefined };
   };
-  // # 2026-11-09 | 토글을 켜면 재고 미확인 회사만 제외하고 순위를 다시 계산
+  // 서버가 상품 단위로 필터링한 뒤 반환한 대표 가격으로 정렬한다.
   const displayedProviders = favoritesOnly
     ? favoriteProviderListings(providers, favoriteOfferings.favorites, model, { billingType: selectedTab, hideUnknown }) : providers;
-  const ordered = displayedProviders.filter(provider => !hideUnknown || knownStatuses.includes(provider.status)).sort((a, b) => {
+  const ordered = [...displayedProviders].sort((a, b) => {
     const first = offerFor(a).price;
     const second = offerFor(b).price;
     return (Number.isFinite(first) ? first : Infinity) - (Number.isFinite(second) ? second : Infinity)

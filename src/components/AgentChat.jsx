@@ -4,7 +4,6 @@ import useAgentChat from '../hooks/useAgentChat.js';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import AgentSuggestions from './AgentSuggestions.jsx';
-import { isAgentPreview } from '../services/agentApi.js';
 
 // # 2026-11-11 | 답변만 마크다운 표시. HTML은 실행하지 않고 표는 말풍선 안에서 가로 스크롤
 const answerComponents = {
@@ -86,7 +85,7 @@ export default function AgentChat({ model, filters }) {
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }
     }}>
-      <header className="agent-chat-header"><img className="agent-chat-brand" src="/assets/5PUS-master.svg" alt="5PUS" width="56" height="24" />{isAgentPreview && <span className="agent-chat-preview" title="실제 AI 연결 전, 예시 데이터로 구성한 답변입니다.">미리보기 · 예시 데이터</span>}<button type="button" onClick={close} aria-label="채팅 닫기">×</button></header>
+      <header className="agent-chat-header"><img className="agent-chat-brand" src="/assets/5PUS-master.svg" alt="5PUS" width="56" height="24" /><button type="button" onClick={close} aria-label="채팅 닫기">×</button></header>
       {/* # 2026-11-10 | 첫 질문을 보내면 추천 목록을 숨겨 대화 공간 확보 */}
       {!chat.messages.length && !chat.pending && <div className="agent-chat-faq">
         <p>자주 묻는 질문</p>

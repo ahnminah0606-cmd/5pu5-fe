@@ -689,10 +689,11 @@ html {
 .provider-logo-fallback { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 5px; background: var(--theme-soft); color: var(--theme-muted); font-size: 14px; }
 
 /* # 2026-11-09 | Reserved 하위 약정기간 선택: 작은 1년·3년 버튼 */
-.price-reserved-terms { display: flex; gap: 8px; height: 30px; margin-top: 12px; }
+.price-reserved-terms { display: flex; gap: 8px; height: 30px; max-width: 100%; min-width: 0; margin-top: 12px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.price-reserved-terms::-webkit-scrollbar { display: none; }
 /* # 2026-11-09 | 약정 선택을 숨겨도 공간은 유지해 가격·계산기의 위치 이동 방지 */
 .price-reserved-terms.is-hidden { visibility: hidden; pointer-events: none; }
-.price-reserved-terms button { padding: 6px 14px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-muted); font-size: 11px; }
+.price-reserved-terms button { flex: 0 0 auto; white-space: nowrap; padding: 6px 14px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-muted); font-size: 11px; }
 .price-reserved-terms button[aria-pressed="true"] { background: var(--theme-soft); color: var(--theme-text); font-weight: 600; }
 
 /* # 2026-11-09 | 비교기준 제목 오른쪽 엑셀 다운로드 */
@@ -1229,7 +1230,6 @@ html {
 .agent-typing span:nth-child(3) { animation-delay: .3s; }
 @keyframes agent-typing-dot { 0%, 60%, 100% { opacity: .4; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
 .agent-message-user { animation: agent-question-appear .22s ease-out; }
-.agent-chat-preview { color: var(--theme-muted); font-size: 10px; white-space: nowrap; }
 @keyframes agent-question-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes agent-answer-appear { from { opacity: 0; transform: translateY(5px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .agent-message-user, .agent-message-assistant .agent-answer, .agent-typing span { animation: none; } }

@@ -19,7 +19,8 @@ export function rankProviderOffers(offers, limit = 3) {
 export function summaryProviderRankings(providers, query) {
   return rankProviderOffers(providers.flatMap(provider => (provider.configurations || []).flatMap(configuration => {
     // PRICE-003 시작가에는 범위·시작 가격도 있을 수 있어 대표 prices는 순위 근거로 쓰지 않는다.
-    if (!['VALID', 'confirmed'].includes(configuration.price_status)
+    // PRICE-003은 DB의 VALID를 소문자 valid로 응답한다. 구버전 응답도 함께 허용한다.
+    if (!['valid', 'VALID', 'confirmed'].includes(configuration.price_status)
       || configuration.billing_type !== query.billing_type
       || (query.billing_type === 'reserved' && query.contract_months != null && configuration.contract_months !== query.contract_months)) return [];
     return [{ providerId: provider.id, name: provider.name, logo: provider.logo, sourceUrl: provider.sourceUrl,

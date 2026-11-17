@@ -2,12 +2,43 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
+import { providerCounts } from '../src/utils/providerCounts.js';
 
 // 기존 데모 JSON도 사용하는 브라우저 모듈을 Node에서 동일하게 로드
 const compiled = await build({ entryPoints: ['src/services/priceApi.js'], bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent' });
 const { createPriceApi, normalizePriceResponse, priceFilterQuery, providerPriceQuery } = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString('base64')}`);
 const summary = { min_price: 1, median_price: 2, max_price: 3, unit: 'USD/GPU-hour' };
 const json = value => ({ ok: true, status: 200, json: async () => ({ success: true, data: value }) });
+
+test('재고 숨김은 서버가 제외한 상품 개수와 변경된 회사 시작가를 함께 보존', async () => {
+  const row = (id, amount, availability) => ({ id, name: null, gpu_count: 1, billing_type: 'reserved',
+    normalized_price_usd_per_gpu_hour: amount, node_price_usd_per_hour: amount, availability });
+  const unknown = row('unknown-cheap', 4.32, 'unknown');
+  const known = row('known-price', 4.49, 'waitlist');
+  const api = createPriceApi({ mode: 'api', baseUrl: 'https://example.com/api/v1/prices', fetchImpl: async url => {
+    const hidden = new URL(url).searchParams.get('include_unknown_stock') === 'false';
+    return json({ unit: 'USD/GPU-hour', providers: [{ id: 'one', name: '회사', availability: 'waitlist',
+      prices: { reserved: hidden ? 4.49 : 4.32 }, configurations: hidden ? [known] : [unknown, known] }] });
+  } });
+  const full = await api('providers', providerPriceQuery('B300', {}, 'all', false));
+  const filtered = await api('providers', providerPriceQuery('B300', {}, 'all', true));
+  assert.deepEqual(providerCounts(full), { providers: 1, configurations: 2 });
+  assert.deepEqual(providerCounts(filtered), { providers: 1, configurations: 1 });
+  assert.equal(full[0].prices.reserved, 4.32);
+  assert.equal(filtered[0].prices.reserved, 4.49);
+  assert.deepEqual(filtered[0].configurations.map(row => row.id), ['known-price']);
+});
+
+test('데모 재고 숨김도 미확인 구성을 제외하고 전체 조회를 훼손하지 않음', async () => {
+  const api = createPriceApi({ mode: 'demo' });
+  const query = { gpu_model: 'B300', billing_type: 'all', include_unknown_stock: true };
+  const full = await api('providers', query);
+  const filtered = await api('providers', { ...query, include_unknown_stock: false });
+  assert.ok(filtered.length > 0 && filtered.length < full.length);
+  assert.ok(filtered.every(provider => provider.configurations.every(row => row.availability !== 'unknown')));
+  assert.ok(providerCounts(filtered).configurations < providerCounts(full).configurations);
+  assert.deepEqual(await api('providers', query), full);
+});
 
 test('선택 모델·약정·리전 쿼리 및 서버 중앙값을 유지', async () => {
   let requested;

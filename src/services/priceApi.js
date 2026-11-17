@@ -182,9 +182,24 @@ function demoResponse(resource, query) {
   }
   // 상품별 누적 관측은 데모에 없음. 시장 집계선을 상품 이력으로 복사하지 않는다.
   if (resource === 'history') return query.offering_id != null ? { rows: [], snapshotDate: null } : historiesByModel[model] || { rows: [] };
-  return (providersByModel[model] || []).map(provider => {
+  const providers = (providersByModel[model] || []).map(provider => {
     const official = providerSourceUrls[provider.name];
     return { ...provider, configurations: getDemoConfigurations(model, provider), sourceUrl: official && (model === 'B300' || !official.toLowerCase().includes('b300')) ? official : null };
+  });
+  if (query.include_unknown_stock !== false) return providers;
+  // 데모도 같은 토글 계약을 지킨다. 실제 API 모드의 가격·재고는 서버에서만 집계한다.
+  const stocks = [['in_stock', 'In stock'], ['preorder', 'Pre-order'], ['waitlist', 'Waitlist'], ['out_of_stock', 'Out of stock']];
+  return providers.flatMap(provider => {
+    const configurations = provider.configurations.filter(row => stocks.some(([code]) => code === row.availability));
+    if (!configurations.length) return [];
+    const prices = {};
+    for (const row of configurations) {
+      const value = row.normalized_price_usd_per_gpu_hour;
+      if (Number.isFinite(value)) prices[row.billing_type] = Number.isFinite(prices[row.billing_type]) ? Math.min(prices[row.billing_type], value) : value;
+      else if (value === null && !Object.hasOwn(prices, row.billing_type)) prices[row.billing_type] = null;
+    }
+    return [{ ...provider, configurations, prices,
+      status: stocks.find(([code]) => configurations.some(row => row.availability === code))[1] }];
   });
 }
 
