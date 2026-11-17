@@ -22,10 +22,10 @@ test('API 화면은 단위를 한 번만 표시하고 실제 회사만 사용하
   assert.equal((html.match(/aria-label="전일 가격 비교 데이터 없음"/g)||[]).length,3);
   assert.doesNotMatch(html,/변동 없음|전일 비교 자료 없음|summary-provider-slot/);
 });
-test('동일 가격은 변동 없음으로 표시하고 데모 설명은 툴팁과 접근성 이름에 유지',()=>{
+test('동일 가격은 0.0으로 표시하고 데모 설명은 툴팁과 접근성 이름에 유지',()=>{
   const html=renderChange({direction:'same',amount:0,percent:0},true);
-  assert.match(html,/— 변동 없음/);
+  assert.match(html,/>0\.0<\/span>/);
   assert.match(html,/title="시연용 예시 데이터의 전일 대비 값입니다\."/);
   assert.match(html,/aria-label="예시 데이터,/);
-  assert.doesNotMatch(html,/>[^<]*0\.00/);
+  assert.doesNotMatch(html,/변동 없음|>[^<]*0\.00/);
 });
