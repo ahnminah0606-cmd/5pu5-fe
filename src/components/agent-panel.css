@@ -7,14 +7,6 @@
 
 /* # 2026-11-20 | 상단바와 오른쪽 레일을 같은 ㄱ자 프레임으로 연결. 헤더 위치는 유지 */
 .gpu-preview-shell > .gpu-navigation { border-bottom: 0; }
-.gpu-preview-shell > .gpu-navigation::after {
-  content: '';
-  position: absolute;
-  inset: auto calc(var(--agent-rail-width) + 22px) 0 0;
-  height: 1px;
-  background: var(--theme-line);
-  pointer-events: none;
-}
 
 .gpu-workspace-page {
   min-width: 0;
@@ -40,7 +32,7 @@
 
 .agent-rail-tab {
   position: relative;
-  left: -5px;
+  left: 0;
   display: grid;
   place-items: center;
   flex-shrink: 0;

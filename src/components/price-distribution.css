@@ -1,0 +1,30 @@
+/* # 2026-11-20 | 요약·추이와 같은 기준선, 고정 높이의 가벼운 분포 그래프 */
+.price-distribution { padding: 20px 0 18px; border-top: 1px solid var(--theme-line); }
+.price-distribution-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.price-distribution-heading h3 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.4px; }
+.price-distribution-heading p { margin: 4px 0 0; color: var(--theme-secondary); font-size: 12px; }
+.price-distribution-preview { color: var(--theme-muted); font-size: 11px; }
+.price-distribution-chart { display: flex; gap: 12px; height: 200px; padding: 42px 16px 0; margin-top: 8px; }
+.price-distribution-bin { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; border: 0; padding: 0; background: transparent; color: var(--theme-text); font: inherit; }
+.price-distribution-track { position: relative; display: flex; justify-content: center; align-items: flex-end; flex: 1; min-height: 0; }
+.price-distribution-track::after { content: ''; position: absolute; bottom: 0; left: -6px; right: -6px; height: 1px; background: var(--theme-line); }
+.price-distribution-bar { position: relative; width: 100%; max-width: 144px; height: var(--bar-height); border-radius: 5px 5px 0 0; background: #d6e2ff; transition: background-color 160ms ease; }
+.price-distribution-bin[data-highlight="true"] .price-distribution-bar { background: #2864ed; }
+.price-distribution-count { position: absolute; bottom: calc(100% + 6px); left: 0; width: 100%; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
+.price-distribution-label { flex-shrink: 0; min-height: 28px; padding-top: 8px; text-align: center; color: var(--theme-secondary); font-size: 11px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.price-distribution-tooltip { display: none; position: absolute; bottom: calc(100% + 27px); left: 50%; transform: translateX(-50%); z-index: 2; padding: 6px 9px; border-radius: 5px; background: #3c4043; color: #fff; font-size: 11px; line-height: 1.5; white-space: nowrap; pointer-events: none; }
+.price-distribution-bin:focus-visible .price-distribution-tooltip { display: block; }
+@media (hover: hover) { .price-distribution-bin:hover .price-distribution-tooltip { display: block; } }
+.price-distribution-bin:disabled { cursor: default; }
+.price-distribution-note { margin: 10px 0 0; color: var(--theme-muted); font-size: 10px; }
+.price-distribution-empty, .price-distribution > .price-data-state { min-height: 200px; display: flex; align-items: center; justify-content: center; color: var(--theme-muted); font-size: 12px; text-align: center; }
+.provider-distribution-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; color: var(--theme-secondary); font-size: 12px; }
+.provider-distribution-filter button { border: 0; border-radius: 5px; padding: 4px 8px; color: var(--theme-text); background: var(--theme-soft); font-size: 11px; }
+:root[data-theme="dark"] .price-distribution-bar { background: #273c68; }
+:root[data-theme="dark"] .price-distribution-bin[data-highlight="true"] .price-distribution-bar { background: #719bff; }
+@media (max-width: 600px) {
+  .price-distribution-chart { height: 178px; gap: 7px; padding-inline: 2px; }
+  .price-distribution-label { font-size: 10px; }
+  .price-distribution-heading h3 { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) { .price-distribution-bar { transition: none; } }

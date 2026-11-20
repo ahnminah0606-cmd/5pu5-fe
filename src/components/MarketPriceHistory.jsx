@@ -16,7 +16,7 @@ const kinds = [
   { key: 'RESERVATION', label: 'Reserved', color: '#e98236' },
 ];
 
-export default function MarketPriceHistory({ model, filters, filterMetadataState, favoriteOfferings }) {
+export default function MarketPriceHistory({ model, filters, filterMetadataState, favoriteOfferings, compact = false }) {
   const [months, setMonths] = useState(3);
   const [term, setTerm] = useState(12);
   const terms = filters.contractOptions || [];
@@ -81,7 +81,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
       : ''}</span>
     <PriceDataState state={chartState}>
       <div className="market-history-unit">USD / GPU 1장 / 1시간 · {favoriteSeries.length ? '시장 주간 중앙값 · 상품 주간 단가' : '주간 중앙값'}</div>
-      <PriceHistoryPlot key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
+      <PriceHistoryPlot compact={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
         snapshotDate={snapshotDate} months={months} description={`${model} 시장 가격 추이`} />
     </PriceDataState>
   </div>;

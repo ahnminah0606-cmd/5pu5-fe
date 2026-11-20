@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { getPriceData } from '../services/priceApi.js';
 import { loadFavoriteDetails } from '../utils/favoriteListingStatus.js';
 export default function useFavoriteDetails(favorites, model) {
-  const key = JSON.stringify(favorites.filter(item => item.model === model).map(item => ({ model: item.model, offeringId: item.id }))
+  const key = JSON.stringify(favorites.filter(item => model == null || item.model === model).map(item => ({ model: item.model, offeringId: item.id }))
     .sort((a, b) => a.offeringId.localeCompare(b.offeringId)));
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({ key: '', attempt: -1, status: 'loading', results: [] });

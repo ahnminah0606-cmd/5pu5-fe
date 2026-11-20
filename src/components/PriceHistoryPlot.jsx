@@ -8,7 +8,7 @@ const day = 86400000;
 const timestamp = date => Date.parse(`${date}T00:00:00Z`);
 const dateLabel = time => `${new Date(time).getUTCMonth() + 1}/${new Date(time).getUTCDate()}`;
 
-export default function PriceHistoryPlot({ series, snapshotDate, months, description, overlayKey, currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
+export default function PriceHistoryPlot({ series, snapshotDate, months, description, overlayKey, compact = false, keepEmptyFrame = false, currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
   const [entered, setEntered] = useState(false);
   const [hoverDate, setHoverDate] = useState(null);
   const [tooltip, setTooltip] = useState(null);
@@ -27,9 +27,12 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
     return () => observer.disconnect();
   }, [hasRows]);
   // 선을 전부 숨겨도 전체 표본으로 계산한 눈금·날짜·높이는 유지한다.
-  if (!hasRows && !axisRows.length && !axisCurrentOffers.length) return <div className="price-data-state">표시할 가격 이력이 없어요. 계약 유형이나 즐겨찾기 표시를 확인해 주세요.</div>;
-  const plot = { left: 50, top: 24, width: 690, height: 250 };
-  const ceiling = historyScaleCeiling(axisRows, axisCurrentOffers);
+  if (!keepEmptyFrame && !hasRows && !axisRows.length && !axisCurrentOffers.length) return <div className="price-data-state">표시할 가격 이력이 없어요. 계약 유형이나 즐겨찾기 표시를 확인해 주세요.</div>;
+  // 나란히 배치할 때도 SVG 좌표·포인터·클립 영역을 함께 줄여 글자와 선을 왜곡하지 않는다.
+  const plot = { left: 50, top: 24, width: 690, height: compact ? 140 : 250 };
+  const plotBottom = plot.top + plot.height;
+  const viewHeight = compact ? 230 : 340;
+  const ceiling = keepEmptyFrame && !axisRows.length && !axisCurrentOffers.length ? 10 : historyScaleCeiling(axisRows, axisCurrentOffers);
   const x = date => plot.left + (timestamp(date) - start) / Math.max(1, end - start) * plot.width;
   const y = value => plot.top + plot.height * (1 - value / ceiling);
   const currentX = offer => 750 - currentOffers.filter(item => item.price === offer.price).findIndex(item => item.id === offer.id) % 3 * 8;
@@ -77,11 +80,11 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
     </g>}
   </>;
   return <div className="market-history-plot" ref={root}>
-    <svg className="market-history-svg" viewBox="0 0 760 340" role={currentOffers.length ? 'group' : 'img'} aria-label={description}
+    <svg className="market-history-svg" viewBox={`0 0 760 ${viewHeight}`} role={currentOffers.length ? 'group' : 'img'} aria-label={description}
       onPointerMove={event => {
         const bounds = event.currentTarget.getBoundingClientRect();
         const px = (event.clientX - bounds.left) / bounds.width * 760;
-        const py = (event.clientY - bounds.top) / bounds.height * 340;
+        const py = (event.clientY - bounds.top) / bounds.height * viewHeight;
         const position = { x: event.clientX, y: event.clientY };
         const nearby = currentOffers.map(offer => ({ offer, distance: Math.hypot(currentX(offer) - px, y(offer.price) - py) })).sort((a, b) => a.distance - b.distance)[0];
         if (nearby && nearby.distance <= 13) { showOffer(nearby.offer, null, position); return; }
@@ -91,19 +94,19 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
           const row = line.rows.reduce((best, item) => Math.abs(x(item.date) - px) < Math.abs(x(best.date) - px) ? item : best, line.rows[0]);
           showOffer(line.offer, row, position); return;
         }
-        if (!marketDates.length || px < plot.left || px > 740 || py < plot.top || py > 274) { setTooltip(null); setHoverDate(null); return; }
+        if (!marketDates.length || px < plot.left || px > 740 || py < plot.top || py > plotBottom) { setTooltip(null); setHoverDate(null); return; }
         const date = marketDates.reduce((best, item) => Math.abs(x(item) - px) < Math.abs(x(best) - px) ? item : best, marketDates[0]);
         setHoverDate(date); setTooltip({ date, position });
       }} onPointerLeave={() => { setTooltip(null); setHoverDate(null); }}>
       <defs>
-        <clipPath id={clipId}><rect className={`history-reveal${entered ? ' is-visible' : ''}`} x="44" y="0" width="704" height="300" /></clipPath>
-        {(favorites.length > 0 || currentOffers.length > 0) && <clipPath id={`${clipId}-favorites`}><rect key={overlayKey} className={`history-reveal favorite-current-reveal${entered ? ' is-visible' : ''}`} x="44" y="0" width="716" height="300" /></clipPath>}
+        <clipPath id={clipId}><rect className={`history-reveal${entered ? ' is-visible' : ''}`} x="44" y="0" width="704" height={viewHeight - 40} /></clipPath>
+        {(favorites.length > 0 || currentOffers.length > 0) && <clipPath id={`${clipId}-favorites`}><rect key={overlayKey} className={`history-reveal favorite-current-reveal${entered ? ' is-visible' : ''}`} x="44" y="0" width="716" height={viewHeight - 40} /></clipPath>}
       </defs>
       {[0, 1, 2, 3, 4].map(tick => <g key={tick}>
         <line x1={plot.left} x2={740} y1={y(ceiling * tick / 4)} y2={y(ceiling * tick / 4)} stroke="#e9e9ed" strokeDasharray="3 5" />
         <text x="24" y={y(ceiling * tick / 4) + 4} textAnchor="end">${(ceiling * tick / 4).toFixed(1)}</text>
       </g>)}
-      {[0, 1, 2, 3, 4].map(tick => <text key={tick} x={plot.left + plot.width * tick / 4} y="320" textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(start + (end - start) * tick / 4)}</text>)}
+      {[0, 1, 2, 3, 4].map(tick => <text key={tick} x={plot.left + plot.width * tick / 4} y={viewHeight - 20} textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(start + (end - start) * tick / 4)}</text>)}
       <g data-history-layer="market" clipPath={`url(#${clipId})`}>{renderLayer(market)}</g>
       {favorites.length > 0 && <g data-history-layer="favorites" clipPath={`url(#${clipId}-favorites)`}>{renderLayer(favorites)}</g>}
       {currentOffers.length > 0 && <g data-history-layer="favorites-current" clipPath={`url(#${clipId}-favorites)`}>
@@ -117,7 +120,7 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
           <circle cx={currentX(offer)} cy={y(offer.price)} r="4.5" fill={offer.color} stroke="#fff" strokeWidth="2" />
         </g>)}
       </g>}
-      {entered && hoverDate && focused.length > 0 && <g pointerEvents="none"><line x1={x(hoverDate)} x2={x(hoverDate)} y1={plot.top} y2="274" stroke="#aaaab3" strokeDasharray="3 4" />{focused.map(line => <circle key={line.id} cx={x(hoverDate)} cy={y(line.row.median_price)} r="4" fill={line.color} />)}</g>}
+      {entered && hoverDate && focused.length > 0 && <g pointerEvents="none"><line x1={x(hoverDate)} x2={x(hoverDate)} y1={plot.top} y2={plotBottom} stroke="#aaaab3" strokeDasharray="3 4" />{focused.map(line => <circle key={line.id} cx={x(hoverDate)} cy={y(line.row.median_price)} r="4" fill={line.color} />)}</g>}
     </svg>
     {tooltip && (!tooltip.offer || (currentOffers.some(offer => offer.id === tooltip.offer.id) || favorites.some(line => line.offer.id === tooltip.offer.id))) && (tooltip.offer || focused.length > 0) && <PriceHistoryTooltip key={tooltip.offer?.id || 'market'} {...tooltip} marketRows={focused} />}
   </div>;

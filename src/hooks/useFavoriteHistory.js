@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react';
 import { getPriceData } from '../services/priceApi.js';
 import { loadFavoriteHistories } from '../utils/favoriteGraph.js';
-export default function useFavoriteHistory(offers, query, enabled) {
+export default function useFavoriteHistory(offers, query, enabled, revision = 0) {
   // 로고·색상·사양 갱신으로 같은 상품의 네트워크 요청을 반복하지 않는다.
-  const key = JSON.stringify({ targets: offers.map(({ model, offeringId }) => ({ model, offeringId }))
+  const key = JSON.stringify({ revision, targets: offers.map(({ model, offeringId }) => ({ model, offeringId }))
     .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))), query });
   const [state, setState] = useState({ key: '', results: [], status: 'loading' });
   useEffect(() => {

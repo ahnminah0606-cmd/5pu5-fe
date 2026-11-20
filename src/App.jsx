@@ -1,7 +1,6 @@
 // # 2026-11-05 | GPU 선택 상태와 양쪽 여백·스크롤 인덱스를 구성하는 메인 화면
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import GpuNavigation from './components/GpuNavigation.jsx';
-import SectionIndex from './components/SectionIndex.jsx';
 import Landing from './components/Landing.jsx';
 import Footer from './components/Footer.jsx';
 import Opening from './components/Opening.jsx';
@@ -9,6 +8,7 @@ import PriceSummary from './components/PriceSummary.jsx';
 import MarketPriceHistory from './components/MarketPriceHistory.jsx';
 import ProviderList from './components/ProviderList.jsx';
 import AgentChat from './components/AgentChat.jsx';
+import FavoriteOfferingsPanel from './components/FavoriteOfferingsPanel.jsx';
 import { createDefaultFilters } from './utils/filterDefaults.js';
 import usePriceData from './hooks/usePriceData.js';
 import { visibleGpuModels } from './utils/gpuModels.js';
@@ -31,6 +31,7 @@ export default function App() {
   const [opening, setOpening] = useState(true);
   // # 2026-11-20 | 채팅 열림을 화면과 공유해 넓은 화면에서만 패널 자리를 확보
   const [agentOpen, setAgentOpen] = useState(false);
+  const [favoritesOpen, setFavoritesOpen] = useState(false);
   // # 2026-11-11 | 공통 모델 목록을 한 번 조회하고 상단·푸터에 공유. 첫 선택은 응답 목록의 첫 모델
   const modelState = usePriceData('models', {});
   const models = visibleGpuModels(modelState.status === 'success' ? modelState.data : null);
@@ -48,7 +49,16 @@ export default function App() {
   const currentFilters = { ...storedFilters,
     ...(modelFilters ? { gpuCount: modelFilters.gpuCount, price: modelFilters.price, memory: modelFilters.memory, ranges: modelFilters.ranges } : {}),
     contractOptions: reservedTermOptions(filterMetadataState.data) };
-  const [activeSection, setActiveSection] = useState(sections[0].id);
+  // # 2026-11-20 | 분포 선택은 아래 비교 목록에만 적용해 전체 분포와 요약을 보존
+  const [distributionSelection, setDistributionSelection] = useState(null);
+  const distributionKey = JSON.stringify([selectedGpu, currentFilters]);
+  const selectedDistribution = distributionSelection?.key === distributionKey ? distributionSelection : null;
+  const comparisonFilters = selectedDistribution ? { ...currentFilters,
+    price: selectedDistribution.range, billingType: selectedDistribution.billingType,
+    comparisonBillingType: selectedDistribution.billingType,
+    contractMonths: selectedDistribution.contractMonths == null ? 'all' : String(selectedDistribution.contractMonths),
+    filterRevision: `distribution:${currentFilters.filterRevision || 0}:${selectedDistribution.billingType}:${selectedDistribution.range.join(':')}`,
+  } : currentFilters;
 
   // # 2026-11-13 | 필터 전체는 003에만 전달. 전체를 지원하지 않는 001은 마지막 개별 계약을 유지
   function applyGpuFilters(model, filters) {
@@ -72,27 +82,6 @@ export default function App() {
     setDashboard(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
-
-  // # 2026-11-05 | 스크롤 위치에 맞춰 왼쪽 인덱스의 선택 표시 갱신
-  useEffect(() => {
-    if (!dashboard || opening) return;
-    function updateActiveSection() {
-      let current = sections[0].id;
-      for (const section of sections) {
-        if (document.getElementById(section.id)?.getBoundingClientRect().top <= 140) {
-          current = section.id;
-        }
-      }
-      setActiveSection(current);
-    }
-    updateActiveSection();
-    window.addEventListener('scroll', updateActiveSection, { passive: true });
-    window.addEventListener('resize', updateActiveSection);
-    return () => {
-      window.removeEventListener('scroll', updateActiveSection);
-      window.removeEventListener('resize', updateActiveSection);
-    };
-  }, [dashboard, opening]);
 
   // # 2026-11-05 | 회전이 끝나면 소개 페이지를 거치지 않고 메인으로 바로 이동
   if (opening) return <Opening onComplete={showDashboard} />;
@@ -129,7 +118,7 @@ export default function App() {
   }
 
   return (
-    <div className={`gpu-preview-shell${agentOpen ? ' is-agent-open' : ''}`}>
+    <div className={`gpu-preview-shell${agentOpen || favoritesOpen ? ' is-agent-open' : ''}`}>
       <GpuNavigation
         models={models}
         selectedGpu={selectedGpu}
@@ -139,20 +128,12 @@ export default function App() {
         onApplyFilters={applyGpuFilters}
       />
       <div className="gpu-workspace-page">
-      <main id="main-content" className="gpu-preview-content" tabIndex={-1}>
-        <SectionIndex sections={sections} activeSection={activeSection} />
+      <main id="main-content" className="gpu-preview-content price-dashboard-content" tabIndex={-1}>
         <div className="gpu-section-stack">
-          {/* # 2026-11-05 | 클릭으로 선택한 GPU 모델명을 본문 상단에 크게 표시 */}
-          <header className="gpu-product-heading">
-            <h1>{selectedGpu}</h1>
-
-
-          </header>
-          {sections.map((section) => (
+          {sections.filter(section => section.id !== 'price-comparison').map((section) => (
             <section key={section.id} id={section.id} className="gpu-content-section" aria-labelledby={`${section.id}-title`}>
-              {section.id !== 'comparison-guide' && <h2 id={`${section.id}-title`}>{section.label}</h2>}
-              {section.id === 'price-comparison' && <MarketPriceHistory model={selectedGpu} filters={currentFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings} />}
-              {section.id === 'comparison-guide' && <ProviderList model={selectedGpu} filters={currentFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings} />}
+              {section.id === 'comparison-guide' && <ProviderList model={selectedGpu} filters={comparisonFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings}
+                distributionSelection={selectedDistribution} onClearDistribution={() => setDistributionSelection(null)} />}
               {/* # 2026-11-06 | 가격추이 상단에 선택 모델의 가격 요약 표시 */}
               {section.id === 'price-history' && <PriceSummary
                 model={selectedGpu}
@@ -160,6 +141,11 @@ export default function App() {
                 filterMetadataState={filterMetadataState}
                 billingType={filtersByModel[selectedGpu]?.billingType === 'all' ? filtersByModel[selectedGpu]?.summaryBillingType || 'on_demand' : filtersByModel[selectedGpu]?.billingType || 'on_demand'}
                 contractMonths={filtersByModel[selectedGpu]?.contractMonths}
+                historyPanel={<MarketPriceHistory compact model={selectedGpu} filters={currentFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings} />}
+                onSelectPriceRange={(range, query) => {
+                  setDistributionSelection({ key: distributionKey, range, billingType: query.billing_type, contractMonths: query.contract_months });
+                  document.getElementById('comparison-guide')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+                }}
                 onBillingTypeChange={(billingType, months) => setFiltersByModel(current => ({
                   ...current,
                   [selectedGpu]: {
@@ -178,7 +164,9 @@ export default function App() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }} />
       </div>
-      <AgentChat open={agentOpen} onOpenChange={setAgentOpen} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()} />
+      <AgentChat open={agentOpen} onOpenChange={value => { setAgentOpen(value); if (value) setFavoritesOpen(false); }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
+        favoritesOpen={favoritesOpen} favoriteCount={savedOfferings.favorites.length} onFavoritesToggle={() => { setFavoritesOpen(value => !value); setAgentOpen(false); }} />
+      {favoritesOpen && <FavoriteOfferingsPanel favoriteOfferings={favoriteOfferings} onClose={() => setFavoritesOpen(false)} />}
     </div>
   );
 }

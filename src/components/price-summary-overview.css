@@ -1,0 +1,35 @@
+/* # 2026-11-20 | 중앙값을 강조하는 요약 헤더. 서버 집계·가격 단위는 유지 */
+.price-overview-banner { position: relative; isolation: isolate; margin-bottom: 16px; }
+.price-overview-banner::before { content: ''; position: absolute; top: -24px; bottom: 0; left: 50%; width: var(--dashboard-workspace-width, 100%); transform: translateX(-50%); z-index: -1; border-radius: 0 16px 0 0; background: linear-gradient(180deg, #eceef1 0%, #f6f7f9 55%, #fff 100%); pointer-events: none; }
+:root[data-theme="dark"] .price-overview-banner::before { background: linear-gradient(180deg, #292c34 0%, #1d1f25 55%, #141518 100%); }
+.price-overview-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 16px; }
+.price-overview-title { min-width: 0; }
+.price-overview-title h1 { margin: 0; font-size: clamp(32px, 3.5vw, 42px); font-weight: 700; line-height: 1.2; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.price-overview-title h1 span { color: var(--theme-secondary); font-size: .6em; font-weight: 500; white-space: nowrap; }
+.price-overview-tabs { display: flex; flex-shrink: 0; align-items: center; padding: 3px; border-radius: 10px; background: var(--theme-soft); }
+.price-overview-tabs button { width: 76px; height: 30px; padding: 0 4px; border: 0; border-radius: 7px; background: transparent; color: var(--theme-secondary); font: inherit; font-size: 11px; }
+.price-overview-tabs button[aria-pressed="true"] { background: var(--theme-surface); color: var(--theme-text); box-shadow: 0 1px 3px #0000000a; font-weight: 600; }
+.price-overview-tabs button:hover { color: var(--theme-text); }
+.price-overview-heading + .price-overview-terms { height: 24px; margin: 0; padding: 2px 0; justify-content: flex-end; }
+.price-overview-terms.price-reserved-terms button { padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; }
+.price-overview-values { padding: 20px 0 8px; }
+.price-overview-prices { display: flex; align-items: baseline; gap: 12px; min-height: 58px; }
+.price-overview-median { color: #325bd3; font-size: 48px; font-weight: 700; line-height: 1.15; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.price-overview-range { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; padding-left: 12px; border-left: 1px solid var(--theme-line); color: var(--theme-text); font-size: 12px; }
+.price-overview-range strong { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price-overview-footer { display: flex; justify-content: flex-end; margin-top: 12px; }
+.price-overview-empty { margin: 12px 0 0; color: var(--theme-secondary); font-size: 12px; line-height: 1.6; }
+:root[data-theme="dark"] .price-overview-median { color: #8aabff; }
+@media (max-width: 1100px) {
+  .price-overview-heading { flex-wrap: wrap; gap: 16px; }
+}
+@media (max-width: 600px) {
+  .price-overview-banner::before { top: -16px; }
+  .price-overview-heading { padding-top: 8px; }
+  .price-overview-title h1 { font-size: 34px; }
+  .price-overview-tabs { width: 100%; }
+  .price-overview-tabs button { flex: 1; width: auto; }
+  .price-overview-median { font-size: 42px; }
+  .price-overview-prices { gap: 10px; }
+  .price-overview-range { padding-left: 10px; gap: 4px 6px; }
+}

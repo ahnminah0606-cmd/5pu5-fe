@@ -1,20 +1,17 @@
 // # 2026-11-13 | PRICE-001 서버 집계 원본을 유지하고 화면에서만 두 자리로 표시
 import { useEffect, useRef, useState } from 'react';
-import CostCalculator from './CostCalculator.jsx';
 import usePriceData from '../hooks/usePriceData.js';
 import { priceDataMode, priceFilterQuery } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
 import { selectedReservedTerm, contractTermLabel } from '../utils/contractTerms.js';
-import { summaryProviderRankings, priceChange } from '../utils/summaryPresentation.js';
-import { demoSummaryPresentation } from '../services/summaryPreview.js';
-import SummaryProviderTicker from './SummaryProviderTicker.jsx';
-import SummaryPriceChange from './SummaryPriceChange.jsx';
+import PriceDistribution from './PriceDistribution.jsx';
+import './price-summary-overview.css';
 
 const billingTypes = [
   ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'],
 ];
 
-export default function PriceSummary({ model, filters, billingType, contractMonths, onBillingTypeChange, filterMetadataState }) {
+export default function PriceSummary({ model, filters, billingType, contractMonths, onBillingTypeChange, filterMetadataState, onSelectPriceRange, historyPanel }) {
   const terms = filters.contractOptions || [];
   const selectedMonths = selectedReservedTerm(terms, contractMonths, true);
   const query = {
@@ -25,18 +22,10 @@ export default function PriceSummary({ model, filters, billingType, contractMont
   const state = filterMetadataState.status === 'success' ? priceState : filterMetadataState;
   const summary = state.data;
   const isPreview = priceDataMode === 'demo';
-  // 요약과 동일한 조건. 통계에는 품절도 포함되므로 재고 숨김은 순위에 전달하지 않는다.
+  // 분포는 요약과 동일한 조건으로 조회. 통계에는 품절도 포함한다.
   const providerState = usePriceData('providers', { ...query, include_unknown_stock: true },
-    { enabled: !isPreview && state.status === 'success' && !summary?.empty });
-  const preview = isPreview ? demoSummaryPresentation(query) : null;
-  const entries = summary?.empty ? [] : isPreview ? preview.entries
-    : providerState.status === 'success' ? summaryProviderRankings(providerState.data, query) : [];
-  // PRICE-001은 전일 값을 제공하지 않는다. API에서 주간/상품 변경 이력을 전일 통계로 대체하지 않음.
-  const changes = {
-    min: priceChange(summary?.min, preview?.previous?.min),
-    median: priceChange(summary?.median, preview?.previous?.median),
-    max: priceChange(summary?.max, preview?.previous?.max),
-  };
+    { enabled: state.status === 'success' && !summary?.empty });
+  const billingLabel = billingTypes.find(([key]) => key === billingType)?.[1];
   const values = [
     { label: '최저가', value: summary?.min },
     { label: '중앙값', value: summary?.median },
@@ -44,33 +33,45 @@ export default function PriceSummary({ model, filters, billingType, contractMont
   ];
 
   return <>
-    <div className="price-billing-tabs" role="group" aria-label="가격 현황 계약 유형">
+    <div className="price-overview-banner">
+    {/* # 2026-11-20 | 모델·계약·중앙값을 한 묶음으로, 최소·최대는 가격 범위로 표시 */}
+    <header className="price-overview-heading">
+      <div className="price-overview-title">
+        <h1 id="price-history-title">{model}<span> · {billingLabel}</span></h1>
+      </div>
+    <div className="price-overview-tabs" role="group" aria-label="가격 현황 계약 유형">
       {billingTypes.map(([key, label]) => <button key={key} type="button" aria-pressed={billingType === key} onClick={() => onBillingTypeChange(key, key === 'reserved' ? selectedMonths ?? 'all' : null)}>{label}</button>)}
     </div>
+    </header>
     {/* # 2026-11-09 | Reserved 선택 시에만 약정기간 버튼 표시 */}
-    <div className={`price-reserved-terms${billingType !== 'reserved' || !terms.length ? ' is-hidden' : ''}`} role="group" aria-label="약정기간" aria-hidden={billingType !== 'reserved' || !terms.length}>
+    <div className={`price-reserved-terms price-overview-terms${billingType !== 'reserved' || !terms.length ? ' is-hidden' : ''}`} role="group" aria-label="약정기간" aria-hidden={billingType !== 'reserved' || !terms.length}>
       {terms.map(months => <button key={months} type="button" aria-pressed={selectedMonths === months} onClick={() => onBillingTypeChange('reserved', months)}>{contractTermLabel(months)}</button>)}
     </div>
-    {/* # 2026-11-11 | PRICE-001: 정상 빈 응답도 기존 세 칸과 계산기를 유지하고 가격을 —로 표시 */}
     <PriceDataState state={state}>
     {/* # 2026-11-11 | 조건별 새 데이터에만 애니메이션을 다시 시작. 계산에는 최종 원본 가격 사용 */}
-    <div className="price-summary-values">
-    <AnimatedPriceValues key={JSON.stringify([query, values])} values={values} changes={changes} preview={isPreview} />
-    <div className="price-summary-footer">
-      {entries.length > 0 ? <SummaryProviderTicker key={JSON.stringify([query, entries])} entries={entries} />
-        : <span className="summary-provider-message">{summary?.empty ? '' : !isPreview && providerState.status === 'loading' ? '순위 확인 중…'
-          : !isPreview && providerState.status === 'error' ? <button type="button" onClick={providerState.retry}>순위 다시 확인</button> : '순위 데이터 없음'}</span>}
+    <div className="price-overview-values">
+    <AnimatedPriceValues key={JSON.stringify([query, values])} values={values} />
+    <div className="price-overview-footer">
       <span className="price-summary-unit">USD / GPU 1장 / 1시간</span>
     </div>
-    {summary?.empty && <p className="price-summary-empty-note" role="status">선택한 조건으로 집계할 {billingTypes.find(([key]) => key === billingType)?.[1]} 가격이 없어요. 다른 계약 유형이나 필터를 선택해 주세요.</p>}
+    {summary?.empty && <p className="price-overview-empty" role="status">선택한 조건으로 집계할 {billingLabel} 가격이 없어요. 다른 계약 유형이나 필터를 선택해 주세요.</p>}
     </div>
-    <CostCalculator minimumPrice={summary?.min} />
     </PriceDataState>
+    </div>
+    {/* # 2026-11-20 | 분포·추이를 같은 행에 배치. 요약 조회 실패와 추이 상태는 독립적으로 표시 */}
+    <div className={`price-chart-grid${historyPanel ? '' : ' is-single'}`}>
+      <PriceDistribution key={JSON.stringify(query)} query={query} demo={isPreview} onSelect={onSelectPriceRange}
+        state={state.status !== 'success' ? state : summary?.empty ? { status: 'success', data: [] } : providerState} />
+      {historyPanel && <section id="price-comparison" className="price-history-card" aria-labelledby="price-comparison-title">
+        <h2 id="price-comparison-title">가격 추이</h2>
+        {historyPanel}
+      </section>}
+    </div>
   </>;
 }
 
-// # 2026-11-11 | 처음 화면에 보일 때 세 가격을 동시에 목표 금액의 95%부터 0.5초 동안 천천히 도달. 반복 스크롤은 재실행하지 않음
-export function AnimatedPriceValues({ values, changes, preview = false }) {
+// # 2026-11-20 | 대표 중앙값은 목표 금액의 95%부터 0.5초 동안 도달. 가격 범위는 원본으로 표시
+export function AnimatedPriceValues({ values }) {
   const element = useRef(null);
   const [progress, setProgress] = useState(0.95);
   useEffect(() => {
@@ -106,15 +107,12 @@ export function AnimatedPriceValues({ values, changes, preview = false }) {
     };
   }, []);
 
-  return <dl ref={element} className="price-summary">
-    {values.map(({ label, value }, index) => <div key={label} className="price-summary-item">
-      <dt>{label}</dt>
-      <dd>
-        <span className="price-summary-value" aria-label={Number.isFinite(value) ? value.toFixed(2) : '가격 없음'}>
-          {Number.isFinite(value) ? (value * progress).toFixed(2) : '—'}
-        </span>
-        <div className="summary-change-slot"><SummaryPriceChange change={changes?.[['min', 'median', 'max'][index]]} preview={preview} /></div>
-      </dd>
-    </div>)}
-  </dl>;
+  const [minimum, median, maximum] = values;
+  const format = value => Number.isFinite(value) ? `$${value.toFixed(2)}` : '—';
+  return <div ref={element} className="price-overview-prices">
+    <strong className="price-overview-median" aria-label={`중앙값 ${format(median.value)}`}>
+      {Number.isFinite(median.value) ? `$${(median.value * progress).toFixed(2)}` : '—'}
+    </strong>
+    <div className="price-overview-range"><span>가격 범위</span><strong>{format(minimum.value)} – {format(maximum.value)}</strong></div>
+  </div>;
 }
