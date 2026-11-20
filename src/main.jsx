@@ -3,6 +3,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './styles.css';
+import './components/agent-panel.css';
 if (!['/', '/index.html'].includes(window.location.pathname)) {
   window.location.replace('/404.html');
 } else

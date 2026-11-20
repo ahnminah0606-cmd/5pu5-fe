@@ -1,4 +1,4 @@
-// # 2026-11-09 | 오른쪽 아래 마스코트로 여는 채팅 UI. 표시용 서비스 이름은 생략
+// # 2026-11-20 | 오른쪽 세로 탭으로 여는 채팅 패널. 기존 대화·SSE 처리는 유지
 import { useEffect, useId, useRef, useState } from 'react';
 import useAgentChat from '../hooks/useAgentChat.js';
 import ReactMarkdown from 'react-markdown';
@@ -11,14 +11,14 @@ const answerComponents = {
   table: ({ children }) => <div className="agent-answer-table" tabIndex={0} role="region" aria-label="답변 표"><table>{children}</table></div>,
 };
 
-export default function AgentChat({ model, filters }) {
-  const [open, setOpen] = useState(false);
+export default function AgentChat({ model, filters, open, onOpenChange }) {
   const [input, setInput] = useState('');
   const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 600px)').matches);
   const dialog = useRef(null);
   const id = useId();
   const field = useRef(null);
   const launcher = useRef(null);
+  const restoreFocus = useRef(false);
   const bottom = useRef(null);
   // # 2026-11-10 | 추천 질문은 클릭 즉시 전송하고 대화에 답변 표시
   const questions = [
@@ -37,7 +37,7 @@ export default function AgentChat({ model, filters }) {
     memory_gb_range: model === 'H100' && Array.isArray(filters.memory) ? filters.memory.map(value => Math.max(80, Math.min(94, value))) : null,
     price_usd_per_gpu_hour_range: filters.price,
   });
-  // # 2026-11-13 | 모바일 전체 화면과 데스크톱 플로팅 채팅을 동일한 대화 상태로 전환
+  // # 2026-11-20 | 모바일 전체 화면과 데스크톱 사이드 패널을 동일한 대화 상태로 전환
   useEffect(() => {
     const media = window.matchMedia('(max-width: 600px)');
     const update = () => setCompact(media.matches);
@@ -50,7 +50,7 @@ export default function AgentChat({ model, filters }) {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     // 전체 화면 뒤의 가격·메뉴에 키보드 포커스가 넘어가지 않도록 잠시 비활성화
-    const siblings = [...panel.parentElement.children].filter(element => element !== panel && element !== launcher.current);
+    const siblings = [...panel.parentElement.children].filter(element => element !== panel);
     const previousInert = siblings.map(element => element.inert);
     siblings.forEach(element => { element.inert = true; });
     const viewport = window.visualViewport;
@@ -70,9 +70,15 @@ export default function AgentChat({ model, filters }) {
       panel.style.removeProperty('--chat-visible-top');
     };
   }, [open, compact]);
-  useEffect(() => { if (open) field.current?.focus(); }, [open]);
+  useEffect(() => {
+    if (open) field.current?.focus({ preventScroll: true });
+    else if (restoreFocus.current) {
+      restoreFocus.current = false;
+      launcher.current?.focus({ preventScroll: true });
+    }
+  }, [open]);
   useEffect(() => { if (open) bottom.current?.scrollIntoView({ block: 'nearest' }); }, [open, chat.messages, chat.pending, chat.stage, chat.error]);
-  function close() { setOpen(false); launcher.current?.focus(); }
+  function close() { restoreFocus.current = true; onOpenChange(false); }
 
   return <>
     {open && <section ref={dialog} id={id} className="agent-chat" role="dialog" aria-modal={compact ? true : undefined} aria-label="GPU 가격 질문" onKeyDown={event => {
@@ -126,10 +132,14 @@ export default function AgentChat({ model, filters }) {
             </button>}
       </form>
     </section>}
-    <button ref={launcher} className="agent-chat-launcher" type="button" aria-label={open ? '채팅 닫기' : '채팅 열기'} aria-expanded={open} aria-controls={id} onClick={() => open ? close() : setOpen(true)}>
-      {/* # 2026-11-10 | 채팅이 닫혀 있을 때 마스코트 옆 질문 안내 말풍선 */}
-      {!open && <span className="agent-chat-invitation" aria-hidden="true">GPU 비교, 제가 도와드릴게요</span>}
-      <img src="/favicon.svg" alt="" width="48" height="48" />
-    </button>
+    {/* # 2026-11-20 | Gmail처럼 오른쪽 끝에 고정된 한 개의 도구 탭. 둥근 하단 버튼은 대체 */}
+    <aside className="agent-rail" aria-label="AI 도구">
+      <button ref={launcher} className="agent-rail-tab" type="button" aria-label={open ? '채팅 닫기' : '채팅 열기'}
+        aria-expanded={open} aria-controls={open ? id : undefined}
+        onClick={() => open ? close() : onOpenChange(true)}>
+        <img src="/favicon.svg" alt="" width="28" height="28" />
+        <span className="agent-rail-tooltip" aria-hidden="true">Agent</span>
+      </button>
+    </aside>
   </>;
 }

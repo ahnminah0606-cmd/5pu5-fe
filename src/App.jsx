@@ -29,6 +29,8 @@ export default function App() {
   // # 2026-11-05 | 로그인 없이 랜딩과 메인 화면 사이를 전환
   const [dashboard, setDashboard] = useState(() => new URLSearchParams(window.location.search).get('landing') !== '1');
   const [opening, setOpening] = useState(true);
+  // # 2026-11-20 | 채팅 열림을 화면과 공유해 넓은 화면에서만 패널 자리를 확보
+  const [agentOpen, setAgentOpen] = useState(false);
   // # 2026-11-11 | 공통 모델 목록을 한 번 조회하고 상단·푸터에 공유. 첫 선택은 응답 목록의 첫 모델
   const modelState = usePriceData('models', {});
   const models = visibleGpuModels(modelState.status === 'success' ? modelState.data : null);
@@ -127,7 +129,7 @@ export default function App() {
   }
 
   return (
-    <div className="gpu-preview-shell">
+    <div className={`gpu-preview-shell${agentOpen ? ' is-agent-open' : ''}`}>
       <GpuNavigation
         models={models}
         selectedGpu={selectedGpu}
@@ -136,6 +138,7 @@ export default function App() {
         filtersByModel={filtersByModel}
         onApplyFilters={applyGpuFilters}
       />
+      <div className="gpu-workspace-page">
       <main id="main-content" className="gpu-preview-content" tabIndex={-1}>
         <SectionIndex sections={sections} activeSection={activeSection} />
         <div className="gpu-section-stack">
@@ -170,11 +173,12 @@ export default function App() {
           ))}
         </div>
       </main>
-      <AgentChat model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()} />
       <Footer models={models} onAbout={showLanding} onGpuChange={(gpu) => {
         setSelectedGpu(gpu);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }} />
+      </div>
+      <AgentChat open={agentOpen} onOpenChange={setAgentOpen} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()} />
     </div>
   );
 }
