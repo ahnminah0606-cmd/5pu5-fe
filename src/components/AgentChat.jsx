@@ -11,7 +11,7 @@ const answerComponents = {
   table: ({ children }) => <div className="agent-answer-table" tabIndex={0} role="region" aria-label="답변 표"><table>{children}</table></div>,
 };
 
-export default function AgentChat({ model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0 }) {
+export default function AgentChat({ model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, onHomeSelect, onCostSelect, costSelected = false }) {
   const [input, setInput] = useState('');
   const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 600px)').matches);
   const dialog = useRef(null);
@@ -133,7 +133,7 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
       </form>
     </section>}
     {/* # 2026-11-20 | Gmail처럼 오른쪽 끝에 고정된 한 개의 도구 탭. 둥근 하단 버튼은 대체 */}
-    <aside className="agent-rail" aria-label="AI 도구">
+    <aside className="agent-rail" aria-label="화면과 도구">
       <button ref={launcher} className="agent-rail-tab" type="button" aria-label={open ? '채팅 닫기' : '채팅 열기'}
         aria-expanded={open} aria-controls={open ? id : undefined}
         onClick={() => open ? close() : onOpenChange(true)}>
@@ -144,6 +144,22 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
         <svg width="25" height="25" viewBox="0 0 24 24" fill="#ffe697" stroke="#d9b65d" strokeWidth="1.1" strokeLinejoin="round" aria-hidden="true"><path d="M11.1 3.9Q12 2.1 12.9 3.9L15.1 8.3Q15.3 8.7 15.8 8.8L20.6 9.5Q22.6 9.8 21.1 11.2L17.6 14.6Q17.2 14.9 17.3 15.4L18.1 20.2Q18.4 22.2 16.6 21.2L12.4 19Q12 18.8 11.6 19L7.4 21.2Q5.6 22.2 5.9 20.2L6.7 15.4Q6.8 14.9 6.4 14.6L2.9 11.2Q1.4 9.8 3.4 9.5L8.2 8.8Q8.7 8.7 8.9 8.3Z" /></svg>
         {favoriteCount > 0 && <span className="favorites-rail-count" aria-hidden="true">{favoriteCount}</span>}
         <span className="agent-rail-tooltip" aria-hidden="true">즐겨찾기</span>
+      </button>}
+      {onHomeSelect && <button className="agent-rail-tab home-rail-tab" type="button" aria-label="홈 · 가격 비교 보기" aria-pressed={!costSelected}
+        aria-controls="workspace-prices" onClick={onHomeSelect}>
+        {/* # 2026-11-24 | 상단 서비스 이름 탭 대신 집 모양으로 기존 가격 화면에 돌아간다. */}
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9" />
+        </svg>
+        <span className="agent-rail-tooltip" aria-hidden="true">홈</span>
+      </button>}
+      {onCostSelect && <button className="agent-rail-tab cost-rail-tab" type="button" aria-label="원가계산 보기" aria-pressed={costSelected}
+        aria-controls="workspace-cost" onClick={onCostSelect}>
+        {/* # 2026-11-24 | 원가계산 바로가기의 + / − 픽토그램. 펼침/접힘 기호가 아닌 탭 아이콘이다. */}
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+          <path d="M4 9h6M7 6v6M10.5 17 13.5 7M14 15h6" />
+        </svg>
+        <span className="agent-rail-tooltip" aria-hidden="true">원가계산</span>
       </button>}
     </aside>
   </>;

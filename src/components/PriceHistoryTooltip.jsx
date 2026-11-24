@@ -3,7 +3,15 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { lastCheckedLabel } from '../utils/favoriteListingStatus.js';
 import { contractTermLabel } from '../utils/contractTerms.js';
+import { historyLineDash } from '../utils/historyLineStyle.js';
 const billing = { on_demand: 'On-Demand', spot: 'Spot', reserved: 'Reserved', custom: 'Custom' };
+const billingKeys = { on_demand: 'ON_DEMAND', spot: 'SPOT', reserved: 'RESERVATION', custom: 'CUSTOM' };
+function SeriesMark({ line }) {
+  return <svg className="history-series-mark" width="28" height="12" viewBox="0 0 28 12" aria-hidden="true" style={{ color: line.color }}>
+    <line x1="1" y1="6" x2="27" y2="6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeDasharray={historyLineDash(line)} />
+    <circle cx="14" cy="6" r="3" fill="currentColor" />
+  </svg>;
+}
 export default function PriceHistoryTooltip({ position, anchor, offer, row, date, interval = 'weekly', timeZone = 'UTC', marketRows = [] }) {
   const root = useRef(null);
   const [size, setSize] = useState({ width: 280, height: 160 });
@@ -37,7 +45,7 @@ export default function PriceHistoryTooltip({ position, anchor, offer, row, date
         {offer.logo && !brokenLogo ? <img src={offer.logo} alt="" width="28" height="28" onError={() => setBrokenLogo(true)} />
           : <span className="price-history-hover-logo" aria-hidden="true">{offer.providerName[0]}</span>}
         <div><strong>{offer.providerName}</strong><span>{offer.productName}</span></div>
-        <i style={{ background: offer.color }} aria-hidden="true" />
+        <SeriesMark line={{ key: offer.key || billingKeys[offer.billingType], favorite: true, offer, color: offer.color }} />
       </div>
       <div className="price-history-hover-spec">{offer.aggregate === 'provider'
         ? `${offer.billingType === 'all' ? '전체 계약' : billing[offer.billingType]} · 상품 ${row?.offering_count ?? offer.sampleCount}개 기준`
@@ -52,7 +60,7 @@ export default function PriceHistoryTooltip({ position, anchor, offer, row, date
       <strong>{date} 시장 가격</strong>
       <small>{interval === 'daily' ? '일별' : '주간'} 중앙값 · {timeZone === 'Asia/Seoul' ? '한국 날짜 기준' : 'UTC 기준'}</small>
       <table><thead><tr><th>구분</th><th>중앙값</th><th>가격 범위</th><th>사업자</th><th>상품</th></tr></thead>
-        <tbody>{marketRows.map(line => <tr key={line.id}><th><i style={{ background: line.color }} />{line.label}</th><td>${line.row.median_price.toFixed(2)}</td><td>${line.row.min_price.toFixed(2)}–${line.row.max_price.toFixed(2)}</td><td>{line.row.provider_count ?? '—'}</td><td>{line.row.offering_count ?? '—'}</td></tr>)}</tbody>
+        <tbody>{marketRows.map(line => <tr key={line.id}><th><SeriesMark line={line} />{line.label}</th><td>${line.row.median_price.toFixed(2)}</td><td>${line.row.min_price.toFixed(2)}–${line.row.max_price.toFixed(2)}</td><td>{line.row.provider_count ?? '—'}</td><td>{line.row.offering_count ?? '—'}</td></tr>)}</tbody>
       </table>
     </>}
   </div>, document.body);

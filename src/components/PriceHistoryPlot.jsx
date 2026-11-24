@@ -6,6 +6,7 @@ import { historyLabelPositions } from '../utils/historyLabels.js';
 import { historyScaleCeiling } from '../utils/historyScale.js';
 import { historyPath } from '../utils/historyCadence.js';
 import { historyPlotLayout } from '../utils/historyPlotLayout.js';
+import { historyLineDash } from '../utils/historyLineStyle.js';
 const timestamp = date => Date.parse(`${date}T00:00:00Z`);
 const dateLabel = time => `${new Date(time).getUTCMonth() + 1}/${new Date(time).getUTCDate()}`;
 
@@ -24,15 +25,19 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
   const hasFrame = keepEmptyFrame || hasRows || axisRows.length > 0 || axisCurrentOffers.length > 0;
   useEffect(() => {
     if (!hasFrame || !root.current) return;
-    const container = root.current.closest('.gpu-section-stack');
+    const element = root.current;
+    const container = element.closest('.gpu-section-stack');
     const measure = () => {
-      const width = root.current.getBoundingClientRect().width;
+      // 탭을 숨기거나 모델을 바꾼 뒤 도착한 ResizeObserver 알림은 이전 차트를 갱신하지 않는다.
+      if (!element.isConnected) return;
+      const width = element.getBoundingClientRect().width;
+      if (width <= 0) return;
       const stacked = container ? container.getBoundingClientRect().width <= 880 : width < 600;
       setSize(previous => previous.width === width && previous.stacked === stacked ? previous : { width, stacked });
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(root.current);
+    observer.observe(element);
     if (container) observer.observe(container);
     return () => observer.disconnect();
   }, [hasFrame]);
@@ -81,7 +86,7 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
   }))), { scale: fontScale, bottom: Math.min(plotBottom + 22, viewHeight - 40) });
   const renderLayer = lines => <>
     {lines.map(line => <g key={line.id} data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
-      <path data-series-id={line.id} aria-label={line.label} d={path(line.rows)} fill="none" stroke={line.color} strokeWidth={line.favorite ? '2.2' : '2.6'} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={line.offer?.aggregate === 'provider' || line.key === 'ON_DEMAND' ? undefined : line.favorite && line.key === 'SPOT' ? '2 4' : '6 4'} />
+      <path data-series-id={line.id} aria-label={line.label} d={path(line.rows)} fill="none" stroke={line.color} strokeWidth={line.favorite ? '2.2' : '2.6'} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={historyLineDash(line)} />
       {line.favorite && <path d={path(line.rows)} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke" />}
     </g>)}
     {entered && <g className="market-history-annotations">

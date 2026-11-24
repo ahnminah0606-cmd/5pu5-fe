@@ -1,5 +1,5 @@
 // # 2026-11-05 | GPU 선택 상태와 양쪽 여백·스크롤 인덱스를 구성하는 메인 화면
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import GpuNavigation from './components/GpuNavigation.jsx';
 import Landing from './components/Landing.jsx';
 import Footer from './components/Footer.jsx';
@@ -9,6 +9,7 @@ import MarketPriceHistory from './components/MarketPriceHistory.jsx';
 import ProviderList from './components/ProviderList.jsx';
 import AgentChat from './components/AgentChat.jsx';
 import FavoriteOfferingsPanel from './components/FavoriteOfferingsPanel.jsx';
+import CostCalculatorWorkspace from './components/CostCalculatorWorkspace.jsx';
 import { createDefaultFilters } from './utils/filterDefaults.js';
 import usePriceData from './hooks/usePriceData.js';
 import { visibleGpuModels } from './utils/gpuModels.js';
@@ -32,6 +33,16 @@ export default function App() {
   // # 2026-11-20 | 채팅 열림을 화면과 공유해 넓은 화면에서만 패널 자리를 확보
   const [agentOpen, setAgentOpen] = useState(false);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
+  // # 2026-11-24 | 가격 화면을 재생성하지 않고 탭만 전환해 회사 선택·목록·입력값을 유지한다.
+  const [workspace, setWorkspace] = useState(() => window.location.hash === '#cost-calculator' ? 'cost' : 'prices');
+  const workspaceScroll = useRef({ prices: 0, cost: 0 });
+  function selectWorkspace(next) {
+    if (next === workspace) return;
+    workspaceScroll.current[workspace] = window.scrollY;
+    setWorkspace(next);
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${next === 'cost' ? '#cost-calculator' : '#price-history'}`);
+    requestAnimationFrame(() => window.scrollTo({ top: workspaceScroll.current[next], behavior: 'instant' }));
+  }
   // # 2026-11-11 | 공통 모델 목록을 한 번 조회하고 상단·푸터에 공유. 첫 선택은 응답 목록의 첫 모델
   const modelState = usePriceData('models', {});
   const models = visibleGpuModels(modelState.status === 'success' ? modelState.data : null);
@@ -74,6 +85,8 @@ export default function App() {
   function showDashboard() {
     setOpening(false);
     setDashboard(true);
+    setWorkspace('prices');
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#price-history`);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -84,7 +97,7 @@ export default function App() {
   }
 
   // # 2026-11-05 | 회전이 끝나면 소개 페이지를 거치지 않고 메인으로 바로 이동
-  if (opening) return <Opening onComplete={showDashboard} />;
+  if (opening) return <Opening onComplete={() => { setOpening(false); setDashboard(true); window.scrollTo({ top: 0, behavior: 'instant' }); }} />;
 
   if (!dashboard) {
     return (
@@ -122,13 +135,14 @@ export default function App() {
       <GpuNavigation
         models={models}
         selectedGpu={selectedGpu}
-        onGpuChange={setSelectedGpu}
+        onGpuChange={gpu => { setSelectedGpu(gpu); selectWorkspace('prices'); }}
         onHome={showDashboard}
         filtersByModel={filtersByModel}
-        onApplyFilters={applyGpuFilters}
+        onApplyFilters={(model, filters) => { applyGpuFilters(model, filters); selectWorkspace('prices'); }}
       />
       <div className="gpu-workspace-page">
       <main id="main-content" className="gpu-preview-content price-dashboard-content" tabIndex={-1}>
+        <div className="workspace-panel" role="region" id="workspace-prices" aria-label="가격 비교" hidden={workspace !== 'prices'}>
         <div className="gpu-section-stack">
           {sections.filter(section => section.id !== 'price-comparison').map((section) => (
             <section key={section.id} id={section.id} className="gpu-content-section" aria-labelledby={`${section.id}-title`}>
@@ -161,13 +175,20 @@ export default function App() {
             </section>
           ))}
         </div>
+        </div>
+        <div className="workspace-panel" role="region" id="workspace-cost" aria-label="원가계산" hidden={workspace !== 'cost'}>
+          <CostCalculatorWorkspace models={models} defaultModel={selectedGpu} onShowPrices={gpu => { setSelectedGpu(gpu); selectWorkspace('prices'); }} />
+        </div>
       </main>
       <Footer models={models} onAbout={showLanding} onGpuChange={(gpu) => {
         setSelectedGpu(gpu);
+        selectWorkspace('prices');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }} />
       </div>
       <AgentChat open={agentOpen} onOpenChange={value => { setAgentOpen(value); if (value) setFavoritesOpen(false); }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
+        onHomeSelect={() => { setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('prices'); }}
+        costSelected={workspace === 'cost'} onCostSelect={() => { setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('cost'); }}
         favoritesOpen={favoritesOpen} favoriteCount={savedOfferings.favorites.length} onFavoritesToggle={() => { setFavoritesOpen(value => !value); setAgentOpen(false); }} />
       {favoritesOpen && <FavoriteOfferingsPanel favoriteOfferings={favoriteOfferings} onClose={() => setFavoritesOpen(false)} />}
     </div>

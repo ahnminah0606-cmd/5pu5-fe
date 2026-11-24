@@ -50,6 +50,8 @@
 .agent-rail-tab img { display: block; width: 28px; height: 28px; }
 .agent-rail-tab:hover, .agent-rail-tab[aria-expanded="true"] { background: var(--theme-selected); }
 .agent-rail-tab:active { transform: scale(.94); }
+.home-rail-tab, .cost-rail-tab { margin-top: 18px; }
+.home-rail-tab[aria-pressed="true"], .cost-rail-tab[aria-pressed="true"] { background: var(--theme-selected); }
 :root[data-theme="dark"] .agent-rail-tab img { filter: invert(1); }
 
 /* # 2026-11-20 | 기본 title과 중복되지 않는 Gmail형 설명. 마우스·키보드 초점에만 표시 */
@@ -166,12 +168,14 @@
 
 /* 작은 화면에서는 본문을 누르지 않고 기존 전체화면 채팅·키보드 대응을 유지한다. */
 @media (max-width: 600px) {
-  /* # 2026-11-24 | 본문 오른쪽 48px를 돌려주고 세 도구는 하단에 같은 간격으로 배치 */
+  /* # 2026-11-24 | 홈·원가계산을 포함한 다섯 도구를 하단 같은 간격으로 배치 */
   .gpu-preview-shell { --agent-rail-width: 0px; --mobile-toolbar-height: 57px; padding-bottom: calc(var(--mobile-toolbar-height) + env(safe-area-inset-bottom, 0px)); }
-  .gpu-preview-shell .agent-rail { inset: auto 0 0; width: 100%; height: calc(var(--mobile-toolbar-height) + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; padding: 6px 0 calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--theme-line); background: var(--theme-nav); }
+  .gpu-preview-shell .agent-rail { inset: auto 0 0; width: 100%; height: calc(var(--mobile-toolbar-height) + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 6px 0 calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--theme-line); background: var(--theme-nav); }
   .agent-rail-tab { width: 44px; height: 44px; justify-self: center; }
   .agent-rail-tab:first-child { grid-column: 2; }
   .agent-rail .agent-rail-tab.favorites-rail-tab { grid-column: 3; margin-top: 0; }
+  .agent-rail .agent-rail-tab.home-rail-tab { grid-column: 4; margin-top: 0; }
+  .agent-rail .agent-rail-tab.cost-rail-tab { grid-column: 5; margin-top: 0; }
   .agent-rail-tooltip { top: auto; right: auto; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); }
   .gpu-preview-shell.is-agent-open .agent-rail { display: none; }
   .gpu-preview-shell .agent-chat {

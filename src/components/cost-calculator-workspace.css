@@ -1,0 +1,90 @@
+/* # 2026-11-24 | 명하님 시안의 입력/결과 2열 구조를 기존 서비스의 테마·정렬 기준에 맞춘다. */
+.gpu-preview-shell .price-dashboard-content { row-gap: 0; align-content: start; }
+.workspace-panel { min-width: 0; width: 100%; }
+.workspace-panel[hidden] { display: none; }
+.cost-workspace { --cost-inset: 24px; padding-bottom: 16px; }
+.cost-workspace-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.cost-workspace h1 { margin: 0; font-size: 32px; line-height: 1.3; letter-spacing: -.04em; font-weight: 650; }
+.cost-workspace-heading p { margin: 10px 0 0; color: var(--theme-secondary); font-size: 14px; line-height: 1.7; }
+.cost-workspace button, .cost-workspace input, .cost-workspace select { font-family: inherit; }
+.cost-text-button { flex-shrink: 0; padding: 8px 0 8px 12px; border: 0; background: transparent; color: var(--theme-secondary); font-size: 13px; }
+.cost-workspace-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 24px; }
+.cost-input-stack, .cost-results-stack { display: grid; min-width: 0; gap: 24px; }
+.cost-results-stack { position: sticky; top: calc(var(--dashboard-header-height) + 24px); }
+.cost-card { min-width: 0; padding: var(--cost-inset); border: 1px solid var(--theme-line); border-radius: 9px; background: var(--theme-surface); }
+.cost-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin-bottom: 20px; }
+.cost-card h2 { margin: 0; font-size: 18px; line-height: 1.5; font-weight: 600; }
+.cost-card-heading > span { color: var(--theme-secondary); font-size: 12px; white-space: nowrap; }
+.cost-invoice-placeholder { display: flex; align-items: center; gap: 14px; padding: 18px; margin-bottom: 24px; border: 1px dashed var(--theme-line); border-radius: 7px; background: var(--theme-soft); }
+.cost-invoice-placeholder > svg { flex-shrink: 0; color: var(--theme-secondary); }
+.cost-invoice-placeholder strong { font-size: 14px; font-weight: 500; }
+.cost-invoice-placeholder p { margin: 5px 0 0; font-size: 12px; color: var(--theme-secondary); line-height: 1.7; }
+.cost-fields-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
+.cost-field { display: flex; flex-direction: column; min-width: 0; gap: 8px; color: var(--theme-text); font-size: 13px; line-height: 1.5; }
+.cost-field > span:first-child { min-height: 20px; }
+.cost-input-wrap { display: flex; align-items: center; min-width: 0; border: 1px solid transparent; border-radius: 6px; background: var(--theme-soft); }
+.cost-input-wrap:focus-within { outline: 2px solid var(--history-on-demand); outline-offset: 2px; }
+.cost-input-wrap > input { min-width: 0; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; outline: 0; background: transparent; color: var(--theme-text); font-size: 14px; font-variant-numeric: tabular-nums; }
+.cost-input-wrap > input:focus-visible { outline: 0; }
+.cost-input-wrap > input::placeholder { color: var(--theme-muted); font-size: 12px; }
+.cost-input-wrap > input:invalid { box-shadow: inset 0 -2px #c04747; }
+.cost-input-wrap > span { flex-shrink: 0; padding-right: 12px; color: var(--theme-secondary); font-size: 12px; }
+.cost-field select { min-width: 0; min-height: 44px; padding: 10px 32px 10px 12px; border: 1px solid transparent; border-radius: 6px; background-color: var(--theme-soft); color: var(--theme-text); font-size: 14px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%2385858c' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E"); background-position: right 12px center; background-repeat: no-repeat; }
+.cost-additional-fields { padding: 20px 0; margin-top: 20px; border-top: 1px solid var(--theme-line); border-bottom: 1px solid var(--theme-line); }
+.cost-additional-fields summary { cursor: pointer; color: var(--theme-secondary); font-size: 13px; }
+.cost-additional-fields[open] .cost-fields-grid { margin-top: 20px; }
+.cost-input-total { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 20px; font-size: 13px; }
+.cost-input-total strong { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cost-card-note { margin: 12px 0 0; font-size: 12px; color: var(--theme-secondary); line-height: 1.7; }
+.cost-submit-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--theme-line); }
+.cost-submit-row > span { color: var(--theme-secondary); font-size: 12px; line-height: 1.7; }
+.cost-submit-row button { min-height: 42px; border: 0; border-radius: 6px; padding: 10px 16px; background: var(--theme-soft); color: var(--theme-muted); white-space: nowrap; cursor: not-allowed; font-size: 13px; }
+.cost-example-toggle { flex-shrink: 0; min-height: 36px; padding: 6px 10px; border: 1px solid var(--theme-line); border-radius: 6px; background: transparent; color: var(--theme-secondary); font-size: 12px; }
+.cost-example-toggle[aria-pressed="true"] { color: var(--theme-text); background: var(--theme-soft); }
+.cost-result-empty { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; min-height: 320px; padding: 24px 0; text-align: center; }
+.cost-result-empty svg { color: var(--theme-muted); }
+.cost-result-empty strong { font-size: 16px; font-weight: 500; }
+.cost-result-empty p { margin: 0; color: var(--theme-secondary); font-size: 13px; line-height: 1.9; }
+.cost-example-notice { margin: 0 0 24px; padding: 12px 14px; border-radius: 6px; background: var(--theme-soft); color: var(--theme-secondary); font-size: 12px; line-height: 1.8; }
+.cost-result-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-block: 8px; }
+.cost-result-values > div { display: grid; gap: 12px; }
+.cost-result-values > div > span { color: var(--theme-secondary); font-size: 13px; }
+.cost-result-values strong { color: var(--theme-text); font-size: clamp(26px, 2.4vw, 38px); font-weight: 650; line-height: 1.2; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.cost-result-values > div:last-child strong { color: var(--history-on-demand); }
+.cost-result-values small { margin-left: 5px; color: var(--theme-secondary); font-size: 14px; font-weight: 400; letter-spacing: 0; }
+.cost-result-unit { margin: 16px 0 24px; font-size: 12px; color: var(--theme-secondary); }
+.cost-example-assumptions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; margin: 0; }
+.cost-example-assumptions > div { padding: 14px 0; border-top: 1px solid var(--theme-line); }
+.cost-example-assumptions dt { color: var(--theme-secondary); font-size: 12px; line-height: 1.7; }
+.cost-example-assumptions dd { margin: 6px 0 0; font-size: 14px; line-height: 1.7; }
+.cost-market-link { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.cost-market-link h2 { font-size: 16px; }
+.cost-market-link p { margin: 8px 0 0; color: var(--theme-secondary); font-size: 13px; line-height: 1.7; }
+.cost-market-link button { flex-shrink: 0; min-height: 42px; padding: 8px 12px; border: 1px solid var(--theme-line); border-radius: 6px; background: var(--theme-soft); color: var(--theme-text); font-size: 12px; }
+:root[data-theme="dark"] .cost-input-wrap, :root[data-theme="dark"] .cost-field select { border-color: #50545f; }
+@media (max-width: 1023px) {
+  .cost-workspace-grid { grid-template-columns: minmax(0, 1fr); }
+  .cost-results-stack { position: static; }
+  .cost-result-empty { min-height: 220px; }
+}
+@media (max-width: 600px) {
+  .cost-workspace { --cost-inset: 16px; }
+  .cost-workspace h1 { font-size: 28px; }
+  .cost-workspace-heading { align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+  .cost-workspace-heading p { font-size: 13px; }
+  .cost-workspace-grid, .cost-input-stack, .cost-results-stack { gap: 16px; }
+  .cost-card-heading { flex-wrap: wrap; }
+  .cost-card h2 { font-size: 17px; }
+  .cost-fields-grid { gap: 18px 12px; }
+  .cost-field { font-size: 12px; }
+  .cost-field input, .cost-field select { font-size: 16px; }
+  .cost-submit-row, .cost-market-link { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .cost-submit-row button { width: 100%; }
+  .cost-result-values strong { font-size: 30px; }
+}
+@media (max-width: 360px) {
+  .cost-fields-grid { grid-template-columns: minmax(0, 1fr); }
+  .cost-example-assumptions { grid-template-columns: minmax(0, 1fr); }
+  .cost-result-values { gap: 12px; }
+  .cost-result-values strong { font-size: 26px; }
+}

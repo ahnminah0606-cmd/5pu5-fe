@@ -1,6 +1,8 @@
 /* # 2026-11-20 | 넓은 본문과 1:2 그래프 배치. 상단바·Agent 레일은 기존 위치 유지 */
 .gpu-preview-shell {
   border-radius: 16px;
+  /* # 2026-11-24 | 기존 그림자 강도는 유지하고 안쪽 본문이 아닌 바깥 프레임에 적용한다. */
+  box-shadow: 0 0 6px rgba(0, 0, 0, .08), 0 0 28px rgba(0, 0, 0, .16);
   padding-top: var(--dashboard-header-height);
   --dashboard-max-width: 1480px;
   --dashboard-gutter: 24px;
@@ -38,8 +40,8 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
   width: 38px;
   height: 38px;
 }
-.gpu-preview-shell .gpu-workspace-page { margin-top: 0; border-radius: 0; box-shadow: 0 0 6px rgba(0, 0, 0, .08), 0 0 28px rgba(0, 0, 0, .16); }
-:root[data-theme="dark"] .gpu-preview-shell .gpu-workspace-page { box-shadow: 0 0 8px rgba(0, 0, 0, .3), 0 0 30px rgba(0, 0, 0, .48); }
+.gpu-preview-shell .gpu-workspace-page { margin-top: 0; border-radius: 0; box-shadow: none; }
+:root[data-theme="dark"] .gpu-preview-shell { box-shadow: 0 0 8px rgba(0, 0, 0, .3), 0 0 30px rgba(0, 0, 0, .48); }
 /* 레일이 바깥 그림자를 덮지 않도록 바탕은 뒤의 회색 프레임을 사용한다. */
 .gpu-preview-shell .agent-rail { background: transparent; }
 .gpu-preview-shell .gpu-workspace-page .price-dashboard-content {
@@ -101,6 +103,6 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
   .gpu-preview-shell .agent-rail { background: var(--theme-nav); }
   .gpu-preview-shell .gpu-hover-panel-box { max-height: calc(100dvh - var(--dashboard-header-height) - var(--mobile-toolbar-height) - env(safe-area-inset-bottom, 0px) - 24px); }
   /* 하나뿐인 테마 버튼을 하단 도구의 첫 칸에 배치해 상태·키보드 동작을 그대로 유지한다. */
-  .gpu-preview-shell > .gpu-navigation > .theme-toggle { position: fixed; z-index: 52; top: auto; right: auto; left: calc(100% / 6 - 22px); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; }
+  .gpu-preview-shell > .gpu-navigation > .theme-toggle { position: fixed; z-index: 52; top: auto; right: auto; left: calc(100% / 10 - 22px); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; }
   .gpu-preview-shell.is-agent-open > .gpu-navigation > .theme-toggle { display: none; }
 }
