@@ -15,10 +15,20 @@
 .cost-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin-bottom: 20px; }
 .cost-card h2 { margin: 0; font-size: 18px; line-height: 1.5; font-weight: 600; }
 .cost-card-heading > span { color: var(--theme-secondary); font-size: 12px; white-space: nowrap; }
-.cost-invoice-placeholder { display: flex; align-items: center; gap: 14px; padding: 18px; margin-bottom: 24px; border: 1px dashed var(--theme-line); border-radius: 7px; background: var(--theme-soft); }
+.cost-invoice-placeholder { display: flex; align-items: center; width: 100%; gap: 14px; padding: 18px; margin-bottom: 10px; border: 1px dashed var(--theme-line); border-radius: 7px; background: var(--theme-soft); color: var(--theme-text); text-align: left; cursor: pointer; }
 .cost-invoice-placeholder > svg { flex-shrink: 0; color: var(--theme-secondary); }
+.cost-invoice-placeholder > span { min-width: 0; }
 .cost-invoice-placeholder strong { font-size: 14px; font-weight: 500; }
-.cost-invoice-placeholder p { margin: 5px 0 0; font-size: 12px; color: var(--theme-secondary); line-height: 1.7; }
+.cost-invoice-file-hint { display: block; margin-top: 5px; font-size: 12px; color: var(--theme-secondary); line-height: 1.7; }
+.cost-invoice-placeholder:disabled { cursor: wait; }
+.cost-invoice-help { margin: 0 0 24px; font-size: 12px; color: var(--theme-secondary); line-height: 1.7; }
+.cost-invoice-feedback { margin: -8px 0 24px; font-size: 12px; color: var(--theme-secondary); line-height: 1.8; overflow-wrap: anywhere; }
+.cost-invoice-feedback p { margin: 0; }
+.cost-invoice-feedback details { margin-top: 8px; }
+.cost-invoice-feedback summary { cursor: pointer; }
+.cost-invoice-feedback ul { padding-left: 18px; margin: 8px 0 0; }
+.cost-invoice-error { color: #b33d3d; }
+:root[data-theme="dark"] .cost-invoice-error { color: #ffaaaa; }
 .cost-fields-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
 .cost-field { display: flex; flex-direction: column; min-width: 0; gap: 8px; color: var(--theme-text); font-size: 13px; line-height: 1.5; }
 .cost-field > span:first-child { min-height: 20px; }
