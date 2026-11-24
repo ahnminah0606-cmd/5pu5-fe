@@ -1,12 +1,14 @@
 /* # 2026-11-20 | 넓은 본문과 1:2 그래프 배치. 상단바·Agent 레일은 기존 위치 유지 */
 .gpu-preview-shell {
-  padding-top: 54px;
+  border-radius: 16px;
+  padding-top: var(--dashboard-header-height);
   --dashboard-max-width: 1480px;
   --dashboard-gutter: 24px;
   --dashboard-workspace-width: calc(100vw - var(--agent-rail-width));
 }
 /* 본문과 같은 가로 기준선. 테마 버튼은 우측 도구 레일 상단에 별도로 둔다. */
 .gpu-preview-shell > .gpu-navigation {
+  border-radius: 16px 16px 0 0;
   position: fixed;
   inset: 0 0 auto;
   --nav-filter-width: min(780px, calc(100% - var(--agent-rail-width) - var(--dashboard-gutter) * 2));
@@ -36,32 +38,42 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
   width: 38px;
   height: 38px;
 }
-.gpu-preview-shell .gpu-workspace-page { margin-top: 0; }
+.gpu-preview-shell .gpu-workspace-page { margin-top: 0; border-radius: 0; box-shadow: 0 0 6px rgba(0, 0, 0, .08), 0 0 28px rgba(0, 0, 0, .16); }
+:root[data-theme="dark"] .gpu-preview-shell .gpu-workspace-page { box-shadow: 0 0 8px rgba(0, 0, 0, .3), 0 0 30px rgba(0, 0, 0, .48); }
+/* 레일이 바깥 그림자를 덮지 않도록 바탕은 뒤의 회색 프레임을 사용한다. */
+.gpu-preview-shell .agent-rail { background: transparent; }
 .gpu-preview-shell .gpu-workspace-page .price-dashboard-content {
   width: calc(100% - var(--dashboard-gutter) * 2);
   max-width: var(--dashboard-max-width);
   padding: 24px 0;
   grid-template-columns: minmax(0, 1fr);
 }
-.price-dashboard-content .gpu-section-stack { container-type: inline-size; }
+.price-dashboard-content .gpu-section-stack {
+  container-type: inline-size;
+  /* # 2026-11-24 | 세 차트 박스의 모서리 여백을 한 기준으로 공유 */
+  --chart-card-inset: 24px;
+  /* 제목·조작부의 자리를 뺀 뒤 SVG 비율 그대로 축소해 하단 여백을 보존 */
+  --chart-plot-max-width: calc((var(--comparison-panel-height) - var(--chart-card-inset) * 2 - 104px) * 760 / 230);
+}
 .price-dashboard-content .price-overview-values { padding-top: 4px; padding-bottom: 20px; }
 .price-chart-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: stretch; margin-bottom: 24px; }
 .price-chart-grid.is-single { grid-template-columns: minmax(0, 1fr); }
-.price-chart-grid > .price-distribution, .price-history-card { min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--theme-line); border-radius: 9px; background: var(--theme-surface); }
+.price-chart-grid > .price-distribution, .price-history-card { min-width: 0; margin: 0; padding: var(--chart-card-inset); border: 1px solid var(--theme-line); border-radius: 9px; background: var(--theme-surface); }
 .price-chart-grid > .price-distribution { display: flex; flex-direction: column; }
 .price-chart-grid .price-distribution-heading h3, .price-dashboard-content .price-history-card h2 { margin: 0; font-size: 18px; line-height: 1.5; font-weight: 600; }
-.price-chart-grid .price-distribution-chart { flex: 1; min-height: 210px; height: auto; padding: 32px 0 0; gap: 10px; }
+.price-chart-grid .price-distribution-chart { flex: 1; min-height: 210px; height: auto; padding: 56px 8px 0; gap: 10px; }
 .price-chart-grid .price-distribution-track::after { left: -5px; right: -5px; }
-.price-chart-grid .price-distribution-note { font-size: 9px; }
+.price-chart-grid .price-distribution-note { font-size: 9px; margin-top: 12px; line-height: 1.6; }
 .price-history-card { scroll-margin-top: 92px; }
-.price-history-card .market-history { padding: 10px 0 0; }
+.price-history-card .market-history { padding: 12px 0 0; }
 .price-history-card .market-history-controls { gap: 10px; margin-bottom: 12px; }
 .price-history-card .market-history-legend { gap: 6px; }
 .price-history-card .market-history-legend button { width: 84px; flex-basis: 84px; height: 28px; padding: 0 5px; font-size: 10px; }
 .price-history-card .market-history-settings { flex: 1; justify-content: flex-end; gap: 7px; }
 .price-history-card .market-history-settings button { padding: 5px 7px; font-size: 10px; }
 .price-history-card .market-history-settings .history-favorites-toggle { width: 28px; height: 28px; flex-basis: 28px; padding: 5px; margin: 0; }
-.price-history-card .market-history-unit { font-size: 9px; margin-bottom: 4px; }
+.price-history-card .market-history-unit { font-size: 9px; margin-bottom: 8px; line-height: 1.6; }
+.price-history-card .market-history-plot { width: min(100%, var(--chart-plot-max-width)); margin-inline: auto; }
 .price-history-card .price-data-state { min-height: 210px; }
 @media (min-width: 1024px) {
   .gpu-preview-shell.is-agent-open { --dashboard-workspace-width: calc(100vw - var(--agent-rail-width) - var(--agent-panel-width) - 24px); }
@@ -72,11 +84,12 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
 }
 @media (max-width: 600px) {
   .gpu-preview-shell { --dashboard-gutter: 12px; }
+  .price-dashboard-content .gpu-section-stack { --chart-card-inset: 16px; }
   .gpu-preview-shell > .gpu-navigation { grid-template-columns: 60px minmax(0, 1fr); column-gap: 12px; }
   .gpu-preview-shell .gpu-navigation-brand img { width: 56px; }
   .gpu-preview-shell .gpu-workspace-page .price-dashboard-content { padding: 16px 0; }
   .price-chart-grid { gap: 12px; }
-  .price-chart-grid > .price-distribution, .price-history-card { padding: 12px; }
+  .price-chart-grid > .price-distribution, .price-history-card { padding: var(--chart-card-inset); }
   .price-history-card .market-history-legend { gap: 4px; }
   .price-history-card .market-history-legend button { flex: 1; width: auto; }
   .price-history-card .market-history-legend { width: 100%; }

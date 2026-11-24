@@ -4,17 +4,17 @@ import { historyPlotWindow } from '../utils/historyPeriod.js';
 import PriceHistoryTooltip from './PriceHistoryTooltip.jsx';
 import { historyLabelPositions } from '../utils/historyLabels.js';
 import { historyScaleCeiling } from '../utils/historyScale.js';
-const day = 86400000;
+import { historyPath } from '../utils/historyCadence.js';
 const timestamp = date => Date.parse(`${date}T00:00:00Z`);
 const dateLabel = time => `${new Date(time).getUTCMonth() + 1}/${new Date(time).getUTCDate()}`;
 
-export default function PriceHistoryPlot({ series, snapshotDate, months, description, overlayKey, compact = false, keepEmptyFrame = false, currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
+export default function PriceHistoryPlot({ series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
   const [entered, setEntered] = useState(false);
   const [hoverDate, setHoverDate] = useState(null);
   const [tooltip, setTooltip] = useState(null);
   const root = useRef(null);
   const clipId = useId().replace(/:/g, '');
-  const plotWindow = historyPlotWindow(axisSeries, snapshotDate, months);
+  const plotWindow = historyPlotWindow(axisSeries, snapshotDate, months, interval);
   const { start, end, rows: axisRows } = plotWindow;
   const filtered = series.map(line => ({ ...line, rows: plotWindow.lines.find(item => item.id === line.id)?.rows || [] }));
   const rows = filtered.flatMap(line => line.rows);
@@ -36,7 +36,7 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
   const x = date => plot.left + (timestamp(date) - start) / Math.max(1, end - start) * plot.width;
   const y = value => plot.top + plot.height * (1 - value / ceiling);
   const currentX = offer => 750 - currentOffers.filter(item => item.price === offer.price).findIndex(item => item.id === offer.id) % 3 * 8;
-  const path = data => data.map((row, i) => `${!i || timestamp(row.date) - timestamp(data[i - 1].date) > 8 * day ? 'M' : 'L'}${x(row.date)},${y(row.median_price)}`).join(' ');
+  const path = data => historyPath(data, x, y, interval);
   const market = filtered.filter(line => !line.favorite);
   const favorites = filtered.filter(line => line.favorite);
   const marketDates = [...new Set(market.flatMap(line => line.rows.map(row => row.date)))].sort();
@@ -122,6 +122,6 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
       </g>}
       {entered && hoverDate && focused.length > 0 && <g pointerEvents="none"><line x1={x(hoverDate)} x2={x(hoverDate)} y1={plot.top} y2={plotBottom} stroke="#aaaab3" strokeDasharray="3 4" />{focused.map(line => <circle key={line.id} cx={x(hoverDate)} cy={y(line.row.median_price)} r="4" fill={line.color} />)}</g>}
     </svg>
-    {tooltip && (!tooltip.offer || (currentOffers.some(offer => offer.id === tooltip.offer.id) || favorites.some(line => line.offer.id === tooltip.offer.id))) && (tooltip.offer || focused.length > 0) && <PriceHistoryTooltip key={tooltip.offer?.id || 'market'} {...tooltip} marketRows={focused} />}
+    {tooltip && (!tooltip.offer || (currentOffers.some(offer => offer.id === tooltip.offer.id) || favorites.some(line => line.offer.id === tooltip.offer.id))) && (tooltip.offer || focused.length > 0) && <PriceHistoryTooltip key={tooltip.offer?.id || 'market'} {...tooltip} interval={interval} timeZone={timeZone} marketRows={focused} />}
   </div>;
 }

@@ -2,9 +2,9 @@
 
 <!-- # 2026-11-17 | fav 구현과 BE의 v0.2 확정 안내를 기준으로 오래된 설명 정리 -->
 
-기준일: 2026-11-17. 최신 기준은 [API 명세 v0.2](https://app.notion.com/p/API_-v0-2_261113-417690624d2380b68dacf3a70f3660e5)다. v0.1은 이전 버전이며 신규 연동 기준으로 사용하지 않는다. 이 문서는 현재 `fav`의 FE 구현과 BE팀이 공유한 v0.2 변경 안내·확정 답변을 설명하며 서버 구현을 대신 정의하지 않는다.
+기준일: 2026-11-24. 최신 기준은 [API 명세 v0.3](https://app.notion.com/p/API_-v0-3_261119-41d690624d2380bd9e2bfac380c2fc5b)다. v0.1·v0.2는 과거 기록이다. 이번에는 브라우저로 v0.3 변경 요약·PRICE-002·COST-003을 확인하고, 최신 BE `refactor/10-getdeploying-schema-be`의 계약 문서와 실제 응답을 대조했다. 모든 v0.3 항목의 FE 구현 완료를 뜻하지 않는다.
 
-이번 문서 정리는 11/13~16 BE 안내와 11/16 밤 수집 데이터 안내를 현재 코드와 대조한 것이다. 노션 v0.2 원문은 이번 연결 권한으로 조회되지 않아, 페이지 전체를 다시 검증했다고 주장하지 않는다. 이 작업으로 BE·AI 코드, DB, 실행 환경이나 공개 사이트 모드를 변경하지 않았다.
+현재 작업은 `codex/ui-evolution`이며 API 모드의 시장·즐겨찾기·선택 상품 이력은 한국 날짜의 일별 관측을 조회한다. 공개 사이트의 기존 데모는 주간 표본이므로 주간·UTC 안내를 유지한다. BE는 소스 편집 없이 최신 커밋을 받아 기존 검증 DB·8082 포트로 다시 실행했다. AI·BE 환경변수와 DB 데이터는 수정하지 않았다.
 
 대조한 팀 안내:
 
@@ -19,7 +19,7 @@
 | 코드 | GET 경로 | FE 사용처 |
 |---|---|---|
 | PRICE-001 | `/api/v1/prices/summary` | 가격 현황, 예상 이용요금의 기준 단가 |
-| PRICE-002 | `/api/v1/prices/history` | 시장·즐겨찾기 상품의 주간 가격 추이 |
+| PRICE-002 | `/api/v1/prices/history` | 시장·즐겨찾기·선택 상품의 가격 추이 |
 | PRICE-003 | `/api/v1/prices/providers` | 사업자 가격 비교, 필터 결과 미리보기, 개발 환경의 엑셀 |
 | PRICE-004 | `/api/v1/prices/offerings/{offering_id}` | 상품 상세 사양·가격, 즐겨찾기 상품의 목록 상태 |
 | PRICE-005 | `/api/v1/prices/filters` | 모델별 선택지와 범위 |
@@ -29,7 +29,7 @@
 
 - PRICE-001~007의 시험 데이터 연동과 당시 dev의 6개 모델 정상 동작을 확인한 이력이 있다. BE팀은 11/16에 주말 수집 데이터를 넣은 로컬 BE와 당시 fav 화면의 요청이 모두 200이며 콘솔 오류가 없었다고 별도로 공유했다. 이후 FE 변경이나 공개 환경까지 검증했다는 뜻은 아니다.
 - 공개 사이트는 BE 안내에 따라 데모 모드를 유지한다. 제공된 대화에는 공개 HTTPS API 주소가 없으며, 실제 전환에는 서버 버전·데이터·CORS·공개 범위 확인이 필요하다. 로컬 API 모드와 공개 사이트 모드는 별개다.
-- PRICE-008은 제안·BE 미구현 상태로 확인했다. 공개 상태·대상 사업자·응답 확정 전 호출하지 않는다.
+- v0.3 PRICE-008은 11/23 BE에 구현됐다. 현재 FE는 아직 호출하지 않는다. PRICE-004의 추가 `evidence`도 이번 날짜·정렬 수정에서 새로 표시하지 않는다.
 - MST 내부 API와 운영 쓰기 API를 공개 FE에 연결하지 않는다. v0.2에서 MST-003·004·013·014와 OPS-005는 삭제됐다. 호출하거나 복구를 요구하지 않는다. 수집 현황과 내부 API의 범위는 [운영 API 검토](ops-api-review.md), [MST 검토](master-api-review.md)를 참고한다.
 
 ## 설정과 담당 경계
@@ -67,11 +67,11 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 | `src/utils/filterMetadata.js` | PRICE-005 기준 선택값·범위 복원 |
 | `src/utils/contractTerms.js` | 약정기간 유효성·선택·표시 |
 | `src/components/PriceSummary.jsx` | 요약 및 계산기에 원본 최저 단가 전달 |
-| `src/components/MarketPriceHistory.jsx` | 조회 기간·약정 선택과 주간 그래프 |
+| `src/components/MarketPriceHistory.jsx` | 조회 기간·약정 선택과 일별 그래프(API)·주간 그래프(데모) |
 | `src/utils/historyPeriod.js`, `src/utils/historySeries.js` | UTC 달력 개월·주간 경계, 약정별 시계열 분리 |
 | `src/components/ProviderList.jsx`, `src/components/ProviderDetails.jsx` | 순위·상품 구성·상세 조회 |
 | `src/components/GpuFilterPanel.jsx` | 필터 초안, 결과 개수 미리보기, 적용 |
-| `src/hooks/useFavoriteHistory.js` | PRICE-002 offering_id로 상품별 주간 이력 조회 |
+| `src/hooks/useFavoriteHistory.js` | PRICE-002 offering_id로 상품별 이력 조회 |
 | `src/hooks/useFavoriteDetails.js`, `src/utils/favoriteListingStatus.js` | PRICE-004로 목록 상태 확인. 필터 누락과 delisted 구분 |
 | `src/components/ProviderLogo.jsx`, `src/utils/providerLogo.js` | API 로고 → 보유 로고 파일 → 이니셜 대체 |
 | `src/services/exportProviders.js` | 현재 조건의 전체 사업자 목록 XLSX 생성 |
@@ -136,32 +136,32 @@ VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
 - `codex/price-daily-change-preview`에서는 세 숫자의 크기·기준선을 유지하고 공통 단위를 영역 오른쪽 아래에 한 번만 표시한다. 영역 하단 왼쪽에는 같은 조건의 회사별 최저 단가 상위 최대 3곳을 4초마다 전환한다. 각 행은 순위·로고·회사명·그 회사의 GPU 1장·1시간 단가다. 2·3위 회사가 위의 전체 최저가를 제공하는 것으로 표시하지 않는다.
 - 실제 API 모드에서는 PRICE-001과 같은 모델·계약·약정·국가·사업자·수량·가격·메모리 조건으로 PRICE-003을 조회한다. 재고 미확인 숨김은 보내지 않는다. `configurations[].price_status`가 valid(구버전 VALID·confirmed도 허용)인 숫자 가격만 회사별로 묶고 가장 낮은 단가 한 번만 사용한다. 동률은 공동 순위다. `price_status`가 없거나 시작가·범위가·협의가·미공개면 확정 가격이라고 추정하지 않는다.
 - 순위 조회 실패·빈 배열은 요약을 숨기거나 데모 회사로 대체하지 않는다. 재시도나 순위 데이터 없음으로 안내한다. 1곳이면 자동 전환하지 않으며, 호버·키보드 포커스·화면 이탈·비활성 브라우저 탭 중에는 멈춘다. 멈춤·다음 아이콘은 표시하지 않는다. 동작 줄이기 설정에서는 첫 순위를 정적으로 표시한다. 로고 대체는 기존 ProviderLogo를 사용하며 회사 링크는 제공된 가격 수집 출처를 연다.
-- 최저가·중앙값·최고가의 변동 표시 UI를 추가했지만 **현재 PRICE-001 계약에는 전일 집계값이 없다.** 실제 API 모드에서는 세 칸 모두 대시를 표시하고 툴팁으로 비교 자료가 없음을 안내한다. 자료가 없는 상태를 ‘변동 없음’으로 표시하지 않는다. PRICE-002 주간 값, PRICE-007 개별 상품 변경, 브라우저에 저장한 어제 숫자로 전일 시장 통계를 추정하지 않는다. 이 시안은 새 API 필드를 요구하거나 기존 응답 검증을 바꾸지 않는다.
+- 최저가·중앙값·최고가의 변동 표시 UI를 추가했지만 **이전 v0.2에는 직전 집계값이 없었다. v0.3에는 `previous`가 추가됐지만 현재 화면의 변동 표시에는 아직 연결하지 않았다.** 실제 API 모드에서는 세 칸 모두 대시를 표시하고 툴팁으로 비교 자료가 없음을 안내한다. 자료가 없는 상태를 ‘변동 없음’으로 표시하지 않는다. PRICE-002 주간 값, PRICE-007 개별 상품 변경, 브라우저에 저장한 어제 숫자로 전일 시장 통계를 추정하지 않는다. 이 시안은 새 API 필드를 요구하거나 기존 응답 검증을 바꾸지 않는다.
 - 데모 모드의 회사 순위는 기존 가격 요약에 쓰인 표본과 같다. `summaryPreview.js`의 이전 최저·중앙·최고는 디자인 확인용 고정 예시이며 실제 관측이 아니다. 동일 값은 회색 ‘— 0.0’으로 표시한다. 하단의 전일 대비 예시 문구는 제거하고 변동값 툴팁·접근성 설명에 예시 데이터임을 남긴다. API 모드에는 사용하지 않는다. 표본이 없는 모델·계약과 조건을 바꾼 조회에는 다른 조건의 전일 예시를 재사용하지 않는다.
-- 실제 전일 비교 연결 전 BE와 확인할 내용: 동일 조건의 전일 최저·중앙·최고 집계값, 현재·비교 기준일과 UTC 경계, 전일 자료가 없을 때의 null 처리, 현재 통계와 같은 VALID·목록 상태·품절 포함 기준. 필드명·API 경로는 아직 확정하지 않았다. BE·AI·DB 변경은 이 FE 작업 범위에 포함하지 않는다.
+- 실제 전일 비교 연결 전 BE와 확인할 내용: 동일 조건의 전일 최저·중앙·최고 집계값, 현재·비교 기준일과 UTC 경계, 전일 자료가 없을 때의 null 처리, 현재 통계와 같은 VALID·목록 상태·품절 포함 기준. v0.3의 `previous`는 달력상 어제가 아니라 직전 수집일이며 향후 연결 시 이 의미를 유지한다. BE·AI·DB 변경은 이 FE 작업 범위에 포함하지 않는다.
 
-## PRICE-002 · 주간 추이
+## PRICE-002 · 가격 추이
 
-추가 조건: `period_months=1|3|6|12`, `interval=weekly`, `statistic=median`. 기본 조회 기간은 **달력 3개월**이다.
+API 요청: `period_months=1|3|6|12`, `interval=daily`, `tz=Asia/Seoul`, `statistic=median`. 기본 조회 기간은 달력 3개월이다. 서버 기본값 weekly·UTC에 의존하지 않고 시장·즐겨찾기·선택 상품에 같은 조건을 전송한다.
 
 ```json
-{"unit": "USD/GPU-hour", "snapshot_date": "2026-11-12", "rows": [{"date": "2026-11-09", "billing_type": "reserved", "contract_months": null, "min_price": 4.25, "median_price": 6.32, "max_price": 12.05, "provider_count": 13, "offering_count": 118}]}
+{"unit":"USD/GPU-hour","snapshot_date":"2026-11-16","rows":[{"date":"2026-11-16","billing_type":"spot","contract_months":null,"min_price":4.08,"median_price":4.08,"max_price":4.08,"provider_count":1,"offering_count":1}]}
 ```
 
-- 한 행은 UTC 월요일 시작일·계약 유형·약정기간 조합이다. 날짜는 `YYYY-MM-DD`, 두 count는 0 이상 정수이며 키 조합은 중복되지 않는다. 시장 추이도 VALID 관측만 집계하며, 현재 목록에서 내려간 상품의 과거 관측을 FE에서 임의로 제거하지 않는다.
-- 축 끝은 `snapshot_date`다. 달력 개월을 빼고 월말을 보정하며 시작일이 속한 UTC 월요일의 집계 행을 유지한다. 기준일 없는 기존 데모는 마지막 행 날짜로 보완한다.
-- Reserved `contract_months`는 null 또는 양의 정수다. 전체 기간 조회는 기간별·미확인별 선으로 분리하여 같은 주차의 다른 기간을 연결하지 않는다.
-- 중앙값 null 행은 제외하며 빠진 값을 0원·복제값·추정값으로 채우지 않는다. 8일을 넘는 공백은 선을 끊는다.
-- 매일 수집해도 주간 행으로 집계되므로 5일 데이터가 점 5개가 되는 것은 아니다. 일별 API 지원은 확정되지 않았다.
-- 요약·목록과 관측 시점·표본이 다를 수 있다. 정상 빈 결과는 rows 빈 배열이다.
+- 한 행은 한국 날짜·계약 유형·약정기간 조합이다. 일 안에 같은 상품을 여러 번 관측하면 마지막 VALID 관측 하나를 쓴다. 날짜는 서버의 `YYYY-MM-DD`를 그대로 표시한다. FE가 다시 9시간을 더하거나 빼지 않는다.
+- 축 끝은 `snapshot_date`이며 각 상품의 기준일로 달력 개월을 계산하고 월말을 보정한다. 일별 시작 경계는 그 날짜이고 월요일로 넓히지 않는다. 조회 기간 자체는 서버가 최신 관측 시각을 기준으로 계산한다.
+- Reserved 약정기간은 null 또는 양의 정수다. 전체 약정은 기간별·미확인별 선으로 분리한다.
+- 관측하지 않은 날은 행·점·값을 만들지 않는다. 1일을 넘는 간격에서 선을 끊고, 같은 가격이라도 실제 관측한 날의 점은 유지한다. 날짜가 하루뿐이면 점 하나가 정상이다.
+- 데모 시장 표본과 명시적 비교 시연 곡선은 기존 주간·UTC 기준이다. 일별 값으로 보간하거나 한국 날짜로 재명명하지 않는다. 주간 표본의 시작 월요일 보존·8일 초과 선 끊김은 그대로 유지한다.
+- 정상 빈 조회는 `snapshot_date: null, rows: []`다. 실패를 데모로 대체하지 않는다.
 
-### 즐겨찾기 상품별 주간 이력 (2026-11-16 PRICE-002 확장)
+### 즐겨찾기·선택 상품별 이력 (v0.3)
 
-`GET /api/v1/prices/history?gpu_model=B300&billing_type=all&period_months=3&interval=weekly&statistic=median&offering_id=<상품ID>`
+`GET /api/v1/prices/history?gpu_model=B300&billing_type=all&period_months=3&interval=daily&tz=Asia%2FSeoul&statistic=median&offering_id=<상품ID>`
 
 - 선택 필드 `offering_id`는 PRICE-003 `configurations[].id`다. 상품 하나씩 최대 4개 동시 조회한다. 다른 공통 필터와 AND로 적용하며, `gpu_model`은 저장한 상품의 모델을 사용한다. PRICE-007 전용 `limit`, `min_change_pct`는 보내지 않는다.
 - 응답 형식은 위와 같으며 상품 ID가 없으므로 요청한 `(model, id)`로 연결한다. 상품 행은 최저·중앙·최고가가 같고 사업자·상품 수는 각각 1이다. 단가를 FE에서 재환산하지 않는다.
-- VALID 관측(기존 confirmed)만 집계한다. 같은 주의 마지막 VALID 관측을 사용하며 같은 가격인 관측 주도 유지한다. 없는 주는 채우거나 보간하지 않는다. 각 상품의 `snapshot_date`로 기간을 자르고 공통 축에 포함한다.
+- VALID 관측(기존 confirmed)만 집계한다. 같은 한국 날짜의 마지막 VALID 관측을 사용하며 같은 가격인 관측일도 유지한다. 없는 날짜는 채우거나 보간하지 않는다. 각 상품의 `snapshot_date`로 기간을 자르고 공통 축에 포함한다.
 - `snapshot_date: null, rows: []`는 정상이다. 없는 ID는 404 RESOURCE_NOT_FOUND, 다른 모델 ID는 400 INVALID_INPUT(`details[].field=offering_id`)다. 한 상품의 오류는 그 상품 선만 제외하며 시장 그래프·다른 상품은 유지한다.
 - PRICE-003 현재가 점은 이력과 독립적이다. 시작가·범위가·협의가·비공개 상품은 VALID 이력이 없어 현재가만 표시될 수 있다. 현재 목록/현재 가격이 없어도 저장한 상품 ID의 과거 이력 조회는 수행한다.
 - BE PR #22가 들어간 `refactor/10-getdeploying-schema-be` 버전이 필요하다(main 미반영, 2026-11-16 공유 기준). 기존 11/12 시험 데이터와 11/14~15 주말 점검 데이터는 한 주 안의 관측이므로 점 하나가 정상이다. 11/16 밤에는 정식 수집 첫 분량(KST 11/16, UTC 관측일 11/15)의 DB 백업과 11/17 일일 자동 수집 설정 계획이 공유됐다. 이 공지만으로 FE 로컬 DB 반영이나 정기 실행 완료를 간주하지 않는다. 상세 흐름은 [상품 즐겨찾기](favorites.md)를 참고한다.

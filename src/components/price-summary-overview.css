@@ -1,7 +1,5 @@
 /* # 2026-11-20 | 중앙값을 강조하는 요약 헤더. 서버 집계·가격 단위는 유지 */
 .price-overview-banner { position: relative; isolation: isolate; margin-bottom: 16px; }
-.price-overview-banner::before { content: ''; position: absolute; top: -24px; bottom: 0; left: 50%; width: var(--dashboard-workspace-width, 100%); transform: translateX(-50%); z-index: -1; border-radius: 0 16px 0 0; background: linear-gradient(180deg, #eceef1 0%, #f6f7f9 55%, #fff 100%); pointer-events: none; }
-:root[data-theme="dark"] .price-overview-banner::before { background: linear-gradient(180deg, #292c34 0%, #1d1f25 55%, #141518 100%); }
 .price-overview-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 16px; }
 .price-overview-title { min-width: 0; }
 .price-overview-title h1 { margin: 0; font-size: clamp(32px, 3.5vw, 42px); font-weight: 700; line-height: 1.2; letter-spacing: -.04em; overflow-wrap: anywhere; }
@@ -24,7 +22,6 @@
   .price-overview-heading { flex-wrap: wrap; gap: 16px; }
 }
 @media (max-width: 600px) {
-  .price-overview-banner::before { top: -16px; }
   .price-overview-heading { padding-top: 8px; }
   .price-overview-title h1 { font-size: 34px; }
   .price-overview-tabs { width: 100%; }

@@ -4,7 +4,8 @@ import usePriceData from '../hooks/usePriceData.js';
 import useFavoriteGraphColors from '../hooks/useFavoriteGraphColors.js';
 import useFavoriteHistory from '../hooks/useFavoriteHistory.js';
 import { favoriteGraphOffers, favoriteHistoryTargets, favoriteHistorySeries } from '../utils/favoriteGraph.js';
-import { priceFilterQuery } from '../services/priceApi.js';
+import { priceDataMode, priceFilterQuery } from '../services/priceApi.js';
+import { historyCadence } from '../utils/historyCadence.js';
 import PriceDataState from './PriceDataState.jsx';
 import PriceHistoryPlot from './PriceHistoryPlot.jsx';
 import { historySeries } from '../utils/historySeries.js';
@@ -28,8 +29,9 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const favorites = allFavorites.filter(item => item.model === model);
   const hues = useFavoriteGraphColors(allFavorites);
   const metadataReady = filterMetadataState.status === 'success';
+  const cadence = historyCadence(priceDataMode);
   const query = { ...priceFilterQuery(model, filters), billing_type: 'all', contract_months: selectedTerm,
-    period_months: months, interval: 'weekly', statistic: 'median' };
+    period_months: months, interval: cadence.interval, tz: cadence.timeZone, statistic: 'median' };
   const priceState = usePriceData('history', query, { enabled: metadataReady });
   const state = metadataReady ? priceState : filterMetadataState;
   const history = state.data;
@@ -77,12 +79,12 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
     </div>
     {/* # 2026-11-16 | 안내는 접근성 알림으로만 제공. 목록·문구로 그래프를 밀지 않음. 별을 켜면 replay로 선·점 애니메이션 다시 시작 */}
     <span className="history-favorites-status" role="status">{showFavorites
-      ? !favorites.length ? '즐겨찾기한 상품이 없어요.' : favoriteHistoryState.status === 'loading' ? '즐겨찾기 가격 이력을 불러오는 중이에요.' : `${offers.length}개 상품의 현재 단가와 ${axisFavoriteSeries.length}개 상품의 주간 이력을 표시해요.${favoriteHistoryState.results.some(result => result.status === 'error') ? ' 일부 상품의 이력을 불러오지 못했어요.' : ''}`
+      ? !favorites.length ? '즐겨찾기한 상품이 없어요.' : favoriteHistoryState.status === 'loading' ? '즐겨찾기 가격 이력을 불러오는 중이에요.' : `${offers.length}개 상품의 현재 단가와 ${axisFavoriteSeries.length}개 상품의 ${cadence.label} 이력을 표시해요.${favoriteHistoryState.results.some(result => result.status === 'error') ? ' 일부 상품의 이력을 불러오지 못했어요.' : ''}`
       : ''}</span>
     <PriceDataState state={chartState}>
-      <div className="market-history-unit">USD / GPU 1장 / 1시간 · {favoriteSeries.length ? '시장 주간 중앙값 · 상품 주간 단가' : '주간 중앙값'}</div>
+      <div className="market-history-unit">USD / GPU 1장 / 1시간 · {favoriteSeries.length ? `시장 ${cadence.label} 중앙값 · 상품 ${cadence.label} 단가` : `${cadence.label} 중앙값`} · {cadence.dateLabel}</div>
       <PriceHistoryPlot compact={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
-        snapshotDate={snapshotDate} months={months} description={`${model} 시장 가격 추이`} />
+        interval={cadence.interval} timeZone={cadence.timeZone} snapshotDate={snapshotDate} months={months} description={`${model} 시장 가격 추이`} />
     </PriceDataState>
   </div>;
 }

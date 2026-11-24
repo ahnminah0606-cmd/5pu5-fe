@@ -1,5 +1,6 @@
 /* # 2026-11-20 | 기존 화면 오른쪽의 여백은 세로 도구 탭으로, 채팅은 별도 패널로 사용 */
 .gpu-preview-shell {
+  --dashboard-header-height: 54px;
   --agent-rail-width: 56px;
   --agent-panel-width: 360px;
   background: var(--theme-nav);
@@ -19,7 +20,7 @@
 
 .agent-rail {
   position: fixed;
-  inset: 54px 0 0 auto;
+  inset: var(--dashboard-header-height) 0 0 auto;
   z-index: 51;
   width: var(--agent-rail-width);
   display: flex;
@@ -74,7 +75,8 @@
 }
 
 .gpu-preview-shell .agent-chat {
-  inset: 66px calc(var(--agent-rail-width) + 12px) 12px auto;
+  /* # 2026-11-24 | 본문 프레임과 같은 상단 기준선. 모바일 전체화면 규칙은 아래에서 유지 */
+  inset: var(--dashboard-header-height) calc(var(--agent-rail-width) + 12px) 12px auto;
   width: min(var(--agent-panel-width), calc(100vw - var(--agent-rail-width) - 24px));
   height: auto;
   max-height: none;

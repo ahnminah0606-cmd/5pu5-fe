@@ -16,7 +16,6 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
   const rows = (provider.configurations || []).filter(row => (billingType === 'all' || row.billing_type === billingType) && (!hideUnknown || row.availability !== 'unknown'));
   const prices = rows.map(row => row.normalized_price_usd_per_gpu_hour).filter(Number.isFinite);
   const selected = rows.filter(row => selectedKeys.has(favoriteOfferingKey({ model, id: row.id }))).length;
-  const detail = rows.find(row => row.id === detailId);
   return <li className="comparison-provider">
     <div className="comparison-provider-header">
     <input className="comparison-company-check" type="checkbox" aria-label={`${provider.name} 상품 ${rows.length}개 가격 추이 비교`} checked={rows.length > 0 && selected === rows.length}
@@ -24,7 +23,7 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
       onChange={() => onToggleGroup(rows.map(row => favoriteOffering(model, provider, row)))} />
     <button type="button" className="comparison-provider-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
       <ProviderLogo id={provider.id} name={provider.name} logo={provider.logo} />
-      <span className="comparison-provider-caption"><strong>{provider.name}</strong><small>{rows.length}개 상품{selected ? ` · ${selected}개 선택` : ''}</small></span>
+      <span className="comparison-provider-caption"><strong>{provider.name}</strong><small>{rows.length}개 상품</small></span>
       <strong className="comparison-provider-price">{prices.length ? `${money(Math.min(...prices))}~` : '견적 문의'}</strong>
       <span aria-hidden="true">{open ? '⌃' : '⌄'}</span>
     </button>
@@ -41,12 +40,12 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
             <div className="comparison-product-info"><strong>{offeringName(row.name, model, row.gpu_count)}</strong><small>{row.gpu_count}장 · {row.memory_gb_per_gpu == null ? '메모리 미확인' : `${row.memory_gb_per_gpu}GB/장`}</small>
               <small>{types[row.billing_type]}{row.contract_months ? ` · ${contractTermLabel(row.contract_months)}` : ''}</small></div>
             <span className="comparison-product-price">{money(row.normalized_price_usd_per_gpu_hour)}<StockIndicator value={row.availability} /></span>
-            <button type="button" className="comparison-product-detail" aria-expanded={detailId === row.id} onClick={() => setDetailId(current => current === row.id ? null : row.id)}>상세</button>
+            <button type="button" className="comparison-product-detail" aria-expanded={detailId === row.id} aria-controls={detailId === row.id ? `${id}-detail-${row.id}` : undefined} onClick={() => setDetailId(current => current === row.id ? null : row.id)}>상세</button>
+            {detailId === row.id && <div className="comparison-product-inline-detail"><OfferingDetails key={row.id} model={model} configuration={row} panelId={`${id}-detail-${row.id}`} onClose={() => setDetailId(null)} /></div>}
           </li>;
         })}
       </ul>
       {provider.sourceUrl && <a className="comparison-provider-source" href={provider.sourceUrl} target="_blank" rel="noreferrer">{provider.name} 가격 수집 출처 ↗</a>}
-      {detail && <OfferingDetails key={detail.id} model={model} configuration={detail} panelId={`${id}-detail`} onClose={() => setDetailId(null)} />}
     </>}</div>
   </li>;
 }

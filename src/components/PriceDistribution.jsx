@@ -4,12 +4,13 @@ import { distributionPrices, priceDistribution, distributionLabel } from '../uti
 import './price-distribution.css';
 
 // # 2026-11-20 | 시안의 상품 수를 복사하지 않고 현재 계약·조건에 맞는 실제 응답으로 표시
-export default function PriceDistribution({ state, query, demo, onSelect, children }) {
+export default function PriceDistribution({ state, query, demo, onSelect, children, selectedRange }) {
   const [highlight, setHighlight] = useState(null);
   const values = state.status === 'success' ? distributionPrices(state.data, query, { demo }) : [];
   const bins = priceDistribution(values);
   const largest = Math.max(0, ...bins.map(bin => bin.count));
-  const emphasized = highlight ?? bins.findIndex(bin => bin.count === largest);
+  const selectedIndex = selectedRange ? bins.findIndex(bin => bin.range?.[0] === selectedRange[0] && bin.range?.[1] === selectedRange[1]) : -1;
+  const emphasized = highlight ?? (selectedIndex >= 0 ? selectedIndex : bins.findIndex(bin => bin.count === largest));
 
   return <section className="price-distribution" aria-label="현재 가격 분포">
     <div className="price-distribution-heading">
@@ -20,7 +21,7 @@ export default function PriceDistribution({ state, query, demo, onSelect, childr
     <PriceDataState state={state}>
       {bins.length ? <div className="price-distribution-chart" role="group" aria-label="가격대별 상품 수. 막대를 누르면 해당 가격의 상품을 비교합니다.">
         {bins.map((bin, index) => <button key={index} type="button" className="price-distribution-bin" disabled={!bin.count}
-          data-highlight={index === emphasized} style={{ '--bar-height': `${bin.count / largest * 100}%` }}
+          data-highlight={index === emphasized} aria-pressed={index === selectedIndex} style={{ '--bar-height': `${bin.count / largest * 100}%` }}
           aria-label={`${distributionLabel(bin)}, 상품 ${bin.count}개. 가격 비교에 적용`}
           onMouseEnter={() => setHighlight(index)} onMouseLeave={() => setHighlight(null)}
           onFocus={() => setHighlight(index)} onBlur={() => setHighlight(null)}

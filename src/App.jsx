@@ -141,9 +141,12 @@ export default function App() {
                 filterMetadataState={filterMetadataState}
                 billingType={filtersByModel[selectedGpu]?.billingType === 'all' ? filtersByModel[selectedGpu]?.summaryBillingType || 'on_demand' : filtersByModel[selectedGpu]?.billingType || 'on_demand'}
                 contractMonths={filtersByModel[selectedGpu]?.contractMonths}
+                selectedPriceRange={selectedDistribution?.range}
                 historyPanel={<MarketPriceHistory compact model={selectedGpu} filters={currentFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings} />}
                 onSelectPriceRange={(range, query) => {
-                  setDistributionSelection({ key: distributionKey, range, billingType: query.billing_type, contractMonths: query.contract_months });
+                  setDistributionSelection(current => current?.key === distributionKey && current.billingType === query.billing_type
+                    && current.contractMonths === query.contract_months && current.range[0] === range[0] && current.range[1] === range[1]
+                    ? null : { key: distributionKey, range, billingType: query.billing_type, contractMonths: query.contract_months });
                   document.getElementById('comparison-guide')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
                 }}
                 onBillingTypeChange={(billingType, months) => setFiltersByModel(current => ({

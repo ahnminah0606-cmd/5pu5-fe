@@ -14,6 +14,9 @@
 .price-distribution-label { flex-shrink: 0; min-height: 28px; padding-top: 8px; text-align: center; color: var(--theme-secondary); font-size: 11px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .price-distribution-tooltip { display: none; position: absolute; bottom: calc(100% + 27px); left: 50%; transform: translateX(-50%); z-index: 2; padding: 6px 9px; border-radius: 5px; background: #3c4043; color: #fff; font-size: 11px; line-height: 1.5; white-space: nowrap; pointer-events: none; }
 .price-distribution-bin:focus-visible .price-distribution-tooltip { display: block; }
+/* 첫·끝 막대 설명이 둥근 모서리 밖으로 삐져나가지 않도록 정렬 */
+.price-distribution-bin:first-child .price-distribution-tooltip { left: 0; transform: none; }
+.price-distribution-bin:last-child .price-distribution-tooltip { left: auto; right: 0; transform: none; }
 @media (hover: hover) { .price-distribution-bin:hover .price-distribution-tooltip { display: block; } }
 .price-distribution-bin:disabled { cursor: default; }
 .price-distribution-note { margin: 10px 0 0; color: var(--theme-muted); font-size: 10px; }

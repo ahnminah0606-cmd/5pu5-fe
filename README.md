@@ -2,7 +2,7 @@
 
 <!-- # 2026-11-13 | 현재 가격 API·SSE 연동과 실제 검증 범위에 맞춰 실행 안내 갱신 -->
 
-GPU 클라우드 가격을 **USD / GPU 1장 / 1시간** 기준으로 비교하는 React 프론트엔드입니다. 가격 현황·주간 추이·사업자 비교·상품 상세·필터·상품 즐겨찾기와 Agent 채팅을 제공합니다. 엑셀 다운로드 코드는 유지하되 공개 배포 빌드에서는 비활성화하며 개발 서버에서만 사용할 수 있습니다.
+GPU 클라우드 가격을 **USD / GPU 1장 / 1시간** 기준으로 비교하는 React 프론트엔드입니다. 가격 현황·가격 추이·사업자 비교·상품 상세·필터·상품 즐겨찾기와 Agent 채팅을 제공합니다. 엑셀 다운로드 코드는 유지하되 공개 배포 빌드에서는 비활성화하며 개발 서버에서만 사용할 수 있습니다.
 
 ## 실행
 
@@ -37,12 +37,13 @@ VITE_AGENT_ENDPOINT=/ai-api/api/v1/chat/stream
 
 ## 현재 구현과 검증 범위
 
-- 최신 기준은 [API 명세 v0.2](https://app.notion.com/p/API_-v0-2_261113-417690624d2380b68dacf3a70f3660e5)와 BE 확정 안내입니다. PRICE-001~006 및 OPS-002를 화면에 사용하며, PRICE-007 클라이언트·응답 검증은 유지하지만 현재 화면에서는 호출하지 않습니다. 모델·선택지·범위는 API를 사용하며 가격·상품 구성의 null과 오류를 구분합니다.
+- 최신 기준은 [API 명세 v0.3](https://app.notion.com/p/API_-v0-3_261119-41d690624d2380bd9e2bfac380c2fc5b)와 BE 확정 안내입니다. PRICE-001~006 및 OPS-002를 화면에 사용하며, PRICE-007 클라이언트·응답 검증은 유지하지만 현재 화면에서는 호출하지 않습니다. 모델·선택지·범위는 API를 사용하며 가격·상품 구성의 null과 오류를 구분합니다.
+- 실제 가격 추이는 `interval=daily&tz=Asia/Seoul`로 요청하고 한국 날짜를 그대로 표시합니다. 기존 데모는 주간·UTC 표본을 유지하며 일별 관측처럼 바꾸지 않습니다.
 - 즐겨찾기는 상품 ID·모델별로 현재 브라우저에 저장합니다. 상품 추이는 PRICE-002 offering_id, 목록 상태는 PRICE-004 listing_status/fetched_at을 사용합니다. 서버에 즐겨찾기를 저장하지 않습니다.
 - 제공된 시험 데이터 기준 연동과 당시 dev의 6개 모델 정상 동작을 확인했습니다. BE팀은 11/16 주말 데이터를 넣은 로컬 BE와 당시 fav 화면도 정상 통신했다고 공유했습니다. 이후 변경·새 정식 데이터·공개 HTTPS 환경은 별도 재검증 대상입니다.
 - 현재 공개 시안은 배포용 API 준비 전까지 데모 모드입니다. 데모에는 공개 표본과 UI 확인용 합성 상품 구성이 섞여 있으며 실제 계약·견적 자료가 아닙니다.
 - Agent는 실제 SSE 처리, Markdown 답변, 중단·재시도, Enter 전송·Shift+Enter 줄바꿈, 모바일 전체화면을 지원합니다. 로컬 실제 스트림 완료는 확인했으나 정식 데이터 근거·공개 배포 검증은 별도입니다.
-- PRICE-008은 제안·미구현으로 확인했습니다. MST는 내부용이므로 공개 화면에서 사용하지 않습니다. 원가·권장 판매가는 확정 명세를 기다리며 현재 예상 이용요금 계산기와 구분합니다.
+- v0.3 PRICE-008은 BE 구현 완료, FE 미연결입니다. MST는 내부용으로 공개 화면에서 사용하지 않습니다. 원가·권장 판매가의 v0.3 COST/OFFER는 아직 제안 상태이며 [연동 검토](docs/cost-api-review.md)에 현재 확인 범위와 FE 제안을 기록합니다.
 - 로그인·제안 저장은 현재 사용자 흐름에 포함하지 않습니다.
 
 ## 주요 파일
@@ -54,7 +55,7 @@ VITE_AGENT_ENDPOINT=/ai-api/api/v1/chat/stream
 | `src/hooks/usePriceData.js` | 요청 취소·로딩·오류·재시도 |
 | `src/components/GpuFilterPanel.jsx` | 서버 선택지·범위, 적용 전 결과 개수 |
 | `src/components/PriceSummary.jsx` | 가격 요약과 예상 이용요금 연결 |
-| `src/components/MarketPriceHistory.jsx`, `src/hooks/useFavoriteHistory.js` | 시장·즐겨찾기 상품의 주간 추이 |
+| `src/components/MarketPriceHistory.jsx`, `src/hooks/useFavoriteHistory.js` | 시장·즐겨찾기 상품의 가격 추이 |
 | `src/hooks/useFavoriteOfferings.js`, `src/hooks/useFavoriteDetails.js` | 브라우저 즐겨찾기 저장·상품 목록 상태 조회 |
 | `src/components/PriceChanges.jsx` | 현재 화면에서 사용하지 않는 가격 변경 이력 컴포넌트 |
 | `src/components/ProviderList.jsx`, `src/components/ProviderDetails.jsx` | 사업자 순위·구성·상품 상세 |

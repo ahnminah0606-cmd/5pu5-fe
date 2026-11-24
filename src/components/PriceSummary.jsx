@@ -11,7 +11,7 @@ const billingTypes = [
   ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'],
 ];
 
-export default function PriceSummary({ model, filters, billingType, contractMonths, onBillingTypeChange, filterMetadataState, onSelectPriceRange, historyPanel }) {
+export default function PriceSummary({ model, filters, billingType, contractMonths, onBillingTypeChange, filterMetadataState, onSelectPriceRange, historyPanel, selectedPriceRange }) {
   const terms = filters.contractOptions || [];
   const selectedMonths = selectedReservedTerm(terms, contractMonths, true);
   const query = {
@@ -60,7 +60,7 @@ export default function PriceSummary({ model, filters, billingType, contractMont
     </div>
     {/* # 2026-11-20 | 분포·추이를 같은 행에 배치. 요약 조회 실패와 추이 상태는 독립적으로 표시 */}
     <div className={`price-chart-grid${historyPanel ? '' : ' is-single'}`}>
-      <PriceDistribution key={JSON.stringify(query)} query={query} demo={isPreview} onSelect={onSelectPriceRange}
+      <PriceDistribution key={JSON.stringify(query)} query={query} demo={isPreview} onSelect={onSelectPriceRange} selectedRange={selectedPriceRange}
         state={state.status !== 'success' ? state : summary?.empty ? { status: 'success', data: [] } : providerState} />
       {historyPanel && <section id="price-comparison" className="price-history-card" aria-labelledby="price-comparison-title">
         <h2 id="price-comparison-title">가격 추이</h2>
