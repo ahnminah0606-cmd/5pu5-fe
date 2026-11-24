@@ -1,5 +1,6 @@
 // # 2026-11-09 | 가격 데이터 진입점. 데모/API 전환, 요청 취소·시간제한·응답 검증 담당
 import { readApiResponse } from './apiResponse.js';
+import { getRuntimeConfig } from './runtimeConfig.js';
 import { demoPrices } from './demoPrices.js';
 import { getModelPriceSample, historiesByModel, providersByModel } from './modelData.js';
 import { providerSourceUrls } from './providerSourceUrls.js';
@@ -119,7 +120,14 @@ export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = global
   };
 }
 
-export const getPriceData = createPriceApi({ mode: import.meta.env?.VITE_PRICE_DATA_MODE || 'demo', baseUrl: import.meta.env?.VITE_PRICE_API_BASE_URL || '' });
+export async function getPriceData(resource, query, options) {
+  const config = await getRuntimeConfig();
+  const getPrice = createPriceApi({
+    mode: config.priceDataMode ?? (import.meta.env?.VITE_PRICE_DATA_MODE || 'demo'),
+    baseUrl: config.priceApiBaseUrl ?? (import.meta.env?.VITE_PRICE_API_BASE_URL || ''),
+  });
+  return getPrice(resource, query, options);
+}
 
 // # 2026-11-09 | 현재 상단 필터를 BE와 공유할 쿼리 이름으로 변환
 export function priceFilterQuery(model, filters = {}) {

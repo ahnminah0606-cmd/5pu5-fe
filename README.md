@@ -62,4 +62,8 @@ npm run preview
 
 인증에는 프론트엔드 저장소의 Actions 변수 `INFRA_APP_CLIENT_ID`와 Secret `INFRA_APP_PRIVATE_KEY`를 사용합니다. 앱은 `5PU5/infra`에 설치하며 Contents와 Pull requests 쓰기 권한이 필요합니다.
 
-배포 이미지는 Nginx로 정적 파일을 8080 포트에서 제공합니다. API 모드의 기본 경로는 가격 조회 `/api/v1/prices`와 채팅 `/api/v1/chat/stream`입니다. 팀 도메인을 연결할 때 Ingress에서 각 경로를 백엔드와 AI 서비스로, `/`를 프론트엔드로 전달합니다. 두 API 주소는 빌드 인자 `VITE_PRICE_API_BASE_URL`, `VITE_AGENT_ENDPOINT`로 변경할 수 있습니다.
+배포 이미지는 Nginx로 정적 파일을 8080 포트에서 제공합니다. Docker 이미지의 기본 경로는 가격 조회 `/api/v1/prices`와 채팅 `/api/v1/chat/stream`입니다. 각 API에는 해당 Ingress 경로와 서비스가 필요합니다.
+
+EKS에서는 `5PU5/infra`의 `k8s/frontend/runtime-config.json`이 ConfigMap을 통해 제공됩니다. 가격 조회는 `priceDataMode`와 `priceApiBaseUrl`, 채팅은 `agentMode`와 `agentEndpoint`로 설정합니다. 이 파일의 값은 브라우저에 공개됩니다. 설정 PR 배포 후 페이지를 새로고침하면 같은 이미지에 새 값이 적용됩니다.
+
+`npm run dev`는 기존 `.env`의 `VITE_*` 설정을 사용하며, 기본은 데모입니다. 배포 빌드에도 빈 `runtime-config.json`이 포함되므로 ConfigMap 없이 실행하면 기존 빌드 기본값을 사용합니다.
