@@ -11,6 +11,9 @@ import { OfferingDetails } from './ProviderDetails.jsx';
 import { favoriteOffering, favoriteOfferingKey } from '../utils/favoriteOfferings.js';
 import { comparisonCompanies, comparisonCompanyKey, toggleProviderComparison } from '../utils/providerComparison.js';
 import { demoDistributionProviders, distributionLabel } from '../utils/priceDistribution.js';
+import { Button } from './ui/button.jsx';
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.jsx';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card.jsx';
 
 const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'], ['custom', 'Custom']];
 // # 2026-11-17 | 공개 배포에서는 내보내기를 중단. 기존 코드는 개발 환경에서 유지
@@ -126,7 +129,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
     {/* # 2026-11-13 | 제목·엑셀 버튼을 같은 행에 배치해 음수 여백 없이 수직 중앙 정렬 */}
     <div className="provider-section-heading"><h2 id="comparison-guide-title">가격 비교</h2>
     <div className="provider-export-toolbar">
-      <button type="button" onClick={exportExcel} disabled={!exportEnabled || exporting || state.status !== 'success' || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드'}</button></div></div>
+      <Button variant="outline" onClick={exportExcel} disabled={!exportEnabled || exporting || state.status !== 'success' || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드'}</Button></div></div>
     {/* # 2026-11-13 | 계약 탭별 전체 응답 집계. 조회 중에는 이전 개수 표시하지 않음 */}
     <p className="provider-result-count" role="status" aria-live="polite">{state.status === 'success' ? `사업자 ${counts.providers}곳 · 조회된 상품 구성 ${counts.configurations}개` : state.status === 'loading' ? '조회 결과 확인 중…' : '조회 결과를 확인하지 못했어요'}</p>
     {distributionSelection && <div className="provider-distribution-filter">
@@ -135,14 +138,18 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
     </div>}
     {exportError && <p role="alert">{exportError}</p>}
     {favoriteOfferings.saveError && <p className="provider-favorite-notice" role="status">브라우저 저장을 사용할 수 없어 즐겨찾기가 현재 화면에서만 유지돼요.</p>}
-    <div className="provider-ranking-tabs" role="group" aria-label="사업자 계약 유형">
-      {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={selectedTab === key} onClick={() => setSelectedTab(key)}>{label}</button>)}
-      {hasStockData && <button className="provider-stock-toggle" type="button" aria-pressed={hideUnknown}
-        onClick={() => setStockSelection({ key: conditionKey, hidden: !hideUnknown })}>재고 미확인 숨기기</button>}
+    <div className="provider-ranking-controls">
+    <ToggleGroup className="provider-ranking-tabs" aria-label="사업자 계약 유형" value={[selectedTab]} spacing={1}
+      onValueChange={values => { if (values[0]) setSelectedTab(values[0]); }}>
+      {tabs.map(([key, label]) => <ToggleGroupItem key={key} value={key}>{label}</ToggleGroupItem>)}
+    </ToggleGroup>
+      {hasStockData && <Button variant="ghost" className="provider-stock-toggle" aria-pressed={hideUnknown}
+        onClick={() => setStockSelection({ key: conditionKey, hidden: !hideUnknown })}>재고 미확인 숨기기</Button>}
     </div>
     <div className="offering-comparison-grid">
-      <section className="comparison-selection-panel" aria-label="사업자별 상품">
-        <div className="comparison-selection-scroll" tabIndex={0} role="region" aria-label="사업자 상품 목록">
+      <Card as="section" className="comparison-selection-panel" aria-label="사업자별 상품">
+        <CardHeader className="sr-only"><CardTitle>사업자별 상품</CardTitle></CardHeader>
+        <CardContent className="comparison-selection-scroll" tabIndex={0} role="region" aria-label="사업자 상품 목록">
           <PriceDataState state={state} empty={!ordered.length}>
             <ul className="comparison-provider-list">
               {ordered.map(provider => <ProviderComparisonGroup key={`${model}:${provider.id || provider.name}`} provider={provider} model={model} billingType={selectedTab} hideUnknown={hideUnknown}
@@ -150,8 +157,8 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
                 onToggleGroup={offerings => setSelections(current => toggleProviderComparison(current, offerings))} favoriteOfferings={favoriteOfferings} />)}
             </ul>
           </PriceDataState>
-        </div>
-      </section>
+        </CardContent>
+      </Card>
       <OfferingComparisonHistory model={model} selections={selected} selectionCount={selectedCompanies.length} providers={state.status === 'success' ? providers : []} query={query} ready={metadataReady && state.status === 'success'}
         onClear={() => setSelections(current => current.filter(item => item.model !== model))} />
     </div>

@@ -6,6 +6,8 @@ import PriceDataState from './PriceDataState.jsx';
 import { selectedReservedTerm, contractTermLabel } from '../utils/contractTerms.js';
 import PriceDistribution from './PriceDistribution.jsx';
 import './price-summary-overview.css';
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.jsx';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card.jsx';
 
 const billingTypes = [
   ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'],
@@ -39,9 +41,10 @@ export default function PriceSummary({ model, filters, billingType, contractMont
       <div className={`price-overview-title${model.includes('NVL72') ? ' is-long-model' : ''}`}>
         <h1 id="price-history-title">{model}<span> · {billingLabel}</span></h1>
       </div>
-    <div className="price-overview-tabs" role="group" aria-label="가격 현황 계약 유형">
-      {billingTypes.map(([key, label]) => <button key={key} type="button" aria-pressed={billingType === key} onClick={() => onBillingTypeChange(key, key === 'reserved' ? selectedMonths ?? 'all' : null)}>{label}</button>)}
-    </div>
+    <ToggleGroup className="price-overview-tabs" aria-label="가격 현황 계약 유형" value={[billingType]} variant="outline" spacing={0}
+      onValueChange={values => { const key = values[0]; if (key) onBillingTypeChange(key, key === 'reserved' ? selectedMonths ?? 'all' : null); }}>
+      {billingTypes.map(([key, label]) => <ToggleGroupItem key={key} value={key}>{label}</ToggleGroupItem>)}
+    </ToggleGroup>
     </header>
     {/* # 2026-11-09 | Reserved 선택 시에만 약정기간 버튼 표시 */}
     <div className={`price-reserved-terms price-overview-terms${billingType !== 'reserved' || !terms.length ? ' is-hidden' : ''}`} role="group" aria-label="약정기간" aria-hidden={billingType !== 'reserved' || !terms.length}>
@@ -62,10 +65,10 @@ export default function PriceSummary({ model, filters, billingType, contractMont
     <div className={`price-chart-grid${historyPanel ? '' : ' is-single'}`}>
       <PriceDistribution key={JSON.stringify(query)} query={query} demo={isPreview} onSelect={onSelectPriceRange} selectedRange={selectedPriceRange}
         state={state.status !== 'success' ? state : summary?.empty ? { status: 'success', data: [] } : providerState} />
-      {historyPanel && <section id="price-comparison" className="price-history-card" aria-labelledby="price-comparison-title">
-        <h2 id="price-comparison-title">가격 추이</h2>
-        {historyPanel}
-      </section>}
+      {historyPanel && <Card as="section" id="price-comparison" className="price-history-card" aria-labelledby="price-comparison-title">
+        <CardHeader><CardTitle as="h2" id="price-comparison-title">가격 추이</CardTitle></CardHeader>
+        <CardContent>{historyPanel}</CardContent>
+      </Card>}
     </div>
   </>;
 }

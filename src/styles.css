@@ -1,3 +1,43 @@
+/* shadcn 유틸리티만 추가한다. 기존 그래프·원가·Agent 스타일을 보존하기 위해 Preflight는 쓰지 않는다. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@theme inline {
+  --color-background: var(--theme-surface);
+  --color-foreground: var(--theme-text);
+  --color-card: var(--theme-surface);
+  --color-card-foreground: var(--theme-text);
+  --color-popover: var(--theme-surface);
+  --color-popover-foreground: var(--theme-text);
+  --color-primary: var(--ui-primary);
+  --color-primary-foreground: var(--ui-primary-foreground);
+  --color-secondary: var(--theme-soft);
+  --color-secondary-foreground: var(--theme-text);
+  --color-muted: var(--theme-soft);
+  --color-muted-foreground: var(--theme-secondary);
+  --color-accent: var(--theme-selected);
+  --color-accent-foreground: var(--theme-text);
+  --color-destructive: var(--ui-destructive);
+  --color-border: var(--theme-line);
+  --color-input: var(--theme-line);
+  --color-ring: var(--ui-primary);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+}
+:root {
+  --ui-primary: #325bd3;
+  --ui-primary-foreground: #fff;
+  --ui-destructive: #c43636;
+}
+:root[data-theme="dark"] {
+  --ui-primary: #8aabff;
+  --ui-primary-foreground: #141518;
+  --ui-destructive: #ff9090;
+}
+
 /* # 2026-11-10 | 공통 색상: 화면 모드에 따라 배경·글자·경계선 일괄 전환 */
 :root {
   color-scheme: light;

@@ -5,6 +5,7 @@ import StockIndicator from './StockIndicator.jsx';
 import { offeringName } from '../utils/offeringName.js';
 import { contractTermLabel } from '../utils/contractTerms.js';
 import { favoriteOffering, favoriteOfferingKey, favoriteOfferingLabel } from '../utils/favoriteOfferings.js';
+import { Checkbox } from './ui/checkbox.jsx';
 const types = { on_demand: 'On-Demand', spot: 'Spot', reserved: 'Reserved', custom: 'Custom' };
 const money = value => Number.isFinite(value) ? `$${value.toFixed(2)}` : '견적 문의';
 
@@ -16,10 +17,10 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
   const selected = rows.filter(row => selectedKeys.has(favoriteOfferingKey({ model, id: row.id }))).length;
   return <li className="comparison-provider">
     <div className="comparison-provider-header">
-    <input className="comparison-company-check" type="checkbox" aria-label={`${provider.name} 중앙값 가격 추이 비교`}
+    <Checkbox className="comparison-company-check" aria-label={`${provider.name} 중앙값 가격 추이 비교`}
       checked={rows.length > 0 && selected === rows.length}
-      ref={element => { if (element) element.indeterminate = selected > 0 && selected < rows.length; }}
-      onChange={() => onToggleGroup(rows.map(row => favoriteOffering(model, provider, row)))} />
+      indeterminate={selected > 0 && selected < rows.length}
+      onCheckedChange={() => onToggleGroup(rows.map(row => favoriteOffering(model, provider, row)))} />
     <button type="button" className="comparison-provider-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
       <ProviderLogo id={provider.id} name={provider.name} logo={provider.logo} />
       <span className="comparison-provider-caption"><strong>{provider.name}</strong><small>{rows.length}개 상품</small></span>

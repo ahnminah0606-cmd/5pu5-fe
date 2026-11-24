@@ -8,6 +8,9 @@ import PriceHistoryPlot from './PriceHistoryPlot.jsx';
 import { priceDataMode } from '../services/priceApi.js';
 import { demoComparisonHistories } from '../utils/demoComparisonHistory.js';
 import { historyCadence } from '../utils/historyCadence.js';
+import PricePeriodPicker from './PricePeriodPicker.jsx';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardAction } from './ui/card.jsx';
+import { Button } from './ui/button.jsx';
 
 export default function OfferingComparisonHistory({ model, selections, selectionCount = comparisonCompanies(selections).length, providers, query, ready, onClear }) {
   const [months, setMonths] = useState(3), [retry, setRetry] = useState(0);
@@ -35,11 +38,12 @@ export default function OfferingComparisonHistory({ model, selections, selection
   const pending = selectionCount > 0 && (!ready || (selections.length > 0 && history.status === 'loading'));
   const failures = history.results.filter(result => result.status === 'error').length;
   const noHistory = history.status === 'success' && selections.length > 0 && !series.length && !failures;
-  return <section className="offering-comparison-chart" aria-labelledby="offering-comparison-title">
-    <div className="comparison-panel-heading"><h3 id="offering-comparison-title">선택 사업자 가격 추이</h3>
-      <div className="comparison-periods" role="group" aria-label="사업자 비교 조회 기간">{[1, 3, 6, 12].map(value => <button type="button" key={value} aria-pressed={months === value} onClick={() => setMonths(value)}>{value === 12 ? '1년' : `${value}개월`}</button>)}</div>
-    </div>
-    <div className="comparison-chart-caption"><span>USD / GPU 1장 / 1시간</span>{selectionCount > 0 && <button type="button" onClick={onClear}>선택 해제</button>}</div>
+  return <Card as="section" className="offering-comparison-chart" aria-labelledby="offering-comparison-title">
+    <CardHeader className="comparison-panel-heading"><CardTitle id="offering-comparison-title">선택 사업자 가격 추이</CardTitle>
+      <CardAction><PricePeriodPicker className="comparison-periods" value={months} label="사업자 비교 조회 기간" onChange={setMonths} /></CardAction>
+      <CardDescription className="comparison-chart-caption"><span>USD / GPU 1장 / 1시간</span>{selectionCount > 0 && <Button variant="ghost" size="sm" onClick={onClear}>선택 해제</Button>}</CardDescription>
+    </CardHeader>
+    <CardContent className="comparison-chart-body">
     <div className="comparison-chart-status" role="status" aria-live="polite">{pending ? '선택한 사업자의 가격 이력을 불러오는 중…' : !selectionCount ? ''
       : !selections.length ? '선택한 사업자가 현재 목록 조건에 없어요.'
         : failures || history.status === 'error' ? <>일부 상품의 이력을 불러오지 못해 해당 사업자의 추이선은 표시하지 않습니다. <button type="button" onClick={() => setRetry(value => value + 1)}>다시 시도</button></>
@@ -47,5 +51,6 @@ export default function OfferingComparisonHistory({ model, selections, selection
     <PriceHistoryPlot compact keepEmptyFrame key={JSON.stringify([model, historyQuery, selections.map(item => item.id)])} series={series} currentOffers={current} snapshotDate={snapshotDate} months={months}
       emptyMessage={!selectionCount ? '비교할 사업자를 선택하세요' : ''}
       interval={cadence.interval} timeZone={cadence.timeZone} description={`${model} 선택 사업자 가격 추이`} overlayKey={JSON.stringify([series, current])} />
-  </section>;
+    </CardContent>
+  </Card>;
 }

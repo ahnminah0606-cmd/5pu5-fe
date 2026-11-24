@@ -6,6 +6,7 @@ import './styles.css';
 import './components/agent-panel.css';
 import './components/price-chart-layout.css';
 import './components/offering-comparison.css';
+import './components/dashboard-ui.css';
 if (!['/', '/index.html'].includes(window.location.pathname)) {
   window.location.replace('/404.html');
 } else

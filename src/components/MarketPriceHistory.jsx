@@ -10,6 +10,10 @@ import PriceDataState from './PriceDataState.jsx';
 import PriceHistoryPlot from './PriceHistoryPlot.jsx';
 import { historySeries } from '../utils/historySeries.js';
 import { selectedReservedTerm, contractTermLabel } from '../utils/contractTerms.js';
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.jsx';
+import { Button } from './ui/button.jsx';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from './ui/select.jsx';
+import PricePeriodPicker from './PricePeriodPicker.jsx';
 
 const kinds = [
   { key: 'ON_DEMAND', label: 'On-Demand', color: 'var(--history-on-demand)' },
@@ -59,22 +63,28 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
 
   return <div className="market-history">
     <div className="market-history-controls">
-      <div className="market-history-legend" role="group" aria-label="표시할 계약 유형">
-        {kinds.map(kind => <button key={kind.key} type="button" aria-pressed={visible[kind.key]}
-          onClick={() => setVisible(current => ({ ...current, [kind.key]: !current[kind.key] }))}>
+      <ToggleGroup className="market-history-legend" aria-label="표시할 계약 유형" multiple spacing={2}
+        value={kinds.filter(kind => visible[kind.key]).map(kind => kind.key)}
+        onValueChange={values => setVisible(Object.fromEntries(kinds.map(kind => [kind.key, values.includes(kind.key)])))}>
+        {kinds.map(kind => <ToggleGroupItem key={kind.key} value={kind.key}>
           <i style={{ background: kind.color }} />{kind.label}
-        </button>)}
-      </div>
+        </ToggleGroupItem>)}
+      </ToggleGroup>
       <div className="market-history-settings">
-        <button type="button" className="history-favorites-toggle" aria-label="즐겨찾기 가격 추이 표시" aria-pressed={showFavorites}
+        <Button variant="ghost" size="icon" className="history-favorites-toggle" aria-label="즐겨찾기 가격 추이 표시" aria-pressed={showFavorites}
           title={showFavorites ? '즐겨찾기 가격 추이 숨기기' : '즐겨찾기 가격 추이 표시'} onClick={() => { setShowFavorites(!showFavorites); if (!showFavorites) setReplay(value => value + 1); }}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill={showFavorites ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" /></svg>
-        </button>
-        {terms.length > 0 && <label className="history-term-field">약정 <span className="history-term-control"><select value={selectedTerm ?? 'all'}
-          onChange={event => { setTerm(event.target.value === 'all' ? 'all' : Number(event.target.value)); setReplay(value => value + 1); }}>
-          <option value="all">전체</option>{terms.map(month => <option key={month} value={month}>{contractTermLabel(month)}</option>)}</select><svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3" /></svg></span></label>}
-        <div role="group" aria-label="조회 기간">{[1, 3, 6, 12].map(month => <button type="button" key={month} aria-pressed={months === month}
-          onClick={() => { setMonths(month); setReplay(value => value + 1); }}>{month === 12 ? '1년' : `${month}개월`}</button>)}</div>
+        </Button>
+        {terms.length > 0 && <div className="history-term-field"><span>약정</span>
+          <Select value={String(selectedTerm ?? 'all')} items={[{ label: '전체', value: 'all' }, ...terms.map(month => ({ label: contractTermLabel(month), value: String(month) }))]}
+            onValueChange={value => { if (value == null) return; setTerm(value === 'all' ? 'all' : Number(value)); setReplay(value => value + 1); }}>
+            <SelectTrigger aria-label="가격 추이 약정기간"><SelectValue /></SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}><SelectGroup>
+              <SelectItem value="all">전체</SelectItem>{terms.map(month => <SelectItem key={month} value={String(month)}>{contractTermLabel(month)}</SelectItem>)}
+            </SelectGroup></SelectContent>
+          </Select>
+        </div>}
+        <PricePeriodPicker value={months} label="조회 기간" onChange={month => { setMonths(month); setReplay(value => value + 1); }} />
       </div>
     </div>
     {/* # 2026-11-16 | 안내는 접근성 알림으로만 제공. 목록·문구로 그래프를 밀지 않음. 별을 켜면 replay로 선·점 애니메이션 다시 시작 */}

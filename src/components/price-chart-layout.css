@@ -4,8 +4,8 @@
   /* # 2026-11-24 | 기존 그림자 강도는 유지하고 안쪽 본문이 아닌 바깥 프레임에 적용한다. */
   box-shadow: 0 0 6px rgba(0, 0, 0, .08), 0 0 28px rgba(0, 0, 0, .16);
   padding-top: var(--dashboard-header-height);
-  --dashboard-max-width: 1480px;
-  --dashboard-gutter: 24px;
+  --dashboard-max-width: 1280px;
+  --dashboard-gutter: 64px;
   --dashboard-workspace-width: calc(100vw - var(--agent-rail-width));
 }
 /* 본문과 같은 가로 기준선. 테마 버튼은 우측 도구 레일 상단에 별도로 둔다. */
@@ -24,7 +24,7 @@
 /* 화면 상단으로 되밀 때 페이지와 고정 도구의 기준선이 갈라지지 않도록 한다. */
 html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior-y: none; }
 .gpu-preview-shell .gpu-navigation-brand { grid-column: 1; grid-row: 1; justify-self: start; transform: none; height: 38px; min-height: 38px; }
-.gpu-preview-shell .gpu-navigation-brand img { height: 28px; }
+.gpu-preview-shell .gpu-navigation-brand img { height: 28px; transform: translateX(-12px); }
 .gpu-preview-shell .gpu-navigation-tabs { grid-column: 2; grid-row: 1; width: min(100%, 752px); height: 38px; justify-self: center; transform: none; }
 .gpu-preview-shell .gpu-navigation-tab { flex: 1 0 104px; min-width: 104px; min-height: 38px; height: 38px; border-radius: 6px; }
 /* 제품 탭을 필터 폭 안에 모아 끝 탭에서도 바로 아래로 이동할 수 있게 한다. */
@@ -50,6 +50,7 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
   padding: 16px 0;
   grid-template-columns: minmax(0, 1fr);
 }
+/* 로고·모델명·차트·목록을 공통 본문 폭에 맞추고, 흰색 프레임 안쪽에 여백을 확보한다. */
 .price-dashboard-content .gpu-section-stack {
   container-type: inline-size;
   /* # 2026-11-24 | 세 차트 박스의 모서리 여백을 한 기준으로 공유 */
@@ -92,7 +93,7 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
   .price-dashboard-content .gpu-section-stack { --chart-card-inset: 16px; }
   /* blur가 자식 fixed 버튼을 상단바 안에 가두지 않도록 모바일에서는 해제한다. */
   .gpu-preview-shell > .gpu-navigation { grid-template-columns: 60px minmax(0, 1fr); column-gap: 12px; backdrop-filter: none; -webkit-backdrop-filter: none; z-index: 53; }
-  .gpu-preview-shell .gpu-navigation-brand img { width: 56px; }
+  .gpu-preview-shell .gpu-navigation-brand img { width: 56px; transform: translateX(-9px); }
   .gpu-preview-shell .gpu-workspace-page .price-dashboard-content { padding: 16px 0; }
   .price-chart-grid { gap: 12px; }
   .price-chart-grid > .price-distribution, .price-history-card { padding: var(--chart-card-inset); }
