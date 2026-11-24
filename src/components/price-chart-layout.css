@@ -45,7 +45,7 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
 .gpu-preview-shell .gpu-workspace-page .price-dashboard-content {
   width: calc(100% - var(--dashboard-gutter) * 2);
   max-width: var(--dashboard-max-width);
-  padding: 24px 0;
+  padding: 16px 0;
   grid-template-columns: minmax(0, 1fr);
 }
 .price-dashboard-content .gpu-section-stack {
@@ -53,9 +53,12 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
   /* # 2026-11-24 | 세 차트 박스의 모서리 여백을 한 기준으로 공유 */
   --chart-card-inset: 24px;
   /* 제목·조작부의 자리를 뺀 뒤 SVG 비율 그대로 축소해 하단 여백을 보존 */
-  --chart-plot-max-width: calc((var(--comparison-panel-height) - var(--chart-card-inset) * 2 - 104px) * 760 / 230);
+  --chart-plot-max-width: calc((var(--comparison-panel-height) - var(--chart-card-inset) * 2 - 112px) * 760 / 230);
 }
-.price-dashboard-content .price-overview-values { padding-top: 4px; padding-bottom: 20px; }
+/* 중앙값 설명이 약정 버튼과 겹치지 않게 여백을 위로 옮긴다. 차트 시작점은 유지. */
+.price-dashboard-content .price-overview-values { padding-top: 24px; padding-bottom: 0; }
+/* 비교 내용이 끝난 뒤 빈 화면 높이를 강제로 채우지 않는다. */
+.price-dashboard-content #comparison-guide { min-height: 0; }
 .price-chart-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: stretch; margin-bottom: 24px; }
 .price-chart-grid.is-single { grid-template-columns: minmax(0, 1fr); }
 .price-chart-grid > .price-distribution, .price-history-card { min-width: 0; margin: 0; padding: var(--chart-card-inset); border: 1px solid var(--theme-line); border-radius: 9px; background: var(--theme-surface); }
@@ -63,16 +66,16 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
 .price-chart-grid .price-distribution-heading h3, .price-dashboard-content .price-history-card h2 { margin: 0; font-size: 18px; line-height: 1.5; font-weight: 600; }
 .price-chart-grid .price-distribution-chart { flex: 1; min-height: 210px; height: auto; padding: 56px 8px 0; gap: 10px; }
 .price-chart-grid .price-distribution-track::after { left: -5px; right: -5px; }
-.price-chart-grid .price-distribution-note { font-size: 9px; margin-top: 12px; line-height: 1.6; }
+.price-chart-grid .price-distribution-note { font-size: 11px; margin-top: 12px; line-height: 1.6; }
 .price-history-card { scroll-margin-top: 92px; }
 .price-history-card .market-history { padding: 12px 0 0; }
 .price-history-card .market-history-controls { gap: 10px; margin-bottom: 12px; }
 .price-history-card .market-history-legend { gap: 6px; }
-.price-history-card .market-history-legend button { width: 84px; flex-basis: 84px; height: 28px; padding: 0 5px; font-size: 10px; }
+.price-history-card .market-history-legend button { width: 90px; flex-basis: 90px; height: 32px; padding: 0 5px; font-size: 11px; }
 .price-history-card .market-history-settings { flex: 1; justify-content: flex-end; gap: 7px; }
-.price-history-card .market-history-settings button { padding: 5px 7px; font-size: 10px; }
+.price-history-card .market-history-settings button { padding: 5px 7px; font-size: 11px; }
 .price-history-card .market-history-settings .history-favorites-toggle { width: 28px; height: 28px; flex-basis: 28px; padding: 5px; margin: 0; }
-.price-history-card .market-history-unit { font-size: 9px; margin-bottom: 8px; line-height: 1.6; }
+.price-history-card .market-history-unit { font-size: 11px; margin-bottom: 8px; line-height: 1.6; }
 .price-history-card .market-history-plot { width: min(100%, var(--chart-plot-max-width)); margin-inline: auto; }
 .price-history-card .price-data-state { min-height: 210px; }
 @media (min-width: 1024px) {
@@ -83,9 +86,10 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
   .price-chart-grid .price-distribution-chart { flex: auto; height: 180px; min-height: 0; }
 }
 @media (max-width: 600px) {
-  .gpu-preview-shell { --dashboard-gutter: 12px; }
+  .gpu-preview-shell { --dashboard-gutter: 16px; }
   .price-dashboard-content .gpu-section-stack { --chart-card-inset: 16px; }
-  .gpu-preview-shell > .gpu-navigation { grid-template-columns: 60px minmax(0, 1fr); column-gap: 12px; }
+  /* blur가 자식 fixed 버튼을 상단바 안에 가두지 않도록 모바일에서는 해제한다. */
+  .gpu-preview-shell > .gpu-navigation { grid-template-columns: 60px minmax(0, 1fr); column-gap: 12px; backdrop-filter: none; -webkit-backdrop-filter: none; z-index: 53; }
   .gpu-preview-shell .gpu-navigation-brand img { width: 56px; }
   .gpu-preview-shell .gpu-workspace-page .price-dashboard-content { padding: 16px 0; }
   .price-chart-grid { gap: 12px; }
@@ -94,4 +98,9 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
   .price-history-card .market-history-legend button { flex: 1; width: auto; }
   .price-history-card .market-history-legend { width: 100%; }
   .price-history-card .market-history-settings { width: 100%; justify-content: space-between; }
+  .gpu-preview-shell .agent-rail { background: var(--theme-nav); }
+  .gpu-preview-shell .gpu-hover-panel-box { max-height: calc(100dvh - var(--dashboard-header-height) - var(--mobile-toolbar-height) - env(safe-area-inset-bottom, 0px) - 24px); }
+  /* 하나뿐인 테마 버튼을 하단 도구의 첫 칸에 배치해 상태·키보드 동작을 그대로 유지한다. */
+  .gpu-preview-shell > .gpu-navigation > .theme-toggle { position: fixed; z-index: 52; top: auto; right: auto; left: calc(100% / 6 - 22px); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; }
+  .gpu-preview-shell.is-agent-open > .gpu-navigation > .theme-toggle { display: none; }
 }

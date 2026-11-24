@@ -39,8 +39,12 @@ export default function PriceHistoryTooltip({ position, anchor, offer, row, date
         <div><strong>{offer.providerName}</strong><span>{offer.productName}</span></div>
         <i style={{ background: offer.color }} aria-hidden="true" />
       </div>
-      <div className="price-history-hover-spec">{offer.gpuCount}장{offer.memory == null ? '' : ` · ${offer.memory}GB/장`} · {billing[offer.billingType]}{offer.contractMonths ? ` · ${contractTermLabel(offer.contractMonths)}` : ''}</div>
-      <div className="price-history-hover-price"><span>{row ? `${row.date} ${interval === 'daily' ? '일별' : '주간'} 단가` : '현재 단가'}</span><strong>${(row?.median_price ?? offer.price).toFixed(2)}</strong></div>
+      <div className="price-history-hover-spec">{offer.aggregate === 'provider'
+        ? `${offer.billingType === 'all' ? '전체 계약' : billing[offer.billingType]} · 상품 ${row?.offering_count ?? offer.sampleCount}개 기준`
+        : <>{offer.gpuCount}장{offer.memory == null ? '' : ` · ${offer.memory}GB/장`} · {billing[offer.billingType]}{offer.contractMonths ? ` · ${contractTermLabel(offer.contractMonths)}` : ''}</>}</div>
+      <div className="price-history-hover-price"><span>{offer.aggregate === 'provider'
+        ? row ? `${row.date} 중앙값` : '현재 중앙값'
+        : row ? `${row.date} ${interval === 'daily' ? '일별' : '주간'} 단가` : '현재 단가'}</span><strong>${(row?.median_price ?? offer.price).toFixed(2)}</strong></div>
       <small>USD / GPU 1장 / 1시간</small>
       {row && <small>{timeZone === 'Asia/Seoul' ? '한국 날짜 기준' : 'UTC 기준'}</small>}
       {offer.listingStatus === 'delisted' && <small>목록에서 내려감{offer.fetchedAt ? ` · ${lastCheckedLabel(offer.fetchedAt)}` : ''}</small>}

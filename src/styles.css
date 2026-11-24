@@ -9,6 +9,10 @@
   --theme-muted: #85858c;
   --theme-line: #e5e5e7;
   --theme-nav: rgba(250, 250, 252, .96);
+  /* 선·점·가격 라벨·범례가 같은 색상 토큰을 사용한다. */
+  --history-on-demand: #2864ed;
+  --history-spot: #159a78;
+  --history-reserved: #e98236;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -20,6 +24,9 @@
   --theme-muted: #a0a3af;
   --theme-line: #34363e;
   --theme-nav: rgba(24, 25, 29, .96);
+  --history-on-demand: #8aabff;
+  --history-spot: #55d6b0;
+  --history-reserved: #ffb27a;
 }
 /* # 2026-11-05 | 현재 사용 중인 상단 로고·GPU 탭과 빈 본문의 스타일 */
 
@@ -548,10 +555,10 @@ html {
 .history-term-control svg { position: absolute; right: 9px; pointer-events: none; }
 .market-history-unit { color: var(--theme-muted); font-size: 10px; margin-bottom: 12px; }
 .market-history-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.market-history-svg text { fill: var(--theme-muted); font-size: 11px; font-family: inherit; }
+.market-history-svg text { fill: var(--theme-muted); font-size: var(--history-axis-font-size, 11px); font-family: inherit; }
 .history-reveal { width: 0; }
 .history-reveal.is-visible { animation: market-history-draw var(--history-draw-duration) ease-in-out forwards; }
-@keyframes market-history-draw { from { width: 0; } to { width: 704px; } }
+@keyframes market-history-draw { from { width: 0; } to { width: var(--history-reveal-width, 704px); } }
 .market-history-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; min-height: 66px; margin-top: 8px; }
 .market-history-detail > span { color: var(--theme-secondary); font-size: 11px; }
 .market-history-detail strong { color: var(--theme-text); margin-left: 4px; }
@@ -559,7 +566,7 @@ html {
 .market-history-source { margin: 16px 0 0; color: var(--theme-muted); font-size: 10px; }
 .market-history-source a { color: inherit; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
-  .history-reveal.is-visible { animation: none; width: 704px; }
+  .history-reveal.is-visible { animation: none; width: var(--history-reveal-width, 704px); }
 }
 @media (max-width: 600px) {
   .market-history-controls { gap: 12px; }
@@ -587,7 +594,7 @@ html {
   .market-history-tooltip th, .market-history-tooltip td { padding: 7px 2px; }
 }
 /* # 2026-11-09 | 최고·최저점 가격은 흰색 외곽으로 선과 구분 */
-.market-history-extrema text { font-size: 10px; font-weight: 600; paint-order: stroke; stroke: var(--theme-surface); stroke-width: 4px; stroke-linejoin: round; }
+.market-history-extrema text { font-size: var(--history-extrema-font-size, 10px); font-weight: 600; paint-order: stroke; stroke: var(--theme-surface); stroke-width: 4px; stroke-linejoin: round; }
 
 /* # 2026-11-09 | 상세값을 그래프 밖 오른쪽 영역에 배치하여 선을 가리지 않음 */
 .market-history-plot { display: block; position: relative; }
@@ -974,9 +981,6 @@ html {
 :root[data-theme="dark"] .market-history-svg line[stroke="#e9e9ed"] { stroke: var(--theme-line); }
 :root[data-theme="dark"] .market-history-svg circle[stroke="#fff"] { stroke: var(--theme-surface); }
 :root[data-theme="dark"] .market-history-extrema text { stroke: var(--theme-surface); }
-:root[data-theme="dark"] .market-history-svg path[stroke="#2864ed"] { stroke: #719bff; }
-:root[data-theme="dark"] .market-history-svg path[stroke="#159a78"] { stroke: #43c6a1; }
-:root[data-theme="dark"] .market-history-svg path[stroke="#e98236"] { stroke: #f5a66c; }
 
 /* # 2026-11-10 | 사업 소개 페이지도 공통 다크모드 색상 사용 */
 :root[data-theme="dark"] .landing-view {
@@ -1018,12 +1022,34 @@ html {
   border-radius: 12px;
 }
 :root[data-theme="dark"] .market-history-svg line[stroke="#e9e9ed"] {
-  stroke: #393c46;
+  stroke: #4b505d;
   stroke-width: 1;
 }
 :root[data-theme="dark"] .market-history-svg text { fill: #b7bbc7; }
 :root[data-theme="dark"] .market-history-extrema text { stroke: #1b1c21; }
 :root[data-theme="dark"] .market-history-svg circle[stroke="#fff"] { stroke: #1b1c21; }
+
+/* # 2026-11-24 | 다크 모드의 읽기·선택 상태 보강. 크기와 배치는 유지한다. */
+:root[data-theme="dark"] .provider-logo-image {
+  background: #fff;
+  padding: 2px;
+  border-radius: 5px;
+  object-fit: contain;
+}
+:root[data-theme="dark"] :is(.agent-chat-error, .filter-provider-error) { color: #ff9b9b; }
+:root[data-theme="dark"] .filter-provider-error button { color: inherit; }
+:root[data-theme="dark"] .filter-select-options {
+  border: 1px solid var(--theme-line);
+  box-shadow: 0 8px 24px #0008;
+}
+:root[data-theme="dark"] :is(.filter-select-trigger, .range-values input, .agent-chat-form textarea) {
+  box-shadow: inset 0 0 0 1px #50545f;
+}
+:root[data-theme="dark"] .comparison-company-check { accent-color: #8aabff; }
+:root[data-theme="dark"] :is(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid #a4bdff;
+  outline-offset: 3px;
+}
 
 /* # 2026-11-10 | 채팅 기존 배치 유지. 실패·중단과 명시적 재시도만 안내 */
 .agent-message > small { display: block; margin-top: 6px; font-size: 11px; color: var(--theme-muted); }
@@ -1172,14 +1198,14 @@ html {
 :root[data-theme="dark"] { --favorite-graph-lightness: 66%; }
 .favorite-current-point { cursor: pointer; outline: none; }
 .favorite-current-point:focus-visible > circle:last-child { stroke: var(--theme-text); stroke-width: 3px; }
-.market-history-svg .favorite-current-label { font-size: 9px; fill: var(--theme-muted); }
+.market-history-svg .favorite-current-label { font-size: var(--history-current-font-size, 9px); fill: var(--theme-muted); }
 .favorite-current-reveal.is-visible { animation-name: favorite-current-draw; }
-@keyframes favorite-current-draw { from { width: 0; } to { width: 716px; } }
+@keyframes favorite-current-draw { from { width: 0; } to { width: var(--history-reveal-width, 716px); } }
 .price-history-hover { position: fixed; z-index: 120; pointer-events: none; width: max-content; max-width: min(440px, calc(100vw - 16px)); box-sizing: border-box; padding: 12px; border: 1px solid var(--theme-line); border-radius: 10px; background: var(--theme-surface); color: var(--theme-text); box-shadow: 0 6px 24px #00000018; font-size: 11px; }
 .price-history-hover.is-offering { width: min(280px, calc(100vw - 16px)); }
 .price-history-hover-heading { display: flex; align-items: center; gap: 10px; }
 .price-history-hover-heading img, .price-history-hover-logo { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 5px; object-fit: contain; background: #fff; }
-.price-history-hover-logo { display: grid; place-items: center; color: #666974; background: var(--theme-soft); font-size: 13px; }
+.price-history-hover-logo { display: grid; place-items: center; color: var(--theme-secondary); background: var(--theme-soft); font-size: 13px; }
 .price-history-hover-heading > div { min-width: 0; flex: 1; }
 .price-history-hover-heading strong { display: block; font-size: 12px; font-weight: 600; }
 .price-history-hover-heading span { display: block; margin-top: 3px; color: var(--theme-muted); overflow-wrap: anywhere; line-height: 1.4; }
@@ -1195,7 +1221,7 @@ html {
 .price-history-hover thead th { color: var(--theme-muted); font-weight: 400; }
 .price-history-hover tbody th { font-weight: 400; }
 .price-history-hover table i { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; }
-@media (prefers-reduced-motion: reduce) { .favorite-current-reveal.is-visible { animation: none; width: 716px; } }
+@media (prefers-reduced-motion: reduce) { .favorite-current-reveal.is-visible { animation: none; width: var(--history-reveal-width, 716px); } }
 @media (max-width: 480px) { .price-history-hover table { font-size: 8px; } .price-history-hover th, .price-history-hover td { padding-inline: 2px; } }
 
 .price-history-hover tbody th:first-child { white-space: normal; max-width: 120px; overflow-wrap: anywhere; line-height: 1.4; }

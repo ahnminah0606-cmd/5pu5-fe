@@ -23,8 +23,9 @@
 .price-distribution-empty, .price-distribution > .price-data-state { min-height: 200px; display: flex; align-items: center; justify-content: center; color: var(--theme-muted); font-size: 12px; text-align: center; }
 .provider-distribution-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; color: var(--theme-secondary); font-size: 12px; }
 .provider-distribution-filter button { border: 0; border-radius: 5px; padding: 4px 8px; color: var(--theme-text); background: var(--theme-soft); font-size: 11px; }
-:root[data-theme="dark"] .price-distribution-bar { background: #273c68; }
-:root[data-theme="dark"] .price-distribution-bin[data-highlight="true"] .price-distribution-bar { background: #719bff; }
+/* # 2026-11-24 | 작은 막대도 짙은 바탕에 묻히지 않도록 대비 확보 */
+:root[data-theme="dark"] .price-distribution-bar { background: #607baa; }
+:root[data-theme="dark"] .price-distribution-bin[data-highlight="true"] .price-distribution-bar { background: var(--history-on-demand); }
 @media (max-width: 600px) {
   .price-distribution-chart { height: 178px; gap: 7px; padding-inline: 2px; }
   .price-distribution-label { font-size: 10px; }

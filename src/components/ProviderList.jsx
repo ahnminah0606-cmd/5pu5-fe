@@ -2,12 +2,14 @@
 import usePriceData from '../hooks/usePriceData.js';
 import { priceDataMode, providerPriceQuery } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { downloadProviderWorkbook } from '../services/exportProviders.js';
 import { providerCounts } from '../utils/providerCounts.js';
 import ProviderComparisonGroup from './ProviderComparisonGroup.jsx';
 import OfferingComparisonHistory from './OfferingComparisonHistory.jsx';
-import { favoriteOfferingKey } from '../utils/favoriteOfferings.js';
+import { OfferingDetails } from './ProviderDetails.jsx';
+import { favoriteOffering, favoriteOfferingKey } from '../utils/favoriteOfferings.js';
+import { comparisonCompanies, comparisonCompanyKey, toggleProviderComparison } from '../utils/providerComparison.js';
 import { demoDistributionProviders, distributionLabel } from '../utils/priceDistribution.js';
 
 const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'], ['custom', 'Custom']];
@@ -25,9 +27,33 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
   const [exportError, setExportError] = useState('');
   // 임시 비교 상태는 모델별로 유지하며 localStorage 즐겨찾기에는 쓰지 않는다.
   const [selections, setSelections] = useState([]);
-  const selected = selections.filter(item => item.model === model);
-  const selectedKeys = new Set(selected.map(favoriteOfferingKey));
+  const selectedCompanies = comparisonCompanies(selections.filter(item => item.model === model));
+  const companyKeys = new Set(selectedCompanies.map(comparisonCompanyKey));
   const conditionKey = JSON.stringify([model, filters, selectedTab]);
+  // # 2026-11-24 | C안: 상세는 내부 스크롤 목록 밖, 두 비교 열 아래의 전체 폭에 표시한다.
+  const detailPanelId = useId();
+  const [detailSelection, setDetailSelection] = useState(null);
+  const detailTrigger = useRef(null);
+  const detailConditionKey = JSON.stringify([conditionKey, stockSelection]);
+  const activeDetail = detailSelection?.conditionKey === detailConditionKey ? detailSelection : null;
+  const activeDetailId = activeDetail?.configuration.id;
+  useEffect(() => {
+    if (!activeDetailId) return;
+    const panel = document.getElementById(detailPanelId);
+    panel?.focus({ preventScroll: true });
+  }, [activeDetailId, detailPanelId]);
+  function closeDetails() {
+    setDetailSelection(null);
+    if (detailTrigger.current?.isConnected) detailTrigger.current.focus({ preventScroll: true });
+  }
+  function showDetails(provider, configuration, trigger) {
+    if (activeDetail?.configuration.id === configuration.id && activeDetail?.provider.id === provider.id) {
+      closeDetails();
+      return;
+    }
+    detailTrigger.current = trigger;
+    setDetailSelection({ conditionKey: detailConditionKey, provider, configuration });
+  }
   const knownStatuses = ['In stock', 'Out of stock', 'Pre-order', 'Waitlist'];
   // 전체 응답은 재고 선택지의 표시 여부만 판단한다. 숨김 결과가 비어도 토글을 유지한다.
   const metadataReady = filterMetadataState.status === 'success';
@@ -57,6 +83,10 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
     }
     return [{ ...provider, configurations, prices }];
   });
+  // 회사 선택은 유지하고, 탭·필터를 바꾸면 그 조건의 최신 상품 구성으로 비교한다.
+  const selected = providers.flatMap(provider => companyKeys.has(comparisonCompanyKey({ model, providerId: provider.id, providerName: provider.name }))
+    ? provider.configurations.map(row => favoriteOffering(model, provider, row)) : []);
+  const selectedKeys = new Set(selected.map(favoriteOfferingKey));
   const offerFor = provider => {
     if (selectedTab !== 'all') return { type: selectedTab, price: provider.prices[selectedTab] };
     const offers = Object.entries(provider.prices).filter(([, price]) => Number.isFinite(price)).sort((a, b) => a[1] - b[1]);
@@ -116,18 +146,16 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
           <PriceDataState state={state} empty={!ordered.length}>
             <ul className="comparison-provider-list">
               {ordered.map(provider => <ProviderComparisonGroup key={`${model}:${provider.id || provider.name}`} provider={provider} model={model} billingType={selectedTab} hideUnknown={hideUnknown}
-                selectedKeys={selectedKeys} onToggleGroup={offerings => setSelections(current => {
-                  const keys = new Set(offerings.map(favoriteOfferingKey));
-                  const existing = new Set(current.map(favoriteOfferingKey));
-                  return offerings.every(item => existing.has(favoriteOfferingKey(item)))
-                    ? current.filter(item => !keys.has(favoriteOfferingKey(item))) : [...current, ...offerings.filter(item => !existing.has(favoriteOfferingKey(item)))];
-                })} favoriteOfferings={favoriteOfferings} />)}
+                selectedKeys={selectedKeys} detailSelection={activeDetail} detailPanelId={activeDetail ? detailPanelId : undefined} onShowDetails={showDetails}
+                onToggleGroup={offerings => setSelections(current => toggleProviderComparison(current, offerings))} favoriteOfferings={favoriteOfferings} />)}
             </ul>
           </PriceDataState>
         </div>
       </section>
-      <OfferingComparisonHistory model={model} selections={selected} providers={state.status === 'success' ? providers : []} query={query} ready={metadataReady}
+      <OfferingComparisonHistory model={model} selections={selected} selectionCount={selectedCompanies.length} providers={state.status === 'success' ? providers : []} query={query} ready={metadataReady && state.status === 'success'}
         onClear={() => setSelections(current => current.filter(item => item.model !== model))} />
     </div>
+    {activeDetail && <OfferingDetails key={`${model}:${activeDetail.configuration.id}`} model={model} configuration={activeDetail.configuration}
+      provider={activeDetail.provider} wide panelId={detailPanelId} onClose={closeDetails} />}
   </div>;
 }

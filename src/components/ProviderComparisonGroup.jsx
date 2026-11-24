@@ -2,23 +2,22 @@
 import { useId, useState } from 'react';
 import ProviderLogo from './ProviderLogo.jsx';
 import StockIndicator from './StockIndicator.jsx';
-import { OfferingDetails } from './ProviderDetails.jsx';
 import { offeringName } from '../utils/offeringName.js';
 import { contractTermLabel } from '../utils/contractTerms.js';
 import { favoriteOffering, favoriteOfferingKey, favoriteOfferingLabel } from '../utils/favoriteOfferings.js';
 const types = { on_demand: 'On-Demand', spot: 'Spot', reserved: 'Reserved', custom: 'Custom' };
 const money = value => Number.isFinite(value) ? `$${value.toFixed(2)}` : '견적 문의';
 
-export default function ProviderComparisonGroup({ provider, model, billingType, hideUnknown, selectedKeys, onToggleGroup, favoriteOfferings }) {
+export default function ProviderComparisonGroup({ provider, model, billingType, hideUnknown, selectedKeys, onToggleGroup, favoriteOfferings, detailSelection, detailPanelId, onShowDetails }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [detailId, setDetailId] = useState(null);
   const rows = (provider.configurations || []).filter(row => (billingType === 'all' || row.billing_type === billingType) && (!hideUnknown || row.availability !== 'unknown'));
   const prices = rows.map(row => row.normalized_price_usd_per_gpu_hour).filter(Number.isFinite);
   const selected = rows.filter(row => selectedKeys.has(favoriteOfferingKey({ model, id: row.id }))).length;
   return <li className="comparison-provider">
     <div className="comparison-provider-header">
-    <input className="comparison-company-check" type="checkbox" aria-label={`${provider.name} 상품 ${rows.length}개 가격 추이 비교`} checked={rows.length > 0 && selected === rows.length}
+    <input className="comparison-company-check" type="checkbox" aria-label={`${provider.name} 중앙값 가격 추이 비교`}
+      checked={rows.length > 0 && selected === rows.length}
       ref={element => { if (element) element.indeterminate = selected > 0 && selected < rows.length; }}
       onChange={() => onToggleGroup(rows.map(row => favoriteOffering(model, provider, row)))} />
     <button type="button" className="comparison-provider-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
@@ -40,8 +39,9 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
             <div className="comparison-product-info"><strong>{offeringName(row.name, model, row.gpu_count)}</strong><small>{row.gpu_count}장 · {row.memory_gb_per_gpu == null ? '메모리 미확인' : `${row.memory_gb_per_gpu}GB/장`}</small>
               <small>{types[row.billing_type]}{row.contract_months ? ` · ${contractTermLabel(row.contract_months)}` : ''}</small></div>
             <span className="comparison-product-price">{money(row.normalized_price_usd_per_gpu_hour)}<StockIndicator value={row.availability} /></span>
-            <button type="button" className="comparison-product-detail" aria-expanded={detailId === row.id} aria-controls={detailId === row.id ? `${id}-detail-${row.id}` : undefined} onClick={() => setDetailId(current => current === row.id ? null : row.id)}>상세</button>
-            {detailId === row.id && <div className="comparison-product-inline-detail"><OfferingDetails key={row.id} model={model} configuration={row} panelId={`${id}-detail-${row.id}`} onClose={() => setDetailId(null)} /></div>}
+            <button type="button" className="comparison-product-detail" aria-label={`${provider.name} ${offeringName(row.name, model, row.gpu_count)} 상세`}
+              aria-expanded={detailSelection?.configuration.id === row.id && detailSelection?.provider.id === provider.id}
+              aria-controls={detailPanelId} onClick={event => onShowDetails(provider, row, event.currentTarget)}>상세</button>
           </li>;
         })}
       </ul>

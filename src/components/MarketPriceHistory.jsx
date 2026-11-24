@@ -12,9 +12,9 @@ import { historySeries } from '../utils/historySeries.js';
 import { selectedReservedTerm, contractTermLabel } from '../utils/contractTerms.js';
 
 const kinds = [
-  { key: 'ON_DEMAND', label: 'On-Demand', color: '#2864ed' },
-  { key: 'SPOT', label: 'Spot', color: '#159a78' },
-  { key: 'RESERVATION', label: 'Reserved', color: '#e98236' },
+  { key: 'ON_DEMAND', label: 'On-Demand', color: 'var(--history-on-demand)' },
+  { key: 'SPOT', label: 'Spot', color: 'var(--history-spot)' },
+  { key: 'RESERVATION', label: 'Reserved', color: 'var(--history-reserved)' },
 ];
 
 export default function MarketPriceHistory({ model, filters, filterMetadataState, favoriteOfferings, compact = false }) {

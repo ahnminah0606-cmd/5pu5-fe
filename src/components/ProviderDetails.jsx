@@ -1,8 +1,9 @@
 // # 2026-11-09 | 회사별 상세 상품 펼치기. GPU 수량과 1장당 메모리를 구분해 선택
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import usePriceData from '../hooks/usePriceData.js';
 import PriceDataState from './PriceDataState.jsx';
 import StockIndicator from './StockIndicator.jsx';
+import ProviderLogo from './ProviderLogo.jsx';
 import { offeringName } from '../utils/offeringName.js';
 import { contractTermLabel } from '../utils/contractTerms.js';
 import { listingLabel } from '../utils/favoriteListingStatus.js';
@@ -75,29 +76,45 @@ export default function ProviderDetails({ model, configurations = [], billingTyp
 }
 
 // # 2026-11-11 | 클릭한 상품만 PRICE-004 조회. 닫기·상품 변경 시 기존 hook이 요청 취소
-export function OfferingDetails({ model, configuration, panelId, onClose, resolvedState }) {
+export function OfferingDetails({ model, configuration, panelId, onClose, resolvedState, provider, wide = false }) {
   const fetched = usePriceData('offering', { offering_id: configuration.id, gpu_model: model }, { enabled: !resolvedState });
   const state = resolvedState || fetched;
   const data = state.data;
+  // 응답으로 상세 높이가 커진 뒤에도 페이지에서 확인 가능하게 한다. 목록 내부 스크롤은 건드리지 않는다.
+  useEffect(() => {
+    if (!wide) return;
+    document.getElementById(panelId)?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [wide, panelId, configuration.id, state.status]);
   // # 2026-11-13 | PRICE-004 404는 사양·가격 결측과 구분. 기존 오류 영역과 재시도 동작 유지
   const displayState = state.status === 'error' && state.httpStatus === 404
     ? { ...state, error: '이 상품을 찾을 수 없어요. 상품 목록을 다시 확인해 주세요.' } : state;
-  return <section id={panelId} className="provider-offering-panel" aria-label={`${offeringName(configuration.name, model, configuration.gpu_count)} 상세 정보`}>
+  return <section id={panelId} className={`provider-offering-panel${wide ? ' comparison-wide-detail' : ''}`} tabIndex={wide ? -1 : undefined}
+    aria-label={`${offeringName(configuration.name, model, configuration.gpu_count)} 상세 정보`}>
     <div className="provider-offering-heading"><strong>상품 상세</strong><button type="button" onClick={onClose}>닫기</button></div>
     <PriceDataState state={displayState}>
-      {data && <dl className="provider-offering-fields">
+      {data && <div className={wide ? 'comparison-wide-detail-body' : undefined}>
+      {wide && <div className="comparison-wide-detail-summary">
+        <div className="comparison-wide-detail-identity">
+          <ProviderLogo id={provider.id} name={provider.name} logo={provider.logo} />
+          <div><strong>{provider.name}</strong><p>{offeringName(data.name, model, configuration.gpu_count)}</p></div>
+        </div>
+        <strong className="comparison-wide-detail-price">{data.normalized_price_usd_per_gpu_hour === null ? '견적 문의' : money(data.normalized_price_usd_per_gpu_hour)}</strong>
+        <p className="comparison-wide-detail-unit">{data.listing_status === 'delisted' ? '마지막 확인 단가 · ' : ''}USD / GPU 1장 / 1시간</p>
+        {provider.sourceUrl && <a href={provider.sourceUrl} target="_blank" rel="noreferrer">가격 수집 출처 ↗</a>}
+      </div>}
+      <dl className="provider-offering-fields">
         {[
-          ['상품', offeringName(data.name, model, configuration.gpu_count)], ['목록 상태', listingLabel(data.listing_status)],
+          ...(!wide ? [['상품', offeringName(data.name, model, configuration.gpu_count)]] : []), ['목록 상태', listingLabel(data.listing_status)],
           ['마지막 확인 (UTC)', data.fetched_at ? new Date(data.fetched_at).toISOString().replace('T', ' ').replace('.000Z', ' UTC').replace('Z', ' UTC') : '—'],
           [data.listing_status === 'delisted' ? '저장한 GPU 수량' : 'GPU 수량', `${configuration.gpu_count}장`],
           ['메모리 / GPU 1장', data.memory_gb_per_gpu == null ? '—' : `${data.memory_gb_per_gpu}GB`],
           ['CPU', data.vcpu ?? '—'], ['RAM', data.ram_gb == null ? '—' : `${data.ram_gb}GB`],
           ['계약', `${types[data.billing_type]}${data.contract_months ? ` · ${contractTermLabel(data.contract_months)}` : ''}`],
           // # 2026-11-13 | PRICE-004 유효 가격 없음은 0원으로 환산하지 않고 003 구성 표와 같은 문구 사용
-          [data.listing_status === 'delisted' ? '마지막 확인 단가 (USD / GPU 1장 / 1시간)' : 'GPU 1장 · 1시간 (USD)', data.normalized_price_usd_per_gpu_hour === null ? '견적 문의' : money(data.normalized_price_usd_per_gpu_hour)],
+          ...(!wide ? [[data.listing_status === 'delisted' ? '마지막 확인 단가 (USD / GPU 1장 / 1시간)' : 'GPU 1장 · 1시간 (USD)', data.normalized_price_usd_per_gpu_hour === null ? '견적 문의' : money(data.normalized_price_usd_per_gpu_hour)]] : []),
           ['상품 전체 · 1시간 (USD)', money(data.node_price_usd_per_hour)], ['재고', <StockIndicator value={data.availability} />],
         ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-      </dl>}
+      </dl></div>}
     </PriceDataState>
   </section>;
 }

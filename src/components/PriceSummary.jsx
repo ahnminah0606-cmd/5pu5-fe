@@ -36,7 +36,7 @@ export default function PriceSummary({ model, filters, billingType, contractMont
     <div className="price-overview-banner">
     {/* # 2026-11-20 | 모델·계약·중앙값을 한 묶음으로, 최소·최대는 가격 범위로 표시 */}
     <header className="price-overview-heading">
-      <div className="price-overview-title">
+      <div className={`price-overview-title${model.includes('NVL72') ? ' is-long-model' : ''}`}>
         <h1 id="price-history-title">{model}<span> · {billingLabel}</span></h1>
       </div>
     <div className="price-overview-tabs" role="group" aria-label="가격 현황 계약 유형">
@@ -111,6 +111,8 @@ export function AnimatedPriceValues({ values }) {
   const format = value => Number.isFinite(value) ? `$${value.toFixed(2)}` : '—';
   return <div ref={element} className="price-overview-prices">
     <strong className="price-overview-median" aria-label={`중앙값 ${format(median.value)}`}>
+      {/* # 2026-11-24 | 숫자 기준선을 유지하면서 대표 가격의 의미를 작게 표시 */}
+      <span className="price-overview-median-label" aria-hidden="true">중앙값</span>
       {Number.isFinite(median.value) ? `$${(median.value * progress).toFixed(2)}` : '—'}
     </strong>
     <div className="price-overview-range"><span>가격 범위</span><strong>{format(minimum.value)} – {format(maximum.value)}</strong></div>
