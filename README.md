@@ -53,3 +53,9 @@ npm run preview
 연결 코드 검증: `node --test tests/*.test.mjs`
 
 실제 AI는 `/ai-api/api/v1/chat/stream` 개발 프록시로 SSE를 수신합니다. 환경변수와 서버 준비 확인은 Agent API 연동 안내를 참고하세요. 일반 Spring 응답은 `success/data/error` 규격을 사용하며 Agent SSE와 구분합니다.
+
+## GitHub Actions 배포
+
+`main` 대상 PR은 GitHub Runner에서 테스트와 Linux 이미지 빌드를 실행합니다. `main` push에서 같은 검사를 통과하면 저장소에 연결된 판교 캠퍼스 Runner가 ECR에 `frontend-<커밋 SHA>` 이미지를 발행하고, `skala-2026` 클러스터의 `p8-5` namespace에서 기존 Deployment의 이미지를 교체합니다. 동일 커밋의 배포를 재실행하면 이미 발행한 태그를 재사용합니다.
+
+최초 배포 전에 `deployment/frontend`에 `frontend` 컨테이너를 준비합니다. 이미지는 Nginx로 정적 파일을 8080 포트에서 제공합니다. 배포 이미지의 기본값은 API 모드입니다. 같은 도메인의 `/api/v1/prices`는 백엔드로, `/api/v1/chat/stream`은 AI 서비스로, `/`는 프론트엔드로 전달하도록 Ingress를 설정합니다. 두 API 주소는 빌드 인자 `VITE_PRICE_API_BASE_URL`, `VITE_AGENT_ENDPOINT`로 변경할 수 있습니다.
