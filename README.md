@@ -56,6 +56,10 @@ npm run preview
 
 ## GitHub Actions 배포
 
-`main` 대상 PR은 GitHub Runner에서 테스트와 Linux 이미지 빌드를 실행합니다. `main` push에서 같은 검사를 통과하면 저장소에 연결된 판교 캠퍼스 Runner가 ECR에 `frontend-<커밋 SHA>` 이미지를 발행하고, `skala-2026` 클러스터의 `p8-5` namespace에서 기존 Deployment의 이미지를 교체합니다. 동일 커밋의 배포를 재실행하면 이미 발행한 태그를 재사용합니다.
+`main` 대상 PR은 GitHub 호스팅 러너에서 테스트와 Linux 이미지 빌드를 실행합니다. `main` push가 같은 검사를 통과하면 `opuo` 그룹의 캠퍼스 러너가 ECR에 `frontend-<전체 커밋 SHA>` 이미지를 발행합니다. 이후 GitHub 호스팅 러너가 `5PU5/infra`의 `main`을 대상으로 `deploy/frontend-<SHA 앞 12자리>` PR을 엽니다. 같은 커밋을 재실행하면 기존 이미지와 PR을 재사용합니다.
 
-최초 배포 전에 `deployment/frontend`에 `frontend` 컨테이너를 준비합니다. 이미지는 Nginx로 정적 파일을 8080 포트에서 제공합니다. 배포 이미지의 기본값은 API 모드입니다. 같은 도메인의 `/api/v1/prices`는 백엔드로, `/api/v1/chat/stream`은 AI 서비스로, `/`는 프론트엔드로 전달하도록 Ingress를 설정합니다. 두 API 주소는 빌드 인자 `VITE_PRICE_API_BASE_URL`, `VITE_AGENT_ENDPOINT`로 변경할 수 있습니다.
+첫 발행 전 `infra/main`에 `bootstrap/frontend/`와 프론트엔드 배포 워크플로우를 준비합니다. 첫 태그 PR은 Deployment와 Service를 `k8s/frontend/`로 옮기고 실제 ECR 태그를 기록합니다. 이후 태그 PR은 Deployment의 이미지만 갱신합니다. 태그 PR이 병합되면 infra Actions가 EKS에 적용하고 새 Pod의 준비 상태를 확인합니다.
+
+인증에는 프론트엔드 저장소의 Actions 변수 `INFRA_APP_CLIENT_ID`와 Secret `INFRA_APP_PRIVATE_KEY`를 사용합니다. 앱은 `5PU5/infra`에 설치하며 Contents와 Pull requests 쓰기 권한이 필요합니다.
+
+배포 이미지는 Nginx로 정적 파일을 8080 포트에서 제공합니다. API 모드의 기본 경로는 가격 조회 `/api/v1/prices`와 채팅 `/api/v1/chat/stream`입니다. 팀 도메인을 연결할 때 Ingress에서 각 경로를 백엔드와 AI 서비스로, `/`를 프론트엔드로 전달합니다. 두 API 주소는 빌드 인자 `VITE_PRICE_API_BASE_URL`, `VITE_AGENT_ENDPOINT`로 변경할 수 있습니다.
