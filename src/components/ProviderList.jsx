@@ -125,7 +125,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
     catch { setExportError('다운로드하지 못했어요. 다시 시도해 주세요.'); }
     finally { setExporting(false); }
   }
-  return <div className="provider-ranking">
+  return <div className={`provider-ranking${activeDetail ? ' has-detail' : ''}`}>
     {/* # 2026-11-13 | 제목·엑셀 버튼을 같은 행에 배치해 음수 여백 없이 수직 중앙 정렬 */}
     <div className="provider-section-heading"><h2 id="comparison-guide-title">가격 비교</h2>
     <div className="provider-export-toolbar">

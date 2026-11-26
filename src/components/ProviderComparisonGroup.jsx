@@ -37,12 +37,14 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
             <button type="button" className="provider-favorite-button" aria-pressed={saved} aria-label={`${label} 즐겨찾기 ${saved ? '해제' : '추가'}`} onClick={() => favoriteOfferings.toggleFavorite(offering)}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" /></svg>
             </button>
-            <div className="comparison-product-info"><strong>{offeringName(row.name, model, row.gpu_count)}</strong><small>{row.gpu_count}장 · {row.memory_gb_per_gpu == null ? '메모리 미확인' : `${row.memory_gb_per_gpu}GB/장`}</small>
-              <small>{types[row.billing_type]}{row.contract_months ? ` · ${contractTermLabel(row.contract_months)}` : ''}</small></div>
-            <span className="comparison-product-price">{money(row.normalized_price_usd_per_gpu_hour)}<StockIndicator value={row.availability} /></span>
-            <button type="button" className="comparison-product-detail" aria-label={`${provider.name} ${offeringName(row.name, model, row.gpu_count)} 상세`}
+            {/* # 2026-11-25 | 행 자체를 상세 버튼으로 사용. 별은 형제 버튼이므로 상세 열기와 독립적이다. */}
+            <button type="button" className="comparison-product-detail" aria-label={`${label} 상세 정보`}
               aria-expanded={detailSelection?.configuration.id === row.id && detailSelection?.provider.id === provider.id}
-              aria-controls={detailPanelId} onClick={event => onShowDetails(provider, row, event.currentTarget)}>상세</button>
+              aria-controls={detailPanelId} onClick={event => onShowDetails(provider, row, event.currentTarget)}>
+              <span className="comparison-product-info"><strong>{offeringName(row.name, model, row.gpu_count)}</strong><small>{row.gpu_count}장 · {row.memory_gb_per_gpu == null ? '메모리 미확인' : `${row.memory_gb_per_gpu}GB/장`}</small>
+                <small>{types[row.billing_type]}{row.contract_months ? ` · ${contractTermLabel(row.contract_months)}` : ''}</small></span>
+              <span className="comparison-product-price">{money(row.normalized_price_usd_per_gpu_hour)}<StockIndicator value={row.availability} /></span>
+            </button>
           </li>;
         })}
       </ul>

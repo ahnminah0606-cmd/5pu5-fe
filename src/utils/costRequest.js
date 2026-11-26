@@ -1,0 +1,20 @@
+import { normalizeCostInput } from './costDraft.js';
+export const costOpexKeys = { facility: 'facility_krw', network: 'network_krw', operations: 'operations_krw', usage: 'usage_krw', labor: 'labor_krw', license: 'software_license_krw', maintenance: 'maintenance_support_krw' };
+export function costCalculateRequest(draft) {
+  const parsed = normalizeCostInput(draft);
+  const v = parsed.values;
+  if (!parsed.valid) return { ...parsed, input: null };
+  return { ...parsed, input: {
+    gpu_model: v.model, gpu_count: v.gpuCount, unit_price_krw: v.purchasePrice, useful_life_months: v.lifetimeMonths,
+    availability_rate: v.availability, paid_utilization_rate: v.utilization, target_margin_rate: v.margin,
+    billing_hours: v.billingHours, fx_krw_per_usd: v.exchangeRate,
+    monthly_opex: Object.fromEntries(Object.entries(costOpexKeys).filter(([key]) => key in v).map(([key, apiKey]) => [apiKey, v[key]])),
+  } };
+}
+export function costSaveRequest(input, { label = '', strategy = 'balanced', customPrice = '', bill = null } = {}) {
+  if (label.length > 100 || label.includes('\0')) throw new Error('기록 이름은 100자 이하로 입력해 주세요.');
+  if (!['aggressive', 'balanced', 'premium', 'custom'].includes(strategy)) throw new Error('판매가 전략을 선택해 주세요.');
+  const price = Number(customPrice);
+  if (strategy === 'custom' && (!/^\d{1,15}(?:\.\d{1,2})?$/.test(String(customPrice)) || !Number.isFinite(price) || price <= 0 || !Number.isSafeInteger(Math.round(price * 100)))) throw new Error('직접 고른 판매가는 0보다 큰 원화 금액으로, 소수 둘째 자리까지 입력해 주세요.');
+  return { ...input, label: label.trim(), selected_strategy: strategy, ...(strategy === 'custom' ? { selected_price_krw: price } : {}), ...(bill ? { bill } : {}) };
+}

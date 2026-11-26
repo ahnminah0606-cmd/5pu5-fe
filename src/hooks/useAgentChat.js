@@ -4,7 +4,7 @@ import { sendAgentMessage } from '../services/agentApi.js';
 import { waitForReply, waitForQuestion } from '../utils/chatPresentation.js';
 const stageLabels = { accepted: '질문을 접수했어요…', analyzing: '질문을 분석하고 있어요…', querying: '가격을 조회하고 있어요…', clarifying: '필요한 조건을 확인하고 있어요…', formatting: '근거를 확인하고 있어요…', generating: '답변을 작성하고 있어요…' };
 
-export default function useAgentChat(context) {
+export default function useAgentChat(context, sessionKey = 'preview') {
   const [messages, setMessages] = useState([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -13,6 +13,10 @@ export default function useAgentChat(context) {
   const lastQuestion = useRef('');
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; request.current?.abort(); }; }, []);
+  useEffect(() => {
+    request.current?.abort(); request.current = null; lastQuestion.current = '';
+    setMessages([]); setPending(false); setError(''); setStage('');
+  }, [sessionKey]);
 
   async function send(raw) {
     const message = raw.trim();

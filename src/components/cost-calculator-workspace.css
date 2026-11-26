@@ -62,6 +62,14 @@
 .cost-input-total { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 20px; font-size: 14px; }
 .cost-input-total strong { font-size: 24px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--cost-accent); }
 .cost-card-note { margin: 12px 0 0; font-size: 13px; color: var(--theme-secondary); line-height: 1.6; }
+.cost-field-error { color: #b33d3d; font-size: 13px; line-height: 1.5; font-weight: 400; }
+:root[data-theme="dark"] .cost-field-error { color: #ffaaaa; }
+.cost-invoice-original { margin-top: 16px; color: var(--theme-secondary); font-size: 13px; line-height: 1.6; }
+.cost-invoice-original summary { cursor: pointer; }
+.cost-invoice-original p { margin: 8px 0; }
+.cost-invoice-original dl { margin: 0; }
+.cost-invoice-original dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; }
+.cost-invoice-original dd { margin: 0; color: var(--theme-text); text-align: right; }
 .cost-submit-row { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--theme-line); }
 .cost-submit-row button { min-height: 42px; border: 0; border-radius: 6px; padding: 10px 16px; background: var(--theme-soft); color: var(--theme-muted); white-space: nowrap; cursor: not-allowed; font-size: 14px; }
 .cost-example-toggle { flex-shrink: 0; min-height: 36px; padding: 6px 0 6px 12px; border: 0; background: transparent; color: var(--theme-secondary); font-size: 14px; font-weight: 400; }
@@ -81,9 +89,6 @@
 .cost-example-assumptions > div { padding: 14px 0; border-top: 1px solid var(--theme-line); }
 .cost-example-assumptions dt { color: var(--theme-secondary); font-size: 13px; line-height: 1.7; }
 .cost-example-assumptions dd { margin: 6px 0 0; font-size: 14px; line-height: 1.7; }
-.cost-market-link { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-inline: var(--cost-inset); font-size: 14px; color: var(--theme-secondary); }
-.cost-market-link button { flex-shrink: 0; min-height: 40px; padding: 8px 0 8px 12px; border: 0; background: transparent; color: var(--cost-accent); font-size: 14px; font-weight: 500; }
-.cost-market-link button:hover { text-decoration: underline; text-underline-offset: 3px; }
 :root[data-theme="dark"] .cost-input-wrap, :root[data-theme="dark"] .cost-field select { border-color: #50545f; }
 @media (max-width: 1023px) {
   .cost-workspace-grid { grid-template-columns: minmax(0, 1fr); }
@@ -100,7 +105,6 @@
   .cost-fields-grid { gap: 18px 12px; }
   .cost-field { font-size: 14px; }
   .cost-field input, .cost-field select { font-size: 16px; }
-  .cost-market-link { flex-wrap: wrap; gap: 8px 12px; }
   .cost-submit-row button { width: 100%; }
   .cost-result-values strong { font-size: 30px; }
 }
@@ -110,3 +114,56 @@
   .cost-result-values { gap: 12px; }
   .cost-result-values strong { font-size: 26px; }
 }
+/* 로그인·실제 계산·사용자별 기록. 공개 데모에는 인증 폼을 노출하지 않는다. */
+.cost-account { margin-bottom: 24px; }
+.cost-account > p, .cost-account p { margin: 8px 0 0; color: var(--theme-secondary); font-size: 13px; }
+.cost-account form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 16px; }
+.cost-account form label { flex: 1 1 180px; display: grid; gap: 6px; font-size: 14px; }
+.cost-account input, .cost-save-row input, .cost-strategies .cost-field > input { width: 100%; min-width: 0; border: 1px solid var(--theme-line); border-radius: 6px; background: var(--theme-soft); color: var(--theme-text); padding: 10px 12px; font: inherit; }
+.cost-account button, .cost-save-row > button, .cost-records button { border: 1px solid var(--theme-line); border-radius: 6px; background: var(--theme-soft); color: var(--theme-text); min-height: 40px; padding: 8px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+.cost-account button:disabled, .cost-save-row > button:disabled, .cost-records button:disabled { cursor: default; opacity: .55; }
+.cost-submit-row .cost-primary-button, .cost-save-row > button { background: var(--cost-action); color: #fff; cursor: pointer; }
+.cost-submit-row .cost-primary-button:disabled { cursor: default; opacity: .6; }
+.cost-live-result { min-width: 0; }
+.cost-live-result small { font-size: 13px; margin-left: 4px; }
+.cost-strategies { margin: 20px 0; padding: 0; border: 0; min-width: 0; }
+.cost-strategies legend { margin-bottom: 8px; font-size: 14px; }
+.cost-strategies > label:not(.cost-field) { display: flex; gap: 8px; align-items: center; padding: 10px 0; font-size: 14px; }
+.cost-strategies > label strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.cost-strategies .cost-field { margin-top: 8px; }
+.cost-save-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.cost-records { margin-top: 24px; }
+.cost-record-list { list-style: none; margin: 0; padding: 0; }
+.cost-record-list > li { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--theme-line); }
+.cost-record-list > li > button:first-child { flex: 1; display: grid; gap: 6px; text-align: left; border: 0; background: transparent; }
+.cost-record-list small { color: var(--theme-secondary); }
+.cost-record-list [role="group"] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.cost-record-pagination { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 16px; font-size: 14px; }
+.cost-record-detail { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--theme-line); font-size: 14px; }
+.cost-record-detail h3 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.cost-record-table-wrap { overflow-x: auto; margin-top: 16px; }
+.cost-record-detail table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cost-record-detail caption { text-align: left; padding: 8px 0; font-weight: 600; }
+.cost-record-detail :is(td, th) { padding: 10px 8px; border-bottom: 1px solid var(--theme-line); text-align: right; overflow-wrap: anywhere; }
+.cost-record-detail th:first-child { text-align: left; }
+.cost-record-detail td small { color: var(--cost-accent); white-space: nowrap; }
+@media (max-width: 600px) {
+  .cost-save-row { grid-template-columns: minmax(0, 1fr); }
+  .cost-record-list > li { flex-wrap: wrap; }
+  .cost-record-detail :is(td, th) { padding-inline: 4px; font-size: 12px; }
+}
+.cost-market-context { margin-top: 20px; font-size: 13px; }
+.cost-market-context h3 { margin: 0; font-size: 14px; }
+.cost-market-context p { color: var(--theme-secondary); line-height: 1.6; }
+.cost-market-context dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 12px; margin: 0; }
+.cost-market-context dt { color: var(--theme-secondary); }
+.cost-market-context dd { margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+
+/* 원가 응답의 비차단 안내. 엑셀 파싱 경고와 구분한다. */
+.cost-warnings { margin-block: 20px; padding: 18px; border-radius: 12px; background: var(--theme-soft); border: 1px solid var(--theme-line); }
+.cost-warnings h3 { margin: 0 0 8px; font-size: 1rem; }
+.cost-warnings h4 { margin: 16px 0 6px; font-size: .875rem; }
+.cost-warnings p, .cost-warnings li { font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere; }
+.cost-warnings p { margin: 0; color: var(--theme-secondary); }
+.cost-warnings ul { margin: 0; padding-inline-start: 20px; }
+.cost-warnings li + li { margin-top: 6px; }

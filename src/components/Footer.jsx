@@ -1,7 +1,9 @@
 // # 2026-11-05 | 하단 모델 선택·데이터 안내·사업 소개와 오류 제보 안내
 import { useRef, useState } from 'react';
 import history from '../services/b300History.json';
-import CollectionStatus from './CollectionStatus.jsx';
+import CollectionStatus, { CollectionUpdatedAt } from './CollectionStatus.jsx';
+import useAuthSession from '../hooks/useAuthSession.js';
+import { authEnabled } from '../services/authSession.js';
 import { GPU_MODELS } from '../utils/gpuModels.js';
 
 const notices = {
@@ -21,6 +23,7 @@ const notices = {
 };
 
 export default function Footer({ models = GPU_MODELS, onAbout, onGpuChange }) {
+  const session = useAuthSession();
   const dialogRef = useRef(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const apiMode = import.meta.env.VITE_PRICE_DATA_MODE === 'api';
@@ -54,10 +57,12 @@ export default function Footer({ models = GPU_MODELS, onAbout, onGpuChange }) {
             <h2>5PUS</h2>
             <button type="button" onClick={onAbout}>사업 소개</button>
             <button type="button" onClick={() => openNotice('report')}>오류 제보</button>
+            {authEnabled && <button type="button" onClick={session.status === 'signed-in' ? session.logout : session.requireLogin}>{session.status === 'signed-in' ? '로그아웃' : '로그인·회원가입'}</button>}
           </nav>
         </div>
         <div className="dashboard-footer-bottom">
           <span>© 2026 5PUS</span>
+          <CollectionUpdatedAt />
           {/* # 2026-11-05 | 정책 항목 이름만 표시하며 아직 링크는 연결하지 않음 */}
           <span>개인정보 처리방침 | 이용약관</span>
         </div>

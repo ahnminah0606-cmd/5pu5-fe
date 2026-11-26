@@ -48,6 +48,8 @@
   --theme-secondary: #6e6e73;
   --theme-muted: #85858c;
   --theme-line: #e5e5e7;
+  --theme-panel: var(--theme-surface);
+  --theme-panel-line: var(--theme-line);
   --theme-nav: rgba(250, 250, 252, .96);
   /* 선·점·가격 라벨·범례가 같은 색상 토큰을 사용한다. */
   --history-on-demand: #2864ed;
@@ -63,6 +65,8 @@
   --theme-secondary: #b8bac4;
   --theme-muted: #a0a3af;
   --theme-line: #34363e;
+  --theme-panel: #1d1f25;
+  --theme-panel-line: #424753;
   --theme-nav: rgba(24, 25, 29, .96);
   --history-on-demand: #8aabff;
   --history-spot: #55d6b0;

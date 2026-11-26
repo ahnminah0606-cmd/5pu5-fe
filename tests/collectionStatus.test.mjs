@@ -33,3 +33,11 @@ test('잘못된 시각과 음수 집계는 오류', () => {
   assert.equal(result.daily[0].success, 1);
   assert.equal(collectionStatusLabel(result.sources[0].status), '파일 적재');
 });
+test('실제 가격 저장 시각·소수 초·no_new_data를 보존하며 실행 성공 시각과 혼동하지 않는다', () => {
+  const actual = normalizeCollectionStatus({ ...data, last_data_at: '2026-11-08T01:30:00.123456Z', daily: [{ ...data.daily[0], success: 3, no_new_data: 2 }] });
+  assert.equal(actual.last_data_at, '2026-11-08T01:30:00.123456Z');
+  assert.equal(actual.last_success_at, data.last_success_at); assert.equal(actual.daily[0].success, 3); assert.equal(actual.daily[0].no_new_data, 2);
+  assert.equal(normalizeCollectionStatus(data).last_data_at, null);
+  assert.throws(() => normalizeCollectionStatus({ ...data, last_data_at: 'invalid' }));
+  assert.throws(() => normalizeCollectionStatus({ ...data, daily: [{ ...data.daily[0], no_new_data: 1 }] }));
+});

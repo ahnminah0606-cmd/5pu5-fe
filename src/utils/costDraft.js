@@ -8,17 +8,55 @@ export const additionalCostFields = [
 ];
 export const operatingFields = [
   { key: 'gpuCount', label: 'GPU 수량', unit: '장', min: 1, step: 1, placeholder: '예: 24' },
-  { key: 'purchasePrice', label: 'GPU 1장 취득가', unit: '원', min: 0, step: 'any', placeholder: '장비 견적 금액' },
+  { key: 'purchasePrice', label: 'GPU 1장 취득가', unit: '원', min: 0.01, step: 0.01, placeholder: '장비 견적 금액' },
   { key: 'lifetimeMonths', label: '내용연수', unit: '개월', min: 1, step: 1, placeholder: '예: 48' },
-  { key: 'availability', label: '서비스 가용률', unit: '%', min: 0, max: 100, step: 'any', placeholder: '예: 98' },
-  { key: 'utilization', label: '유상가동률', unit: '%', min: 0, max: 100, step: 'any', placeholder: '예: 70' },
-  { key: 'margin', label: '목표 매출총이익률', unit: '%', min: 0, max: 99.99, step: 'any', placeholder: '예: 30' },
-  { key: 'exchangeRate', label: '환율', unit: '원/USD', min: 0, step: 'any', placeholder: '적용할 환율' },
+  { key: 'availability', label: '서비스 가용률', unit: '%', min: 0.0001, max: 100, step: 0.0001, placeholder: '예: 98' },
+  { key: 'utilization', label: '유상가동률', unit: '%', min: 0.0001, max: 100, step: 0.0001, placeholder: '예: 70' },
+  { key: 'margin', label: '목표 매출총이익률', unit: '%', min: 0, max: 99.9999, step: 0.0001, placeholder: '예: 30' },
+  { key: 'exchangeRate', label: '환율', unit: '원/USD', min: 0.0001, step: 0.0001, placeholder: '적용할 환율' },
 ];
 export const createCostDraft = () => Object.fromEntries([
-  ['model', ''], ...[...monthlyCostFields, ...additionalCostFields].map(([key]) => [key, '']),
+  ['model', ''], ['billingHours', ''], ...[...monthlyCostFields, ...additionalCostFields].map(([key]) => [key, '']),
   ...operatingFields.map(({ key }) => [key, '']),
 ]);
+
+export function billingHoursError(value) {
+  if (value === '' || value == null) return '월 시간을 입력해 주세요.';
+  const hours = Number(value);
+  if (!Number.isFinite(hours) || hours <= 0 || hours > 744) return '월 시간은 0보다 크고 744 이하여야 해요.';
+  if (Math.abs(hours * 100 - Math.round(hours * 100)) > 1e-7) return '월 시간은 소수 둘째 자리까지 입력해 주세요.';
+  return '';
+}
+
+// FE 입력 정규화. 최종 API 필드명은 계약 문서 확인 후 별도로 매핑한다.
+function decimalFits(raw, integer, fraction) {
+  return new RegExp(`^\\d{1,${integer}}(?:\\.\\d{1,${fraction}})?$`).test(String(raw));
+}
+export function normalizeCostInput(draft) {
+  const errors = {}, values = {};
+  for (const [key, label] of [...monthlyCostFields, ...additionalCostFields]) {
+    const raw = draft[key];
+    if (raw === '' || raw == null) continue;
+    if (!decimalFits(raw, 15, 2) || !Number.isFinite(Number(raw)) || Number(raw) < 0 || !Number.isSafeInteger(Math.round(Number(raw) * 100))) errors[key] = `${label} 금액과 자릿수를 확인해 주세요. 소수 둘째 자리까지 입력할 수 있어요.`;
+    else values[key] = Number(raw);
+  }
+  if (![...monthlyCostFields, ...additionalCostFields].some(([key]) => draft[key] !== '' && draft[key] != null)) {
+    errors.monthlyCosts = '월 운영비를 한 항목 이상 입력해 주세요. 0원도 입력값으로 인정합니다.';
+  }
+  const hoursError = billingHoursError(draft.billingHours);
+  if (hoursError) errors.billingHours = hoursError;
+  else values.billingHours = Number(draft.billingHours);
+  for (const { key, label, min, max, step } of operatingFields) {
+    const raw = draft[key], value = Number(raw);
+    const precision = key === 'purchasePrice' ? decimalFits(raw, 15, 2) && Number.isSafeInteger(Math.round(value * 100)) : key === 'exchangeRate' ? decimalFits(raw, 5, 4)
+      : ['availability', 'utilization', 'margin'].includes(key) ? decimalFits(raw, 3, 4) : Number.isSafeInteger(value) && value <= 2147483647;
+    if (raw === '' || raw == null || !precision || !Number.isFinite(value) || value < min || (max != null && value > max) || (step === 1 && !Number.isInteger(value))) {
+      errors[key] = `${label} 입력값을 확인해 주세요.`;
+    } else values[key] = ['availability', 'utilization', 'margin'].includes(key) ? Number((value / 100).toFixed(6)) : value;
+  }
+  values.model = draft.model;
+  return { values, errors, valid: !Object.keys(errors).length };
+}
 
 // 입력 합계일 뿐 시간당 원가 계산이 아니다. 빈칸은 0원으로 간주하지 않는다.
 export function monthlyCostTotal(draft) {

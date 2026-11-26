@@ -283,3 +283,8 @@ npm run build
 - 재고 in_stock·out_of_stock·waitlist·unknown의 점 색상과 접근성 문구를 지원한다.
 - 상품 표·상세는 CPU 라벨을 사용하며 API vcpu 키·숫자·null 처리는 그대로다.
 - PRICE-003·004의 price_status 표시는 선택 사항으로 별도 화면 표기는 추가하지 않았다. 단일 가격 상태는 V3에서 VALID(이전 confirmed)로 명칭이 바뀌었다. 현재 PRICE-003 구성은 추가 필드를 보존하지만 표시하지 않으며, PRICE-004 화면용 변환은 price_status를 사용하지 않는다. FE는 이 필드를 필수 검증하거나 자체 통계 조건으로 쓰지 않는다.
+
+
+## v0.4 추가 필드
+
+가격 요약의 nullable p25_price/p75_price를 p25/p75로 정규화한다. 수집 현황의 last_data_at을 실제 가격 저장 시각으로 표시하고 바닥글은 한국 시간으로 표기한다. null이면 저장 이력이 없다고 표시하며 last_success_at으로 대체하지 않는다. daily.no_new_data는 success에 포함된 부분집합으로 검증하고 success에서 빼지 않는다.

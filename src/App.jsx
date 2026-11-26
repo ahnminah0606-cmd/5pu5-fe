@@ -1,9 +1,10 @@
 // # 2026-11-05 | GPU 선택 상태와 양쪽 여백·스크롤 인덱스를 구성하는 메인 화면
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import GpuNavigation from './components/GpuNavigation.jsx';
 import Landing from './components/Landing.jsx';
 import Footer from './components/Footer.jsx';
-import Opening from './components/Opening.jsx';
+import DataStoryScene from './components/DataStoryScene.jsx';
+import { createSectionMagnet } from './utils/sectionMagnet.js';
 import PriceSummary from './components/PriceSummary.jsx';
 import MarketPriceHistory from './components/MarketPriceHistory.jsx';
 import ProviderList from './components/ProviderList.jsx';
@@ -17,6 +18,9 @@ import { reservedTermOptions } from './utils/contractTerms.js';
 import { filtersFromMetadata } from './utils/filterMetadata.js';
 import useFavoriteOfferings from './hooks/useFavoriteOfferings.js';
 import useFavoriteDetails from './hooks/useFavoriteDetails.js';
+import { authSession } from './services/authSession.js';
+import { isAgentPreview } from './services/agentApi.js';
+import { costApiEnabled } from './hooks/useCostSession.js';
 
 const sections = [
   { id: 'price-history', label: '가격 현황' },
@@ -29,13 +33,17 @@ export default function App() {
   const savedOfferings = useFavoriteOfferings();
   // # 2026-11-05 | 로그인 없이 랜딩과 메인 화면 사이를 전환
   const [dashboard, setDashboard] = useState(() => new URLSearchParams(window.location.search).get('landing') !== '1');
-  const [opening, setOpening] = useState(true);
+  const [opening, setOpening] = useState(false);
   // # 2026-11-20 | 채팅 열림을 화면과 공유해 넓은 화면에서만 패널 자리를 확보
   const [agentOpen, setAgentOpen] = useState(false);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   // # 2026-11-24 | 가격 화면을 재생성하지 않고 탭만 전환해 회사 선택·목록·입력값을 유지한다.
   const [workspace, setWorkspace] = useState(() => window.location.hash === '#cost-calculator' ? 'cost' : 'prices');
   const workspaceScroll = useRef({ prices: 0, cost: 0 });
+  useEffect(() => {
+    if (!dashboard || workspace !== 'prices') return;
+    return createSectionMagnet(document.getElementById('workspace-prices'));
+  }, [dashboard, workspace]);
   function selectWorkspace(next) {
     if (next === workspace) return;
     workspaceScroll.current[workspace] = window.scrollY;
@@ -96,8 +104,11 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
-  // # 2026-11-05 | 회전이 끝나면 소개 페이지를 거치지 않고 메인으로 바로 이동
-  if (opening) return <Opening onComplete={() => { setOpening(false); setDashboard(true); window.scrollTo({ top: 0, behavior: 'instant' }); }} />;
+  // # 2026-11-25 | 모델·필터 선택은 긴 시작 장면을 다시 거치지 않고 가격 화면으로 이동한다.
+  function showPriceData() {
+    selectWorkspace('prices');
+    requestAnimationFrame(() => document.getElementById('price-history')?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  }
 
   if (!dashboard) {
     return (
@@ -135,12 +146,13 @@ export default function App() {
       <GpuNavigation
         models={models}
         selectedGpu={selectedGpu}
-        onGpuChange={gpu => { setSelectedGpu(gpu); selectWorkspace('prices'); }}
+        onGpuChange={gpu => { setSelectedGpu(gpu); showPriceData(); }}
         onHome={showDashboard}
         filtersByModel={filtersByModel}
-        onApplyFilters={(model, filters) => { applyGpuFilters(model, filters); selectWorkspace('prices'); }}
+        onApplyFilters={(model, filters) => { applyGpuFilters(model, filters); showPriceData(); }}
       />
       <div className="gpu-workspace-page">
+      <DataStoryScene kind="intro" active={workspace === 'prices'} />
       <main id="main-content" className="gpu-preview-content price-dashboard-content" tabIndex={-1}>
         <div className="workspace-panel" role="region" id="workspace-prices" aria-label="가격 비교" hidden={workspace !== 'prices'}>
         <div className="gpu-section-stack">
@@ -177,18 +189,19 @@ export default function App() {
         </div>
         </div>
         <div className="workspace-panel" role="region" id="workspace-cost" aria-label="원가계산" hidden={workspace !== 'cost'}>
-          <CostCalculatorWorkspace models={models} defaultModel={selectedGpu} onShowPrices={gpu => { setSelectedGpu(gpu); selectWorkspace('prices'); }} />
+          <CostCalculatorWorkspace models={models} defaultModel={selectedGpu} />
         </div>
       </main>
+      <DataStoryScene kind="outro" active={workspace === 'prices'} />
       <Footer models={models} onAbout={showLanding} onGpuChange={(gpu) => {
         setSelectedGpu(gpu);
         selectWorkspace('prices');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }} />
       </div>
-      <AgentChat open={agentOpen} onOpenChange={value => { setAgentOpen(value); if (value) setFavoritesOpen(false); }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
+      <AgentChat open={agentOpen} onOpenChange={value => { setAgentOpen(value); if (value) { setFavoritesOpen(false); if (!isAgentPreview) authSession.requireLogin(); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
         onHomeSelect={() => { setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('prices'); }}
-        costSelected={workspace === 'cost'} onCostSelect={() => { setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('cost'); }}
+        costSelected={workspace === 'cost'} onCostSelect={() => { setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('cost'); if (costApiEnabled) authSession.requireLogin(); }}
         favoritesOpen={favoritesOpen} favoriteCount={savedOfferings.favorites.length} onFavoritesToggle={() => { setFavoritesOpen(value => !value); setAgentOpen(false); }} />
       {favoritesOpen && <FavoriteOfferingsPanel favoriteOfferings={favoriteOfferings} onClose={() => setFavoritesOpen(false)} />}
     </div>

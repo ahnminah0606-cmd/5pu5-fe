@@ -4,6 +4,8 @@ import useAgentChat from '../hooks/useAgentChat.js';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import AgentSuggestions from './AgentSuggestions.jsx';
+import useAuthSession from '../hooks/useAuthSession.js';
+import { isAgentPreview } from '../services/agentApi.js';
 
 // # 2026-11-11 | 답변만 마크다운 표시. HTML은 실행하지 않고 표는 말풍선 안에서 가로 스크롤
 const answerComponents = {
@@ -12,6 +14,8 @@ const answerComponents = {
 };
 
 export default function AgentChat({ model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, onHomeSelect, onCostSelect, costSelected = false }) {
+  const session = useAuthSession();
+  const authorized = isAgentPreview || session.status === 'signed-in';
   const [input, setInput] = useState('');
   const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 600px)').matches);
   const dialog = useRef(null);
@@ -36,7 +40,8 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
     gpu_count_range: filters.gpuCount,
     memory_gb_range: model === 'H100' && Array.isArray(filters.memory) ? filters.memory.map(value => Math.max(80, Math.min(94, value))) : null,
     price_usd_per_gpu_hour_range: filters.price,
-  });
+  }, isAgentPreview ? 'preview' : session.revision);
+  useEffect(() => { if (!authorized) setInput(''); }, [authorized]);
   // # 2026-11-20 | 모바일 전체 화면과 데스크톱 사이드 패널을 동일한 대화 상태로 전환
   useEffect(() => {
     const media = window.matchMedia('(max-width: 600px)');
@@ -92,6 +97,7 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
       }
     }}>
       <header className="agent-chat-header"><img className="agent-chat-brand" src="/assets/5PUS-master.svg" alt="5PUS" width="56" height="24" /><button type="button" onClick={close} aria-label="채팅 닫기">×</button></header>
+      {!authorized ? <div className="agent-chat-faq"><p>{session.status === 'checking' ? '로그인 상태를 확인하고 있어요…' : '채팅을 이용하려면 로그인해 주세요.'}</p><button type="button" onClick={session.requireLogin}>로그인</button></div> : <>
       {/* # 2026-11-10 | 첫 질문을 보내면 추천 목록을 숨겨 대화 공간 확보 */}
       {!chat.messages.length && !chat.pending && <div className="agent-chat-faq">
         <p>자주 묻는 질문</p>
@@ -130,7 +136,7 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
                 <path d="M21 3 9.5 14.5M21 3l-7.2 18-4.3-6.5L3 10.2 21 3Z" />
               </svg>
             </button>}
-      </form>
+      </form></>}
     </section>}
     {/* # 2026-11-20 | Gmail처럼 오른쪽 끝에 고정된 한 개의 도구 탭. 둥근 하단 버튼은 대체 */}
     <aside className="agent-rail" aria-label="화면과 도구">

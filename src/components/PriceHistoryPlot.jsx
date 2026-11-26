@@ -10,11 +10,11 @@ import { historyLineDash } from '../utils/historyLineStyle.js';
 const timestamp = date => Date.parse(`${date}T00:00:00Z`);
 const dateLabel = time => `${new Date(time).getUTCMonth() + 1}/${new Date(time).getUTCDate()}`;
 
-export default function PriceHistoryPlot({ series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
+export default function PriceHistoryPlot({ series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
   const [entered, setEntered] = useState(false);
   const [hoverDate, setHoverDate] = useState(null);
   const [tooltip, setTooltip] = useState(null);
-  const [size, setSize] = useState({ width: 760, stacked: false });
+  const [size, setSize] = useState({ width: 760, height: 0, stacked: false });
   const root = useRef(null);
   const clipId = useId().replace(/:/g, '');
   const plotWindow = historyPlotWindow(axisSeries, snapshotDate, months, interval);
@@ -30,17 +30,19 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
     const measure = () => {
       // 탭을 숨기거나 모델을 바꾼 뒤 도착한 ResizeObserver 알림은 이전 차트를 갱신하지 않는다.
       if (!element.isConnected) return;
-      const width = element.getBoundingClientRect().width;
+      const bounds = element.getBoundingClientRect();
+      const width = bounds.width;
       if (width <= 0) return;
       const stacked = container ? container.getBoundingClientRect().width <= 880 : width < 600;
-      setSize(previous => previous.width === width && previous.stacked === stacked ? previous : { width, stacked });
+      const height = fillContainer && !stacked ? bounds.height : 0;
+      setSize(previous => previous.width === width && previous.height === height && previous.stacked === stacked ? previous : { width, height, stacked });
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     if (container) observer.observe(container);
     return () => observer.disconnect();
-  }, [hasFrame]);
+  }, [hasFrame, fillContainer]);
   useEffect(() => {
     setEntered(false);
     if (!hasRows) return;
@@ -51,7 +53,7 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
   // 선을 전부 숨겨도 전체 표본으로 계산한 눈금·날짜·높이는 유지한다.
   if (!keepEmptyFrame && !hasRows && !axisRows.length && !axisCurrentOffers.length) return <div className="price-data-state">표시할 가격 이력이 없어요. 계약 유형이나 즐겨찾기 표시를 확인해 주세요.</div>;
   // 나란히 배치할 때도 SVG 좌표·포인터·클립 영역을 함께 줄여 글자와 선을 왜곡하지 않는다.
-  const { plot, viewWidth, viewHeight, fontScale, dateTicks, priceTicks } = historyPlotLayout(size.width, size.stacked, compact);
+  const { plot, viewWidth, viewHeight, fontScale, dateTicks, priceTicks } = historyPlotLayout(size.width, size.stacked, compact, size.height);
   const plotBottom = plot.top + plot.height;
   const plotRight = plot.left + plot.width;
   const ceiling = keepEmptyFrame && !axisRows.length && !axisCurrentOffers.length ? 10 : historyScaleCeiling(axisRows, axisCurrentOffers);
@@ -76,14 +78,14 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
     const low = line.rows.reduce((best, row) => row.median_price < best.median_price ? row : best);
     const high = line.rows.reduce((best, row) => row.median_price > best.median_price ? row : best);
     return line.favorite ? line.rows.map(row => ({ row, label: '관측', offset: -12 }))
-      : low.median_price === high.median_price ? [{ row: low, label: '최고·최저', offset: -12 }]
-        : [{ row: low, label: '최저', offset: 20 }, { row: high, label: '최고', offset: -12 }];
+      : low.median_price === high.median_price ? [{ row: low, label: '최고·최저', offset: -12 * fontScale }]
+        : [{ row: low, label: '최저', offset: 22 * fontScale }, { row: high, label: '최고', offset: -12 * fontScale }];
   };
   const anchorFor = row => x(row.date) > plotRight - 90 ? 'end' : x(row.date) < plot.left + 80 ? 'start' : 'middle';
   const labelId = (line, label, row) => JSON.stringify([line.id, label, row.date]);
   const labelPositions = historyLabelPositions(market.flatMap(line => extrema(line).map(({ row, label, offset }) => ({
     id: labelId(line, label, row), text: `${label} $${row.median_price.toFixed(2)}`, x: x(row.date), y: y(row.median_price) + offset, anchor: anchorFor(row),
-  }))), { scale: fontScale, bottom: Math.min(plotBottom + 22, viewHeight - 40) });
+  }))), { scale: fontScale * 1.2, bottom: Math.min(plotBottom + 22, viewHeight - 40) });
   const renderLayer = lines => <>
     {lines.map(line => <g key={line.id} data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
       <path data-series-id={line.id} aria-label={line.label} d={path(line.rows)} fill="none" stroke={line.color} strokeWidth={line.favorite ? '2.2' : '2.6'} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={historyLineDash(line)} />
@@ -101,9 +103,10 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
       })}
     </g>}
   </>;
-  return <div className="market-history-plot" ref={root} style={{
-    '--history-axis-font-size': `${11 * fontScale}px`, '--history-extrema-font-size': `${10 * fontScale}px`,
-    '--history-current-font-size': `${9 * fontScale}px`,
+  return <div className={`market-history-plot${fillContainer ? ' fills-container' : ''}`} ref={root} style={{
+    // # 2026-11-24 | SVG가 좁아져도 화면에서 눈금 13px·극값 12px이 읽히도록 보정한다.
+    '--history-axis-font-size': `${13 * fontScale}px`, '--history-extrema-font-size': `${12 * fontScale}px`,
+    '--history-current-font-size': `${12 * fontScale}px`,
   }}>
     <svg className="market-history-svg" viewBox={`0 0 ${viewWidth} ${viewHeight}`} role={currentOffers.length ? 'group' : 'img'} aria-label={description}
       onPointerMove={event => {
@@ -129,9 +132,9 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
       </defs>
       {priceTicks.map(tick => <g key={tick}>
         <line x1={plot.left} x2={plotRight} y1={y(ceiling * tick / 4)} y2={y(ceiling * tick / 4)} stroke="#e9e9ed" strokeDasharray="3 5" />
-        <text x="24" y={y(ceiling * tick / 4) + 4} textAnchor="end">${(ceiling * tick / 4).toFixed(1)}</text>
+        <text className="history-axis-label" x={plot.left - 14 * fontScale} y={y(ceiling * tick / 4) + 4 * fontScale} textAnchor="end">${(ceiling * tick / 4).toFixed(1)}</text>
       </g>)}
-      {dateTicks.map(tick => <text key={tick} x={plot.left + plot.width * tick / 4} y={viewHeight - 20} textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(start + (end - start) * tick / 4)}</text>)}
+      {dateTicks.map(tick => <text className="history-axis-label" key={tick} x={plot.left + plot.width * tick / 4} y={viewHeight - 20} textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(start + (end - start) * tick / 4)}</text>)}
       <g data-history-layer="market" clipPath={`url(#${clipId})`}>{renderLayer(market)}</g>
       {favorites.length > 0 && <g data-history-layer="favorites" clipPath={`url(#${clipId}-favorites)`}>{renderLayer(favorites)}</g>}
       {currentOffers.length > 0 && <g data-history-layer="favorites-current" clipPath={`url(#${clipId}-favorites)`}>

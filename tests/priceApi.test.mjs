@@ -470,3 +470,11 @@ test('데모는 상품별 누적 이력이 없으므로 시장 선을 복제하�
     assert.throws(() => normalizePriceResponse('offering', { ...offering, ...fields }));
   }
 });
+test('요약의 p25·p75와 null을 보존하고 이전 요약에서 추정하지 않는다', () => {
+  const actual = normalizePriceResponse('summary', { ...summary, p25_price: 1.5, p75_price: 2.5 });
+  assert.equal(actual.p25, 1.5); assert.equal(actual.p75, 2.5);
+  assert.equal(normalizePriceResponse('summary', summary).p25, null);
+  assert.equal(normalizePriceResponse('summary', { ...summary, p25_price: null, p75_price: null }).p75, null);
+  assert.throws(() => normalizePriceResponse('summary', { ...summary, p25_price: '1.5' }));
+  assert.throws(() => normalizePriceResponse('summary', { ...summary, p75_price: 1.5 }));
+});

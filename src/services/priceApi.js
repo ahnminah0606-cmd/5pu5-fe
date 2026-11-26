@@ -68,10 +68,14 @@ export function normalizePriceResponse(resource, data) {
   }
   if (resource === 'summary') {
     const values = [data.min_price, data.median_price, data.max_price];
+    const p25 = data.p25_price ?? null, p75 = data.p75_price ?? null;
+    if (![p25, p75].every(price)) return invalid();
     if (!values.every(price) || data.unit !== 'USD/GPU-hour') return invalid();
     const complete = values.every(value => value !== null);
     if ((!complete && values.some(value => value !== null)) || (complete && !(values[0] <= values[1] && values[1] <= values[2]))) return invalid();
-    return { min: values[0], median: values[1], max: values[2], unit: data.unit, empty: !complete };
+    if (complete && (p25 !== null && (p25 < values[0] || p25 > values[1]) || p75 !== null && (p75 < values[1] || p75 > values[2]))) return invalid();
+    if (!complete && (p25 !== null || p75 !== null)) return invalid();
+    return { min: values[0], p25, median: values[1], p75, max: values[2], unit: data.unit, empty: !complete };
   }
   // # 2026-11-13 | PRICE-007 서버 변경 이력만 사용. 0원 기준 변동률 null과 상품명 null을 보존
   if (resource === 'changes') {
@@ -146,7 +150,7 @@ export function normalizePriceResponse(resource, data) {
 // # 2026-11-09 | 데모는 기존 고정값을 반환. API 오류 시 대체값으로 사용하지 않음
 function demoResponse(resource, query) {
   // # 2026-11-13 | 데모에서 실제 수집 성공 시각을 만들어내지 않음
-  if (resource === 'collectionStatus') return { last_success_at: null, last_run_at: null, last_run_status: null, daily: [], sources: [] };
+  if (resource === 'collectionStatus') return { last_data_at: null, last_success_at: null, last_run_at: null, last_run_status: null, daily: [], sources: [] };
   // # 2026-11-13 | 관측 근거 없는 상품 변경 이력은 데모로 생성하지 않음
   if (resource === 'changes') return { unit: 'USD/GPU-hour', changes: [] };
   if (resource === 'models') return GPU_MODELS.map(name => ({ gpu_model_id: name.toLowerCase().replaceAll(' ', '-'), model_name: name }));

@@ -4,8 +4,8 @@
   /* # 2026-11-24 | 기존 그림자 강도는 유지하고 안쪽 본문이 아닌 바깥 프레임에 적용한다. */
   box-shadow: 0 0 6px rgba(0, 0, 0, .08), 0 0 28px rgba(0, 0, 0, .16);
   padding-top: var(--dashboard-header-height);
-  --dashboard-max-width: 1280px;
-  --dashboard-gutter: 64px;
+  --dashboard-max-width: 1248px;
+  --dashboard-gutter: 80px;
   --dashboard-workspace-width: calc(100vw - var(--agent-rail-width));
 }
 /* 본문과 같은 가로 기준선. 테마 버튼은 우측 도구 레일 상단에 별도로 둔다. */
@@ -62,7 +62,18 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
 .price-dashboard-content .price-overview-values { padding-top: 24px; padding-bottom: 0; }
 /* 비교 내용이 끝난 뒤 빈 화면 높이를 강제로 채우지 않는다. */
 .price-dashboard-content #comparison-guide { min-height: 0; }
-.price-chart-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: stretch; margin-bottom: 24px; }
+.price-chart-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: stretch; margin-bottom: 24px; }
+/* 1:2 열 사이의 여백 중앙에 놓고 차트의 레이아웃 공간은 유지한다. */
+.price-chart-grid:not(.is-single)::before {
+  content: "";
+  position: absolute;
+  left: calc((100% - 16px) / 3 + 8px);
+  top: var(--chart-card-inset);
+  bottom: var(--chart-card-inset);
+  width: 1px;
+  background: var(--theme-line);
+  pointer-events: none;
+}
 .price-chart-grid.is-single { grid-template-columns: minmax(0, 1fr); }
 .price-chart-grid > .price-distribution, .price-history-card { min-width: 0; margin: 0; padding: var(--chart-card-inset); border: 1px solid var(--theme-line); border-radius: 9px; background: var(--theme-surface); }
 .price-chart-grid > .price-distribution { display: flex; flex-direction: column; }
@@ -78,14 +89,20 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
 .price-history-card .market-history-settings { flex: 1; justify-content: flex-end; gap: 7px; }
 .price-history-card .market-history-settings button { padding: 5px 7px; font-size: 11px; }
 .price-history-card .market-history-settings .history-favorites-toggle { width: 28px; height: 28px; flex-basis: 28px; padding: 5px; margin: 0; }
-.price-history-card .market-history-unit { font-size: 11px; margin-bottom: 8px; line-height: 1.6; }
+.price-history-card .market-history-unit { font-size: 13px; margin-bottom: 8px; line-height: 1.6; }
 .price-history-card .market-history-plot { width: min(100%, var(--chart-plot-max-width)); margin-inline: auto; }
 .price-history-card .price-data-state { min-height: 210px; }
+/* # 2026-11-24 | 두 추이 차트에 같은 대비·중간 굵기·단위 안내 크기를 적용한다. */
+.market-history-svg .history-axis-label { fill: var(--theme-secondary); }
+.market-history-extrema text { font-weight: 500; }
+.price-history-card .market-history-unit,
+.offering-comparison-chart .comparison-chart-caption { color: var(--theme-secondary); font-size: 13px; }
 @media (min-width: 1024px) {
   .gpu-preview-shell.is-agent-open { --dashboard-workspace-width: calc(100vw - var(--agent-rail-width) - var(--agent-panel-width) - 24px); }
 }
 @container (max-width: 880px) {
   .price-chart-grid { grid-template-columns: minmax(0, 1fr); }
+  .price-chart-grid:not(.is-single)::before { display: none; }
   .price-chart-grid .price-distribution-chart { flex: auto; height: 180px; min-height: 0; }
 }
 @media (max-width: 600px) {

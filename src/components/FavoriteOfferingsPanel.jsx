@@ -15,6 +15,20 @@ export default function FavoriteOfferingsPanel({ favoriteOfferings, onClose }) {
   const models = [...new Set(favoriteOfferings.favorites.map(item => item.model))];
   const activeModel = model === 'all' || models.includes(model) ? model : 'all';
   const rows = favoriteOfferings.favorites.filter(item => activeModel === 'all' || item.model === activeModel);
+  const selectedItem = rows.find(item => favoriteOfferingKey(item) === selected);
+  const selectedDetailId = selectedItem ? `${id}-detail-${selectedItem.id}` : null;
+  // 고정 사이드 패널 안에서만 상세가 보이도록 이동한다. 본문 위치는 유지한다.
+  useEffect(() => {
+    if (!selectedDetailId) return;
+    const frame = requestAnimationFrame(() => {
+      const viewport = panel.current?.querySelector('.favorites-panel-content');
+      const detail = document.getElementById(selectedDetailId);
+      if (!viewport || !detail) return;
+      const top = viewport.scrollTop + detail.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 12;
+      viewport.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selectedDetailId, state.status]);
   useEffect(() => {
     closeButton.current?.focus({ preventScroll: true });
     const media = window.matchMedia('(max-width: 600px)');
@@ -63,7 +77,7 @@ export default function FavoriteOfferingsPanel({ favoriteOfferings, onClose }) {
             <p>{item.model} · {item.gpu_count}장 · {item.memory_gb_per_gpu == null ? '메모리 미확인' : `${item.memory_gb_per_gpu}GB/장`}</p>
             {data?.listing_status === 'delisted' && <p className="favorite-side-delisted">목록에서 내려감{data.fetched_at ? ` · ${lastCheckedLabel(data.fetched_at)}` : ''}</p>}
             <div className="favorite-side-product-footer"><span>{Number.isFinite(data?.normalized_price_usd_per_gpu_hour) ? `$${data.normalized_price_usd_per_gpu_hour.toFixed(2)}` : data ? '견적 문의' : state.status === 'loading' ? '확인 중…' : '가격 확인 불가'}</span>
-              <button type="button" aria-expanded={selected === key} onClick={() => setSelected(current => current === key ? null : key)}>상세 보기</button></div>
+              <button type="button" aria-controls={`${id}-detail-${item.id}`} aria-expanded={selected === key} onClick={() => setSelected(current => current === key ? null : key)}>상세 보기</button></div>
             {selected === key && <OfferingDetails model={item.model} configuration={item} panelId={`${id}-detail-${item.id}`} resolvedState={resolvedState} onClose={() => setSelected(null)} />}
           </li>;
         })}

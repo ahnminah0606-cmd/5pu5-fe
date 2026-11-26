@@ -120,3 +120,25 @@ test('Spring 응답은 HTTP와 success 모두 확인하고 상세 오류 유지'
   const stream = createAgentStream({ fetchImpl: async () => new Response(JSON.stringify({ success: false, data: null, error: detail }), { status: 400 }) });
   await assert.rejects(stream({ endpoint: '/chat', message: '질문' }), error => error.status === 400 && error.code === detail.code && error.message === detail.message && error.details[0].field === 'message');
 });
+
+test('실제 채팅은 Bearer를 붙이고 본문과 SSE 계약은 바꾸지 않는다', async () => {
+  let init;
+  const stream = createAgentStream({ requireAuth: true, getAccessToken: () => 'synthetic-token', fetchImpl: async (_url, options) => { init = options; return response(wire(events)); } });
+  await stream({ endpoint: '/api/v1/chat/stream', message: '질문' });
+  assert.equal(init.headers.Authorization, 'Bearer synthetic-token');
+  assert.equal(init.credentials, 'omit'); assert.deepEqual(JSON.parse(init.body), { message: '질문' });
+});
+test('ingress 401은 빈 본문·HTML이어도 JSON을 읽지 않고 인증 만료로 처리한다', async () => {
+  for (const body of ['', '<html>Unauthorized</html>']) {
+    let invalidated, parsed = false;
+    const stream = createAgentStream({ requireAuth: true, getAccessToken: () => 'expired', onUnauthorized: token => { invalidated = token; }, fetchImpl: async () => {
+      const res = new Response(body, { status: 401 }); res.json = async () => { parsed = true; throw new Error('must not parse'); }; return res;
+    } });
+    await assert.rejects(stream({ endpoint: '/api/v1/chat/stream', message: '질문' }), err => err.status === 401 && err.code === 'UNAUTHORIZED');
+    assert.equal(parsed, false); assert.equal(invalidated, 'expired');
+  }
+  let calls = 0;
+  const missing = createAgentStream({ requireAuth: true, fetchImpl: async () => { calls++; } });
+  await assert.rejects(missing({ endpoint: '/api/v1/chat/stream', message: '질문' }), err => err.status === 401);
+  assert.equal(calls, 0);
+});

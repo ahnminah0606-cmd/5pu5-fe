@@ -83,14 +83,34 @@ export function OfferingDetails({ model, configuration, panelId, onClose, resolv
   // 응답으로 상세 높이가 커진 뒤에도 페이지에서 확인 가능하게 한다. 목록 내부 스크롤은 건드리지 않는다.
   useEffect(() => {
     if (!wide) return;
-    document.getElementById(panelId)?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const frame = requestAnimationFrame(() => {
+      const panel = document.getElementById(panelId);
+      if (!panel) return;
+      const ranking = panel.closest('.provider-ranking');
+      const header = document.querySelector('.gpu-navigation')?.getBoundingClientRect().height || 54;
+      const fitsTogether = ranking && ranking.getBoundingClientRect().height <= window.innerHeight - header - 24;
+      // 상세를 누르면 가격 비교 제목부터 상세 박스 하단까지 한 화면에 맞춘다.
+      // 좁거나 낮은 화면에서는 상세 박스를 우선 보여주고 페이지 스크롤을 유지한다.
+      (fitsTogether ? ranking : panel).scrollIntoView({
+        block: fitsTogether ? 'start' : 'nearest',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [wide, panelId, configuration.id, state.status]);
   // # 2026-11-13 | PRICE-004 404는 사양·가격 결측과 구분. 기존 오류 영역과 재시도 동작 유지
   const displayState = state.status === 'error' && state.httpStatus === 404
     ? { ...state, error: '이 상품을 찾을 수 없어요. 상품 목록을 다시 확인해 주세요.' } : state;
   return <section id={panelId} className={`provider-offering-panel${wide ? ' comparison-wide-detail' : ''}`} tabIndex={wide ? -1 : undefined}
     aria-label={`${offeringName(configuration.name, model, configuration.gpu_count)} 상세 정보`}>
-    <div className="provider-offering-heading"><strong>상품 상세</strong><button type="button" onClick={onClose}>닫기</button></div>
+    <div className="provider-offering-heading"><strong>상품 상세</strong>
+      <div className="comparison-detail-actions">
+        {wide && data && provider?.sourceUrl && <a className="comparison-detail-source" href={provider.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${provider.name} 출처 (새 창)`}>출처</a>}
+        <button type="button" className={wide ? 'comparison-detail-close' : undefined} aria-label={wide ? '상품 상세 닫기' : undefined} onClick={onClose}>
+          {wide ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg> : '닫기'}
+        </button>
+      </div>
+    </div>
     <PriceDataState state={displayState}>
       {data && <div className={wide ? 'comparison-wide-detail-body' : undefined}>
       {wide && <div className="comparison-wide-detail-summary">
@@ -98,9 +118,10 @@ export function OfferingDetails({ model, configuration, panelId, onClose, resolv
           <ProviderLogo id={provider.id} name={provider.name} logo={provider.logo} />
           <div><strong>{provider.name}</strong><p>{offeringName(data.name, model, configuration.gpu_count)}</p></div>
         </div>
-        <strong className="comparison-wide-detail-price">{data.normalized_price_usd_per_gpu_hour === null ? '견적 문의' : money(data.normalized_price_usd_per_gpu_hour)}</strong>
-        <p className="comparison-wide-detail-unit">{data.listing_status === 'delisted' ? '마지막 확인 단가 · ' : ''}USD / GPU 1장 / 1시간</p>
-        {provider.sourceUrl && <a href={provider.sourceUrl} target="_blank" rel="noreferrer">가격 수집 출처 ↗</a>}
+        <div className="comparison-wide-detail-pricing">
+          <strong className="comparison-wide-detail-price">{data.normalized_price_usd_per_gpu_hour === null ? '견적 문의' : money(data.normalized_price_usd_per_gpu_hour)}</strong>
+          <p className="comparison-wide-detail-unit">{data.listing_status === 'delisted' ? '마지막 확인 단가 · ' : ''}USD / GPU 1장 / 1시간</p>
+        </div>
       </div>}
       <dl className="provider-offering-fields">
         {[

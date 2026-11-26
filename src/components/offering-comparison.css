@@ -45,13 +45,15 @@
 .comparison-provider-price { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .comparison-provider-toggle .comparison-provider-price { font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
 .comparison-product-list { border-radius: 7px; background: var(--theme-soft); }
-.comparison-product { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 10px 8px; }
+.comparison-product { position: relative; display: block; padding: 0; }
 .comparison-product + .comparison-product { border-top: 1px solid var(--theme-line); }
+.comparison-product > .provider-favorite-button { position: absolute; z-index: 1; left: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 44px; }
 .comparison-product-info { min-width: 0; }
-.comparison-product-info strong { display: block; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
-.comparison-product-info small { display: block; color: var(--theme-secondary); font-size: 11px; margin-top: 2px; }
-.comparison-product-price { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.comparison-product-detail { grid-column: 1 / -1; justify-self: end; border: 0; padding: 0 2px; font-size: 10px; color: var(--theme-secondary); background: transparent; text-decoration: underline; }
+.comparison-product-info strong { display: block; font-size: 14px; line-height: 1.45; font-weight: 600; overflow-wrap: anywhere; }
+.comparison-product-info small { display: block; color: var(--theme-secondary); font-size: 12px; line-height: 1.5; margin-top: 3px; }
+.comparison-product-price { display: flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.comparison-product-detail { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 92px; border: 0; padding: 16px 12px 16px 52px; color: var(--theme-text); background: transparent; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.comparison-product-detail:focus-visible { outline: 2px solid var(--history-on-demand); outline-offset: -3px; }
 .comparison-provider-source { display: block; margin: 8px 4px 12px; color: var(--theme-secondary); font-size: 10px; text-align: right; }
 /* # 2026-11-24 | C안 상세는 두 열 아래에서 자연 높이를 사용하고, 별도 내부 스크롤을 만들지 않는다. */
 .comparison-wide-detail { margin-top: 16px; padding: var(--chart-card-inset); font-size: 13px; scroll-margin-block: calc(var(--dashboard-header-height) + 16px) calc(var(--mobile-toolbar-height, 0px) + env(safe-area-inset-bottom, 0px) + 24px); }
@@ -59,17 +61,35 @@
 .comparison-wide-detail .provider-offering-heading strong { font-size: 17px; font-weight: 600; }
 .comparison-wide-detail .provider-offering-heading button { min-width: 44px; min-height: 32px; color: var(--theme-secondary); }
 .comparison-wide-detail-body { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr); gap: 24px; margin-top: 20px; }
-.comparison-wide-detail-summary { min-width: 0; padding-right: 24px; border-right: 1px solid var(--theme-line); }
-.comparison-wide-detail-identity { display: flex; align-items: center; gap: 12px; }
+.comparison-wide-detail-summary {
+  /* # 2026-11-25 | 요약 내용 전체를 왼쪽 열의 중앙에 묶고 양쪽 안쪽 여백을 같게 둔다. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding-inline: 24px;
+  border-right: 1px solid var(--theme-line);
+  text-align: center;
+}
+.comparison-wide-detail-identity { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .comparison-wide-detail-identity > img, .comparison-wide-detail-identity > .provider-logo-fallback { flex-shrink: 0; width: 32px; height: 32px; object-fit: contain; }
 .comparison-wide-detail-identity > .provider-logo-fallback { display: grid; place-items: center; border-radius: 6px; background: var(--theme-soft); }
 .comparison-wide-detail-identity strong { font-size: 16px; font-weight: 600; }
 .comparison-wide-detail-identity p { margin: 4px 0 0; color: var(--theme-secondary); overflow-wrap: anywhere; }
-.comparison-wide-detail-price { display: block; margin-top: 24px; font-size: 30px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.comparison-wide-detail-unit { margin: 8px 0 0; color: var(--theme-secondary); font-size: 11px; line-height: 1.6; }
-.comparison-wide-detail-summary > a { display: inline-block; margin-top: 24px; color: var(--theme-secondary); font-size: 12px; text-underline-offset: 3px; }
+.comparison-wide-detail-pricing { margin-top: 18px; }
+.comparison-wide-detail-price { display: block; margin: 0; font-size: 32px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.comparison-wide-detail-unit { margin: 6px 0 0; color: var(--theme-secondary); font-size: 11px; line-height: 1.6; }
+/* # 2026-11-25 | 출처·닫기는 오른쪽 위에 묶고 사양의 항목명·값은 각 칸 중앙 정렬한다. */
+.comparison-detail-actions { display: flex; align-items: center; gap: 12px; }
+.comparison-detail-source { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 7px 16px; border: 1px solid var(--theme-line); border-radius: 7px; background: var(--theme-soft); color: var(--theme-text); font-size: 12px; line-height: 1.5; font-weight: 500; text-decoration: none; }
+.comparison-wide-detail .provider-offering-heading .comparison-detail-close { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 6px; }
+.comparison-detail-close:hover { background: var(--theme-soft); }
+.comparison-detail-close:focus-visible { outline: 2px solid var(--history-on-demand); outline-offset: 2px; }
+.comparison-detail-source:hover { border-color: var(--theme-muted); }
+.comparison-detail-source:focus-visible { outline: 2px solid var(--history-on-demand); outline-offset: 3px; }
 .comparison-wide-detail .provider-offering-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 0 24px; margin: 0; }
-.comparison-wide-detail .provider-offering-fields > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 12px; min-width: 0; padding: 12px 0; border-bottom: 1px solid var(--theme-line); }
+.comparison-wide-detail .provider-offering-fields > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; text-align: center; gap: 12px; min-width: 0; padding: 12px 0; border-bottom: 1px solid var(--theme-line); }
 .comparison-wide-detail .provider-offering-fields dt { margin: 0; font-size: 12px; line-height: 1.5; }
 .comparison-wide-detail .provider-offering-fields dd { font-size: 13px; line-height: 1.6; }
 .comparison-periods { display: flex; gap: 3px; }
@@ -105,11 +125,27 @@
 .favorite-side-product-heading span { display: block; font-size: 11px; color: var(--theme-secondary); overflow-wrap: anywhere; }
 .favorites-panel-content li > p { margin: 8px 0; font-size: 10px; color: var(--theme-secondary); }
 .favorites-panel-content li > .favorite-side-delisted { color: var(--theme-text); }
+/* # 2026-11-25 | 좁은 즐겨찾기 상세는 항목·값을 한 행으로 묶어 긴 세로 나열을 줄인다. */
+.favorites-side-panel .provider-offering-panel { padding: 14px; background: color-mix(in srgb, var(--theme-soft) 55%, var(--theme-surface)); }
+.favorites-side-panel .provider-offering-heading { min-height: 32px; }
+.favorites-side-panel .provider-offering-heading strong { font-size: 14px; font-weight: 600; }
+.favorites-side-panel .provider-offering-heading button { min-width: 36px; min-height: 36px; font-size: 12px; }
+.favorites-side-panel .provider-offering-fields { display: block; margin-top: 8px; }
+.favorites-side-panel .provider-offering-fields > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--theme-line); }
+.favorites-side-panel .provider-offering-fields > div:last-child { border-bottom: 0; }
+.favorites-side-panel .provider-offering-fields dt { margin: 0; font-size: 12px; line-height: 1.5; }
+.favorites-side-panel .provider-offering-fields dd { margin: 0; text-align: right; font-size: 13px; line-height: 1.5; }
 .favorite-side-product-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 15px; font-weight: 600; }
 .favorite-side-product-footer button, .favorites-panel-notice button { border: 0; border-radius: 6px; background: var(--theme-soft); color: var(--theme-text); font-size: 10px; padding: 6px 8px; }
 .favorites-panel-empty, .favorites-panel-notice { font-size: 12px; color: var(--theme-secondary); line-height: 1.8; }
 .favorites-side-panel > footer { padding: 12px 16px; font-size: 10px; color: var(--theme-muted); border-top: 1px solid var(--theme-line); }
-@container (min-width: 881px) { .price-chart-grid { grid-auto-rows: var(--comparison-panel-height); } }
+@container (min-width: 881px) {
+  .price-chart-grid { grid-auto-rows: var(--comparison-panel-height); }
+  .offering-comparison-chart .comparison-chart-body { display: flex; flex-direction: column; }
+  .offering-comparison-chart .comparison-chart-status:empty { display: none; }
+  .offering-comparison-chart .market-history-plot.fills-container { flex: 1 1 0; min-height: 0; width: 100%; margin: 0; }
+  .offering-comparison-chart .fills-container .market-history-svg { width: 100%; height: 100%; }
+}
 @container (max-width: 880px) {
   .offering-comparison-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: 12px; }
   /* 세로 배치에서는 목록만 내부 스크롤, 그래프는 내용 높이와 안쪽 여백에 맞춘다. */

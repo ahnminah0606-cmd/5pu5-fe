@@ -26,10 +26,15 @@ export function sourcesFromEvidence(data) {
   });
 }
 
-export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75000 } = {}) {
+export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75000, getAccessToken = () => null, onUnauthorized = () => {}, requireAuth = false } = {}) {
   return async function streamChat({ endpoint, message, signal, onEvent = () => {} }) {
     if (typeof message !== 'string' || !message.trim() || Array.from(message.trim()).length > 4000) throw new Error('질문은 1~4000자로 입력해 주세요.');
     if (signal?.aborted) throw abortError();
+    const token = getAccessToken();
+    if (requireAuth && !token) {
+      onUnauthorized(null);
+      throw Object.assign(new Error('채팅을 이용하려면 로그인해 주세요.'), { status: 401, code: 'UNAUTHORIZED' });
+    }
     const controller = new AbortController();
     const abort = () => controller.abort();
     signal?.addEventListener('abort', abort, { once: true });
@@ -39,9 +44,16 @@ export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75
     try {
       const response = await fetchImpl(endpoint, {
         method: 'POST', signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+        credentials: 'omit',
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ message: message.trim() }),
       });
+      if (response.status === 401) {
+        // ingress의 401은 HTML/텍스트/빈 본문일 수 있다. JSON 파싱 전에 상태로 처리한다.
+        onUnauthorized(token);
+        try { await response.body?.cancel(); } catch { /* 401 상태 판단은 본문 오류와 무관 */ }
+        throw Object.assign(new Error('로그인이 만료됐어요. 다시 로그인해 주세요.'), { status: 401, code: 'UNAUTHORIZED' });
+      }
       if (!response.ok) {
         let payload;
         try { payload = await response.json(); } catch { /* HTTP 상태로 오류 안내 */ }

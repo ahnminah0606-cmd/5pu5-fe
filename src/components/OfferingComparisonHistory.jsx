@@ -48,7 +48,7 @@ export default function OfferingComparisonHistory({ model, selections, selection
       : !selections.length ? '선택한 사업자가 현재 목록 조건에 없어요.'
         : failures || history.status === 'error' ? <>일부 상품의 이력을 불러오지 못해 해당 사업자의 추이선은 표시하지 않습니다. <button type="button" onClick={() => setRetry(value => value + 1)}>다시 시도</button></>
           : noHistory ? current.length ? '가격 이력이 없어 현재 중앙값만 표시합니다.' : '선택한 사업자의 공개 가격 이력이 없어요.' : preview ? '' : `사업자별 ${cadence.label} 중앙값 · ${cadence.dateLabel}`}</div>
-    <PriceHistoryPlot compact keepEmptyFrame key={JSON.stringify([model, historyQuery, selections.map(item => item.id)])} series={series} currentOffers={current} snapshotDate={snapshotDate} months={months}
+    <PriceHistoryPlot compact keepEmptyFrame fillContainer key={JSON.stringify([model, historyQuery, selections.map(item => item.id)])} series={series} currentOffers={current} snapshotDate={snapshotDate} months={months}
       emptyMessage={!selectionCount ? '비교할 사업자를 선택하세요' : ''}
       interval={cadence.interval} timeZone={cadence.timeZone} description={`${model} 선택 사업자 가격 추이`} overlayKey={JSON.stringify([series, current])} />
     </CardContent>
