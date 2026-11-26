@@ -1,3 +1,4 @@
+import { priceDataMode } from '../services/priceApi.js';
 // # 2026-11-05 | 하단 모델 선택·데이터 안내·사업 소개와 오류 제보 안내
 import { useRef, useState } from 'react';
 import history from '../services/b300History.json';
@@ -26,7 +27,7 @@ export default function Footer({ models = GPU_MODELS, onAbout, onGpuChange }) {
   const session = useAuthSession();
   const dialogRef = useRef(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
-  const apiMode = import.meta.env.VITE_PRICE_DATA_MODE === 'api';
+  const apiMode = priceDataMode === 'api';
   const [notice, setNotice] = useState('source');
 
   // # 2026-11-05 | 항목 선택 시 안내 창을 열고 닫으면 원래 버튼으로 포커스 복귀

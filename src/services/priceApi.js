@@ -2,6 +2,8 @@
 import { localProviderLogo } from '../utils/providerLogo.js';
 import { normalizeCollectionStatus } from '../utils/collectionStatus.js';
 import { readApiResponse } from './apiResponse.js';
+import { getPublicSettings } from './publicSettings.js';
+import { getRuntimeConfig } from './runtimeConfig.js';
 import { demoPrices } from './demoPrices.js';
 import { getModelPriceSample, historiesByModel, providersByModel } from './modelData.js';
 import { providerSourceUrls } from './providerSourceUrls.js';
@@ -254,8 +256,13 @@ export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = global
   };
 }
 
-export const priceDataMode = import.meta.env?.VITE_PRICE_DATA_MODE || 'demo';
-export const getPriceData = createPriceApi({ mode: priceDataMode, baseUrl: import.meta.env?.VITE_PRICE_API_BASE_URL || '' });
+export const priceDataMode = getPublicSettings().priceDataMode;
+export async function getPriceData(resource, query, options) {
+  await getRuntimeConfig();
+  const config = getPublicSettings();
+  const getPrice = createPriceApi({ mode: config.priceDataMode, baseUrl: config.priceApiBaseUrl });
+  return getPrice(resource, query, options);
+}
 
 // # 2026-11-09 | 현재 상단 필터를 BE와 공유할 쿼리 이름으로 변환
 export function priceFilterQuery(model, filters = {}) {

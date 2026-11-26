@@ -1,8 +1,8 @@
 import { createAuthApi, validAuthUser, signupError } from './authApi.js';
 export const AUTH_SESSION_KEY = '5pus-auth-session-v1';
-const env = import.meta.env || {};
-export const authEnabled = env.VITE_AUTH_ENABLED === 'true' || env.VITE_COST_API_ENABLED === 'true'
-  || (env.VITE_AGENT_MODE || (env.VITE_AGENT_ENDPOINT ? 'api' : 'demo')) === 'api';
+import { getPublicSettings } from './publicSettings.js';
+const settings = getPublicSettings();
+export const authEnabled = settings.authEnabled;
 export function createAuthSession({ api, storage = () => typeof window === 'undefined' ? null : window.sessionStorage,
   now = () => Date.now(), schedule = setTimeout, unschedule = clearTimeout } = {}) {
   let token = null, expiresAt = 0, attempt = 0, timer = 0, active = null, started = false;
@@ -96,4 +96,4 @@ export function createAuthSession({ api, storage = () => typeof window === 'unde
     dispose: () => { active?.abort(); unschedule(timer); subscribers.clear(); },
   };
 }
-export const authSession = createAuthSession({ api: createAuthApi({ baseUrl: env.VITE_AUTH_API_BASE_URL || '/api/v1' }) });
+export const authSession = createAuthSession({ api: createAuthApi({ baseUrl: settings.authApiBaseUrl }) });

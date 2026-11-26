@@ -1304,3 +1304,6 @@ html {
 @keyframes agent-question-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes agent-answer-appear { from { opacity: 0; transform: translateY(5px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .agent-message-user, .agent-message-assistant .agent-answer, .agent-typing span { animation: none; } }
+
+.app-startup { min-height: 60vh; display: grid; place-content: center; gap: 16px; padding: 24px; color: var(--theme-text); text-align: center; }
+.app-startup button { padding: 10px 16px; border: 1px solid var(--theme-line); border-radius: 6px; background: var(--theme-soft); color: inherit; cursor: pointer; }

@@ -1,0 +1,124 @@
+name: CI and publish frontend
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  FRONTEND_IMAGE: 881490135253.dkr.ecr.ap-northeast-2.amazonaws.com/teams/p8-5/app:frontend-${{ github.sha }}
+
+concurrency:
+  group: ci-frontend-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node --test tests/*.test.mjs
+      - name: Build the Linux image
+        run: docker build .
+
+  publish:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on:
+      group: opuo
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-northeast-2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::881490135253:role/gha-p8-5
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+      - name: Check the immutable image tag
+        id: image
+        run: |
+          if docker buildx imagetools inspect "$FRONTEND_IMAGE" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-buildx-action@v3
+        if: steps.image.outputs.exists != 'true'
+      - name: Publish image to ECR
+        if: steps.image.outputs.exists != 'true'
+        run: docker buildx build --platform linux/amd64,linux/arm64 --push --tag "$FRONTEND_IMAGE" .
+
+  propose:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        id: app
+        with:
+          client-id: ${{ vars.INFRA_APP_CLIENT_ID }}
+          private-key: ${{ secrets.INFRA_APP_PRIVATE_KEY }}
+          owner: 5PU5
+          repositories: infra
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Check for an existing release PR
+        id: release
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          branch="deploy/frontend-${GITHUB_SHA:0:12}"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          url=$(gh pr list --repo 5PU5/infra --base main --head "$branch" --state all --limit 1 --json url --jq '.[0].url // empty')
+          if [[ -n "$url" ]]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Existing deployment PR: $url" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.release.outputs.exists != 'true'
+        with:
+          repository: 5PU5/infra
+          ref: main
+          token: ${{ steps.app.outputs.token }}
+          persist-credentials: false
+      - name: Prepare the frontend release manifests
+        if: steps.release.outputs.exists != 'true'
+        run: |
+          if [[ ! -d k8s/frontend ]]; then
+            git mv bootstrap/frontend k8s/frontend
+          fi
+          manifest=k8s/frontend/deployment.yaml
+          yq -e '[.spec.template.spec.containers[] | select(.name == "frontend")] | length == 1' "$manifest" >/dev/null
+          yq -i '(.spec.template.spec.containers[] | select(.name == "frontend").image) = strenv(FRONTEND_IMAGE)' "$manifest"
+      - name: Open the infra deployment PR
+        if: steps.release.outputs.exists != 'true'
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
+        with:
+          token: ${{ steps.app.outputs.token }}
+          base: main
+          branch: ${{ steps.release.outputs.branch }}
+          add-paths: k8s/frontend/
+          commit-message: "deploy: 프론트엔드 이미지를 frontend-${{ github.sha }}로 갱신"
+          title: "deploy: 프론트엔드 이미지 갱신 (${{ steps.release.outputs.branch }})"
+          body: |
+            `p8-5`의 프론트엔드 이미지를 `frontend-${{ github.sha }}`로 변경합니다.
+            이 PR이 main에 머지되면 infra Actions가 EKS에 적용합니다.
+
+            [프론트엔드 커밋](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}) · [이미지 발행 실행](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})

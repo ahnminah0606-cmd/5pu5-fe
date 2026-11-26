@@ -1,3 +1,4 @@
+import { priceDataMode } from '../services/priceApi.js';
 // # 2026-11-13 | 공개 사이트에는 방문자용 갱신 안내만 표시. 내부 출처명·수집 실행 집계는 노출하지 않음
 import usePriceData from '../hooks/usePriceData.js';
 import { collectionTime, collectionStatusLabel } from '../utils/collectionStatus.js';
@@ -14,7 +15,7 @@ export default function CollectionStatus() {
 }
 
 export function CollectionUpdatedAt() {
-  const apiMode = import.meta.env.VITE_PRICE_DATA_MODE === 'api';
+  const apiMode = priceDataMode === 'api';
   const state = usePriceData('collectionStatus', { days: 14 }, { enabled: apiMode });
   if (!apiMode) return null;
   if (state.status !== 'success') return <span>{state.status === 'error' ? '가격 갱신 시각을 확인할 수 없습니다.' : '가격 갱신 시각 확인 중'}</span>;
