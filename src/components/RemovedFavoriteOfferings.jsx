@@ -18,7 +18,7 @@ export default function RemovedFavoriteOfferings({ model, favoriteOfferings, onR
       const active = selected === key;
       return <li key={key}>
         <div className="removed-favorite-heading">
-          <button type="button" className="provider-favorite-button" aria-pressed="true" aria-label={`${favoriteOfferingLabel(favorite)} 즐겨찾기 해제`} onClick={() => favoriteOfferings.toggleFavorite(favorite)}>
+          <button type="button" className="provider-favorite-button" disabled={favoriteOfferings.blocked || (favoriteOfferings.status === 'error' && !favoriteOfferings.canRemoveOnError)} aria-pressed="true" aria-label={`${favoriteOfferingLabel(favorite)} 즐겨찾기 해제`} onClick={() => favoriteOfferings.toggleFavorite(favorite)}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" /></svg>
           </button>
           <div><strong>{favorite.providerName}</strong><p>저장한 구성 · {favoriteOfferingLabel(favorite)}</p><small>목록에서 내려감{data.fetched_at ? ` · ${lastCheckedLabel(data.fetched_at)}` : ''}</small></div>

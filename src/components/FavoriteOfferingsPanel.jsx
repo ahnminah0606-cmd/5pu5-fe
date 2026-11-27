@@ -1,3 +1,4 @@
+import FavoriteSyncNotice from './FavoriteSyncNotice.jsx';
 // 저장한 상품은 필터와 별개로 확인. 목록에서 내려간 상품도 삭제하지 않는다.
 import { useEffect, useId, useRef, useState } from 'react';
 import useFavoriteDetails from '../hooks/useFavoriteDetails.js';
@@ -63,7 +64,8 @@ export default function FavoriteOfferingsPanel({ favoriteOfferings, onClose }) {
       <option value="all">전체 모델</option>{models.map(value => <option key={value} value={value}>{value}</option>)}
     </select></div>
     <div className="favorites-panel-content">
-      {!rows.length ? <p className="favorites-panel-empty">상품 옆의 별을 눌러 즐겨찾기에 저장해 보세요.</p> : <ul>
+      <FavoriteSyncNotice state={favoriteOfferings} />
+      {!rows.length ? <p className="favorites-panel-empty">{favoriteOfferings.status === 'loading' || favoriteOfferings.status === 'syncing' ? '즐겨찾기를 준비하고 있어요.' : favoriteOfferings.status === 'error' ? '서버 목록을 다시 확인해 주세요.' : '상품 옆의 별을 눌러 즐겨찾기에 저장해 보세요.'}</p> : <ul>
         {rows.map(item => {
           const key = favoriteOfferingKey(item), result = state.results.find(value => value.model === item.model && value.offeringId === item.id);
           const data = result?.status === 'success' ? result.data : null;
@@ -72,10 +74,10 @@ export default function FavoriteOfferingsPanel({ favoriteOfferings, onClose }) {
           return <li key={key}>
             <div className="favorite-side-product-heading"><ProviderLogo id={item.providerId} name={item.providerName} />
               <div><strong>{item.providerName}</strong><span>{offeringName(item.name, item.model, item.gpu_count)}</span></div>
-              <button type="button" className="provider-favorite-button" aria-pressed="true" aria-label={`${favoriteOfferingLabel(item)} 즐겨찾기 해제`} onClick={() => favoriteOfferings.toggleFavorite(item)}>★</button>
+              <button type="button" className="provider-favorite-button" disabled={favoriteOfferings.blocked || (favoriteOfferings.status === 'error' && !favoriteOfferings.canRemoveOnError)} aria-pressed="true" aria-label={`${favoriteOfferingLabel(item)} 즐겨찾기 해제`} onClick={() => favoriteOfferings.toggleFavorite(item)}>★</button>
             </div>
-            <p>{item.model} · {item.gpu_count}장 · {item.memory_gb_per_gpu == null ? '메모리 미확인' : `${item.memory_gb_per_gpu}GB/장`}</p>
-            {data?.listing_status === 'delisted' && <p className="favorite-side-delisted">목록에서 내려감{data.fetched_at ? ` · ${lastCheckedLabel(data.fetched_at)}` : ''}</p>}
+            <p>{item.model} · {item.gpu_count == null ? '수량 미확인' : `${item.gpu_count}장`} · {item.memory_gb_per_gpu == null ? '메모리 미확인' : `${item.memory_gb_per_gpu}GB/장`}</p>
+            {(data?.listing_status ?? item.listing_status) === 'delisted' && <p className="favorite-side-delisted">목록에서 내려감{(data?.fetched_at ?? item.fetched_at) ? ` · ${lastCheckedLabel(data?.fetched_at ?? item.fetched_at)}` : ''}</p>}
             <div className="favorite-side-product-footer"><span>{Number.isFinite(data?.normalized_price_usd_per_gpu_hour) ? `$${data.normalized_price_usd_per_gpu_hour.toFixed(2)}` : data ? '견적 문의' : state.status === 'loading' ? '확인 중…' : '가격 확인 불가'}</span>
               <button type="button" aria-controls={`${id}-detail-${item.id}`} aria-expanded={selected === key} onClick={() => setSelected(current => current === key ? null : key)}>상세 보기</button></div>
             {selected === key && <OfferingDetails model={item.model} configuration={item} panelId={`${id}-detail-${item.id}`} resolvedState={resolvedState} onClose={() => setSelected(null)} />}
@@ -84,6 +86,6 @@ export default function FavoriteOfferingsPanel({ favoriteOfferings, onClose }) {
       </ul>}
       {state.results.some(result => result.status === 'error') && <p className="favorites-panel-notice">일부 상품 정보를 확인하지 못했어요. <button type="button" onClick={state.retry}>다시 확인</button></p>}
     </div>
-    <footer>USD / GPU 1장 / 1시간 · 이 브라우저에 저장</footer>
+    <footer>USD / GPU 1장 / 1시간 · {favoriteOfferings.storageMode === 'server' ? '로그인 계정에 저장' : favoriteOfferings.storageMode === 'checking' ? '로그인 확인 중' : '이 브라우저에 저장'}</footer>
   </section>;
 }

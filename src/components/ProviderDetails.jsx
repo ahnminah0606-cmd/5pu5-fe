@@ -54,7 +54,7 @@ export default function ProviderDetails({ model, configurations = [], billingTyp
             {/* # 2026-11-16 | 회사가 아닌 configurations[].id별 저장. 상품 상세 열기와 별 버튼을 분리 */}
             <button type="button" className="provider-favorite-button" aria-pressed={favorite}
               aria-label={`${favoriteOfferingLabel(offering)} 즐겨찾기 ${favorite ? '해제' : '추가'}`}
-              title={favorite ? '즐겨찾기 해제' : '즐겨찾기 추가'} onClick={() => favoriteOfferings.toggleFavorite(offering)}>
+              disabled={favoriteOfferings.blocked || (favoriteOfferings.status === 'error' && (!favorite || !favoriteOfferings.canRemoveOnError))} title={favorite ? '즐겨찾기 해제' : '즐겨찾기 추가'} onClick={() => favoriteOfferings.toggleFavorite(offering)}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill={favorite ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
                 <path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" />
               </svg>
@@ -127,7 +127,7 @@ export function OfferingDetails({ model, configuration, panelId, onClose, resolv
         {[
           ...(!wide ? [['상품', offeringName(data.name, model, configuration.gpu_count)]] : []), ['목록 상태', listingLabel(data.listing_status)],
           ['마지막 확인 (UTC)', data.fetched_at ? new Date(data.fetched_at).toISOString().replace('T', ' ').replace('.000Z', ' UTC').replace('Z', ' UTC') : '—'],
-          [data.listing_status === 'delisted' ? '저장한 GPU 수량' : 'GPU 수량', `${configuration.gpu_count}장`],
+          [data.listing_status === 'delisted' ? '저장한 GPU 수량' : 'GPU 수량', configuration.gpu_count == null ? '미확인' : `${configuration.gpu_count}장`],
           ['메모리 / GPU 1장', data.memory_gb_per_gpu == null ? '—' : `${data.memory_gb_per_gpu}GB`],
           ['CPU', data.vcpu ?? '—'], ['RAM', data.ram_gb == null ? '—' : `${data.ram_gb}GB`],
           ['계약', `${types[data.billing_type]}${data.contract_months ? ` · ${contractTermLabel(data.contract_months)}` : ''}`],

@@ -1,3 +1,4 @@
+import FavoriteSyncNotice from './FavoriteSyncNotice.jsx';
 // # 2026-11-10 | 사업자 가격순 목록과 10개씩 더보기 표시
 import usePriceData from '../hooks/usePriceData.js';
 import { priceDataMode, providerPriceQuery } from '../services/priceApi.js';
@@ -137,7 +138,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
       <button type="button" onClick={onClearDistribution}>가격 범위 해제</button>
     </div>}
     {exportError && <p role="alert">{exportError}</p>}
-    {favoriteOfferings.saveError && <p className="provider-favorite-notice" role="status">브라우저 저장을 사용할 수 없어 즐겨찾기가 현재 화면에서만 유지돼요.</p>}
+    <FavoriteSyncNotice state={favoriteOfferings} />
     <div className="provider-ranking-controls">
     <ToggleGroup className="provider-ranking-tabs" aria-label="사업자 계약 유형" value={[selectedTab]} spacing={1}
       onValueChange={values => { if (values[0]) setSelectedTab(values[0]); }}>

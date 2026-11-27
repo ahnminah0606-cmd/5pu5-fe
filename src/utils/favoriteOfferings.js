@@ -15,7 +15,7 @@ export function favoriteOffering(model, provider, configuration) {
 }
 
 export function favoriteOfferingLabel(item) {
-  return [item.providerName, offeringName(item.name, item.model), `${item.gpu_count}장`,
+  return [item.providerName, offeringName(item.name, item.model), item.gpu_count == null ? null : `${item.gpu_count}장`,
     item.memory_gb_per_gpu == null ? null : `${item.memory_gb_per_gpu}GB/장`,
     types[item.billing_type], item.contract_months == null ? null : contractTermLabel(item.contract_months)].filter(Boolean).join(' · ');
 }

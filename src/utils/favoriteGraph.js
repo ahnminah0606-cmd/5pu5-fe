@@ -63,7 +63,7 @@ export function favoriteHistoryTargets(favorites, model, hues, providers = [], d
     const detail = details.find(result => result.model === model && result.offeringId === item.id && result.status === 'success')?.data;
     return [{ id, offeringId: item.id, model: item.model, providerId: provider?.id || item.providerId,
       providerName: name, logo: provider?.logo || logoCatalog.find(company => company.name.toLowerCase() === name.toLowerCase())?.logo || null,
-      listingStatus: detail?.listing_status ?? null, fetchedAt: detail?.fetched_at ?? null,
+      listingStatus: detail?.listing_status ?? item.listing_status ?? null, fetchedAt: detail?.fetched_at ?? item.fetched_at ?? null,
       productName: offeringName(row ? row.name : item.name, model), gpuCount: row?.gpu_count ?? item.gpu_count,
       memory: row ? row.memory_gb_per_gpu : item.memory_gb_per_gpu, billingType: row?.billing_type ?? item.billing_type,
       contractMonths: row ? row.contract_months ?? null : item.contract_months,

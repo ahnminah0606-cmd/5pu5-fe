@@ -34,7 +34,7 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
           const offering = favoriteOffering(model, provider, row), label = favoriteOfferingLabel(offering);
           const saved = favoriteOfferings.isFavorite(offering);
           return <li key={row.id} className="comparison-product">
-            <button type="button" className="provider-favorite-button" aria-pressed={saved} aria-label={`${label} 즐겨찾기 ${saved ? '해제' : '추가'}`} onClick={() => favoriteOfferings.toggleFavorite(offering)}>
+            <button type="button" className="provider-favorite-button" disabled={favoriteOfferings.blocked || (favoriteOfferings.status === 'error' && (!saved || !favoriteOfferings.canRemoveOnError))} aria-pressed={saved} aria-label={`${label} 즐겨찾기 ${saved ? '해제' : '추가'}`} onClick={() => favoriteOfferings.toggleFavorite(offering)}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" /></svg>
             </button>
             {/* # 2026-11-25 | 행 자체를 상세 버튼으로 사용. 별은 형제 버튼이므로 상세 열기와 독립적이다. */}

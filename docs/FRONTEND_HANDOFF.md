@@ -360,3 +360,8 @@ BE dev a7fa17b 기준 계산 및 기록 result.warnings를 code로 묶어 ‘확
 ## 2026-11-27 팀 청구서 읽기 수정
 
 readCostInvoice.js의 머리글/별칭/합계/다른 시트 월 시간 검색을 팀 청구서에 맞추고 parser_version을2.1.0으로 올렸다. 실제 팀 예시를 tests/fixtures에 두고 sampleInvoice.test.mjs에 정상값·기존 시간 우선·숨김 시트 제외 회귀 테스트를 추가했다. 화면에서도 월 비용25,340,000원·744시간·경고3개를 확인했다. 사용자는 main 반영을 보류했다. 11/27 확인 당시 원격 main은f45a51d, 작업 브랜치는5cecc28이며 이번 수정은 codex/ui-evolution에 커밋·푸시하며 main 병합·배포는 보류한다.
+
+
+## 2026-11-27 즐겨찾기 서버 연동
+
+실제 가격 API·인증 모드에서 로그인하면 공통 Bearer로 GET/PUT/DELETE /me/favorites를 사용한다. 비로그인·데모는 브라우저 저장 유지. 첫 로그인 이전은 성공/BE RESOURCE_NOT_FOUND만 로컬에서 정리하고 100개 제한·401·서버 오류는 미이전 항목을 보관한다. 계정 전환·늦은 응답·연속 클릭을 막고 서버 데이터는 localStorage에 쓰지 않는다. API 실패를 로컬/데모로 대체하지 않는다. 상세 계약과 검증은 docs/favorites.md 맨 위 후속 절을 따른다. main/infra/운영 배포는 보류한다.
