@@ -171,3 +171,24 @@
 .cost-warnings p { margin: 0; color: var(--theme-secondary); }
 .cost-warnings ul { margin: 0; padding-inline-start: 20px; }
 .cost-warnings li + li { margin-top: 6px; }
+
+/* BE가 돌려준 결과를 단계별로 설명한다. 좁은 화면에서는 금액을 다음 줄로 배치한다. */
+.cost-calculation-flow { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--theme-line); }
+.cost-calculation-flow h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.cost-calculation-flow p { margin: 8px 0 0; font-size: 13px; line-height: 1.7; color: var(--theme-secondary); overflow-wrap: anywhere; }
+.cost-calculation-flow .cost-flow-intro { margin-bottom: 20px; }
+.cost-calculation-flow ol { margin: 0; padding: 0; list-style: none; counter-reset: cost-step; }
+.cost-calculation-flow li { position: relative; counter-increment: cost-step; padding: 0 0 20px 32px; }
+.cost-calculation-flow li:last-child { padding-bottom: 0; }
+.cost-calculation-flow li::before { content: counter(cost-step); position: absolute; top: 1px; left: 0; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--theme-line); border-radius: 50%; background: var(--theme-soft); color: var(--theme-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.cost-flow-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.cost-flow-heading h4 { margin: 0; font-size: 14px; font-weight: 500; }
+.cost-flow-heading strong { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cost-flow-heading strong small { display: block; margin: 3px 0 0; font-size: 11px; font-weight: 400; color: var(--theme-secondary); }
+.cost-calculation-flow dl { display: grid; gap: 6px; margin: 12px 0 0; padding: 12px; border-radius: 6px; background: var(--theme-soft); font-size: 12px; }
+.cost-calculation-flow dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.cost-calculation-flow dt { color: var(--theme-secondary); }
+.cost-calculation-flow dd { margin: 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .cost-flow-heading { display: grid; gap: 6px; }
+}
