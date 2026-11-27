@@ -192,3 +192,29 @@
 @media (max-width: 600px) {
   .cost-flow-heading { display: grid; gap: 6px; }
 }
+
+.cost-market-position { margin: 24px 0; padding: 20px 0; border-block: 1px solid var(--theme-line); }
+.cost-market-position h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.cost-market-position-note { margin: 10px 0 0; color: var(--theme-secondary); font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.cost-market-position-empty { font-size: 13px; line-height: 1.7; color: var(--theme-secondary); }
+.cost-position-selection { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-top: 20px; font-size: 13px; }
+.cost-position-selection strong { color: var(--cost-accent); font-size: 22px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cost-position-comparison { margin: 8px 0 0; font-size: 13px; line-height: 1.7; }
+.cost-position-chart { margin-top: 24px; padding-right: 7px; }
+.cost-position-chart-row { display: grid; grid-template-columns: 60px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 36px; font-size: 12px; }
+.cost-position-chart-row > span { color: var(--theme-secondary); }
+.cost-position-track { position: relative; height: 16px; border-radius: 8px; background: var(--theme-soft); }
+.cost-position-market-band, .cost-position-middle-band { position: absolute; top: 3px; height: 10px; min-width: 2px; border-radius: 5px; background: var(--theme-muted); }
+.cost-position-middle-band { background: var(--cost-accent); opacity: .45; }
+.cost-position-median { position: absolute; top: 0; height: 16px; width: 2px; background: var(--theme-text); transform: translateX(-50%); }
+.cost-position-dot { position: absolute; top: 2px; width: 12px; height: 12px; border-radius: 50%; transform: translateX(-50%); }
+.cost-position-dot-cost { background: var(--theme-surface); border: 2px solid var(--theme-text); }
+.cost-position-dot-sale { background: var(--cost-accent); border: 2px solid var(--cost-accent); }
+.cost-position-axis { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0 0 72px; font-size: 11px; color: var(--theme-secondary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cost-position-axis > span { min-width: 0; }
+.cost-position-axis > span:last-child { text-align: right; }
+.cost-position-prices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; margin: 24px 0 0; font-size: 12px; }
+.cost-position-prices dt { color: var(--theme-secondary); }
+.cost-position-prices dd { margin: 6px 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cost-position-own-cost dd { font-weight: 600; }
+@media (max-width: 360px) { .cost-position-prices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

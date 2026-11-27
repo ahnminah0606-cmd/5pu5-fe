@@ -1,5 +1,6 @@
 import CostWarnings from './CostWarnings.jsx';
 import CostCalculationFlow from './CostCalculationFlow.jsx';
+import CostMarketPosition from './CostMarketPosition.jsx';
 import { costAmount } from '../utils/costFormat.js';
 export { costAmount } from '../utils/costFormat.js';
 export const strategyLabels = { aggressive: '공격형', balanced: '균형형', premium: '프리미엄', custom: '직접 입력' };
@@ -10,9 +11,6 @@ export default function CostCalculationResult({ result, input, label, setLabel, 
     <p className="cost-result-unit">KRW / GPU 1장 / 1시간</p>
     {result.applied_target_margin_rate !== input.target_margin_rate && !result.warnings?.some(warning => warning.code === 'TARGET_MARGIN_CAPPED') && <p className="cost-card-note">계산에 적용된 목표 매출총이익률: {costAmount(result.applied_target_margin_rate * 100)}%</p>}
     <CostCalculationFlow result={result} />
-    {result.market?.prices_usd && <section className="cost-market-context" aria-label="원가 계산 기준 시장 가격"><h3>시장 가격 · On-Demand</h3><p>USD / GPU 1장 / 1시간 · {result.market.snapshot_date || '기준일 미확인'}</p>
-      <dl>{[['min', '최저'], ['p25', '25% 가격'], ['median', '중앙값'], ['p75', '75% 가격'], ['max', '최고']].map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{result.market.prices_usd[key] == null ? '—' : `$${costAmount(result.market.prices_usd[key])}`}</dd></div>)}</dl>
-    </section>}
     <CostWarnings warnings={result.warnings} />
     <fieldset className="cost-strategies" disabled={saveState.status === 'loading'}><legend>판매가 전략</legend>
       {result.strategies.map(item => <label key={item.strategy}><input type="radio" name="cost-strategy" value={item.strategy} checked={strategy === item.strategy} onChange={() => setStrategy(item.strategy)} />
@@ -20,6 +18,7 @@ export default function CostCalculationResult({ result, input, label, setLabel, 
       <label><input type="radio" name="cost-strategy" value="custom" checked={strategy === 'custom'} onChange={() => setStrategy('custom')} /><span>직접 입력</span></label>
       {strategy === 'custom' && <label className="cost-field">직접 고른 판매가 (원 / GPU 1장 / 1시간)<input type="number" min="0.01" step="0.01" value={customPrice} onChange={event => setCustomPrice(event.target.value)} /></label>}
     </fieldset>
+    <CostMarketPosition result={result} input={input} strategy={strategy} customPrice={customPrice} />
     <div className="cost-save-row"><label className="cost-field">기록 이름<input type="text" maxLength={100} value={label} onChange={event => setLabel(event.target.value)} placeholder="선택 입력" disabled={saveState.status === 'loading'} /></label>
       <button type="button" onClick={onSave} disabled={saveState.status === 'loading'}>{saveState.status === 'loading' ? '저장 중…' : '기록 저장'}</button></div>
     {saveState.status === 'error' && <p className="cost-field-error" role="alert">{saveState.message}</p>}
