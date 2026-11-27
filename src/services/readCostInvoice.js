@@ -1,22 +1,22 @@
 // # 2026-11-24 | 브라우저 전용 입력 보조. 파일 전송·COST/OFFER 호출·원가 계산은 하지 않는다.
 export const MAX_INVOICE_BYTES = 5 * 1024 * 1024;
-export const INVOICE_PARSER_VERSION = '5pus-browser-invoice/2.0.0';
+export const INVOICE_PARSER_VERSION = '5pus-browser-invoice/2.1.0';
 const normalize = value => String(value ?? '').normalize('NFKC').toLowerCase().replace(/[\s·ㆍ/()（）_\-:]/g, '');
-const labelHeaders = ['구분', '비용구분', '분류', '월운영비항목', '비용항목', '항목', '내역', '서비스명'];
+const labelHeaders = ['과금분류', '구분', '비용구분', '분류', '월운영비항목', '비용항목', '항목', '내역', '서비스명'];
 const amountHeaders = new Set(['금액', '금액원', '금액krw', '청구금액', '청구금액원', '공급가액', '공급가액원', '월비용', '월요금']);
 const unitHeaders = new Set(['단위', '통화', '화폐']);
 const aliases = {
   facility: ['상면·전력·냉각', '상면/전력/냉각', '상면', '상면비', '전력', '전력비', '냉각', '냉각비'],
-  network: ['네트워크', '네트워크비', '네트워크 요금', '회선비'],
+  network: ['네트워크·상호연결', '네트워크', '네트워크비', '네트워크 요금', '회선비'],
   operations: ['운영·부가서비스', '운영/부가서비스', '운영비', '부가서비스', '부가서비스비'],
-  usage: ['종량·초과 요금', '종량/초과', '종량 요금', '초과 요금', '종량', '초과'],
+  usage: ['종량제·초과사용', '종량·초과 요금', '종량/초과', '종량 요금', '초과 요금', '종량', '초과'],
 };
 const manualLabels = new Set(['운영인건비', '인건비', '소프트웨어·라이선스', '소프트웨어', '라이선스', '라이선스비', '유지보수·기술지원', '유지보수', '유지보수비', '기술지원', '기술지원비'].map(normalize));
 const hoursLabels = new Set(['월 시간', '청구 시간', '월 청구 시간', '월 사용 시간', 'billing_hours'].map(normalize));
 const daysLabels = new Set(['청구 일수', '청구일', '이용 일수', '과금 일수', 'billing_days'].map(normalize));
 const fieldByLabel = new Map(Object.entries(aliases).flatMap(([key, labels]) => labels.map(label => [normalize(label), key])));
 const excluded = /부가세|부가가치세|vat|nrc|sla|크레딧|일회성|설치비|보증금/;
-const totals = /합계|소계|총계/;
+const totals = /합계|소계|총계|총청구금액|공급가액|정기월비용/;
 
 export class CostInvoiceError extends Error {
   constructor(message) { super(message); this.name = 'CostInvoiceError'; }
@@ -64,6 +64,18 @@ function invoiceHours(sheet) {
   return hours.length ? { hours: hours[0], source: 'invoice_hours' }
     : days.length ? { hours: days[0] * 24, source: 'days_x24' }
       : { hours: 720, source: 'default_720' };
+}
+
+// 비용 표에 시간이 없을 때만 다른 보이는 시트를 순서대로 확인한다.
+function invoiceHoursInWorkbook(workbook, costSheetName) {
+  const own = invoiceHours(workbook.getWorksheet(costSheetName));
+  if (own.source !== 'default_720') return own;
+  for (const sheet of workbook.worksheets) {
+    if (sheet.state !== 'visible' || sheet.name === costSheetName) continue;
+    const found = invoiceHours(sheet);
+    if (found.source !== 'default_720') return found;
+  }
+  return own;
 }
 
 function amountInCents(cell, unit) {
@@ -142,7 +154,7 @@ export function parseCostInvoiceWorkbook(workbook) {
   if (recognized.length > 1) throw new CostInvoiceError('비용 표가 여러 개예요. 사용할 표 하나만 남겨 다시 선택해 주세요.');
   if (!recognized.length) throw new CostInvoiceError('비용 항목을 찾지 못했어요. ‘항목’과 ‘금액’ 열이 있는 원화 비용 표를 선택해 주세요.');
   const table = recognized[0];
-  const billing = invoiceHours(workbook.getWorksheet(table.sheetName));
+  const billing = invoiceHoursInWorkbook(workbook, table.sheetName);
   if (billing.source === 'default_720') table.warnings.push('엑셀에 월 시간·청구 일수가 없어 720시간을 넣었어요. 청구 기간에 맞게 확인해 주세요.');
   if (billing.hours > 744) table.warnings.push('엑셀의 월 시간이 744시간을 넘어요. 원본은 보관하며, 계산에 쓸 월 시간은 청구 기간에 맞게 수정해 주세요.');
   const warnings = table.warnings.slice(0, 499).map(text => text.length > 300 ? `${text.slice(0, 299)}…` : text);

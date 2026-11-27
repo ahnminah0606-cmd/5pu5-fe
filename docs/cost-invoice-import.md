@@ -28,7 +28,7 @@
 - 같은 구분의 상세 비용은 합산하고 소계·총계는 재가산하지 않는다. 부가세·NRC·SLA 크레딧·미확인 항목은 경고로 남긴다.
 - 0원은 실제 입력이다. 빈칸·수식 결과 없음·음수·잘못된 금액을 0원으로 바꾸지 않는다. 수식은 실행하지 않고 파일에 저장된 결과만 읽는다.
 - `readCostInvoice(file)`은 `{ values, warnings, sheetName, billingHoursSource, bill }`을 반환한다. `values`는 비용 4개와 billingHours의 숫자 문자열이다.
-- bill에는 file_name, 원본 바이트의 file_sha256, parser_version(`5pus-browser-invoice/2.0.0`), facility_krw/network_krw/operations_krw/usage_krw, billing_hours/source, warnings, 시트명 parsed_json만 들어간다. 없는 금액은 null이며 추가 운영비·파일 바이트는 포함하지 않는다.
+- bill에는 file_name, 원본 바이트의 file_sha256, parser_version(`5pus-browser-invoice/2.1.0`), facility_krw/network_krw/operations_krw/usage_krw, billing_hours/source, warnings, 시트명 parsed_json만 들어간다. 없는 금액은 null이며 추가 운영비·파일 바이트는 포함하지 않는다.
 - SHA-256은 호환 XML 정규화 전 **원본 XLSX 바이트**에서 계산한다. 호환 처리는 메모리의 태그 접두사만 수정하며 파일·셀 값은 바꾸지 않는다.
 - bill과 경고·시트 메타데이터는 불변 스냅샷이다. 사용자가 입력을 수정해도 저장 요청의 bill은 바뀌지 않는다. 새 엑셀 적용 성공 시 교체하고, 파일 오류 때는 이전 bill과 입력을 유지한다. 초기화 시 모두 비운다.
 - 경고는 저장 계약의 500개·문장당 300자 이내로 정리한다. 읽는 중 비용 입력은 잠시 막으며 초기화/새 파일 선택 후 늦게 완료된 결과를 적용하지 않는다.
@@ -39,3 +39,9 @@
 `node --test tests/readCostInvoice.test.mjs tests/costDraft.test.mjs tests/costApi.test.mjs`
 
 실제 XLSX 바이트, 접두사 XML, 0원·소수·수식, 합계 제외, 추가 비용 제외, 월 시간 세 출처·범위·충돌, SHA-256, 입력 수정 후 원본 유지, 비용 합계·비율 전송을 검증한다. 로컬 브라우저에서 합성 엑셀 5개 항목 입력, 744→720 직접 수정 후 실제 저장·상세 비교를 확인했다. 자세한 API 경계는 [연동 문서](cost-api-review.md)를 따른다.
+
+## 2026-11-27 팀 상세청구서 양식
+
+`GPUaaS_IDC_상세청구서_예시.xlsx`를 기준으로 ‘과금 분류’ 머리글을 ‘내역’보다 우선한다. 네트워크·상호연결/종량제·초과사용을 구분에 포함하며 공급가액/총 청구금액/정기 월 비용은 합계로 취급해 재합산·미확인 경고에서 제외한다. 월 시간·청구 일수가 비용 시트에 없을 때만 다른 보이는 시트를 순서대로 찾고, 숨긴 시트는 읽지 않는다. 기존 비용 시트에 명시된 값·오류 처리는 유지한다.
+
+원본 fixture 회귀 테스트와 브라우저 파일 선택을 통해 20,000,000 / 4,260,000 / 800,000 / 280,000원, 월 시간744(invoice_hours), NRC·SLA·부가가치세 제외 경고3개를 확인했다. BE 산식은 변경하지 않았으며 이번 확인은 엑셀 입력 검증이다. 규칙 버전2.1.0으로 이전 bill 재사용과 구분한다.

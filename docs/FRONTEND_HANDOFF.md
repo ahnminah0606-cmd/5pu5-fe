@@ -355,3 +355,8 @@ BE dev a7fa17b 기준 계산 및 기록 result.warnings를 code로 묶어 ‘확
 ## 2026-11-26 팀 main 병합과 GitHub 공유
 
 11/24 이후 로컬 UI·애니메이션·원가·공통 인증·v0.4 경고 작업을 커밋해 `codex/ui-evolution`에 보존했다. 팀 main f45a51d의 런타임 설정·Docker·배포 CI를 현재 브랜치로 합치고 가격/채팅의 새 설정 읽기와 기존 Bearer 인증을 모두 유지했다. 공통 인증/원가 활성화와 주소도 런타임 문자열 키로 연결했다. 앱 부팅에서 먼저 설정을 읽어 UI와 요청 모드가 엇갈리지 않게 한다. 실제 배포는 하지 않고 팀 작업 브랜치만 공유한다. 상세 키는 docs/runtime-config.md를 따른다.
+
+
+## 2026-11-27 팀 청구서 읽기 수정
+
+readCostInvoice.js의 머리글/별칭/합계/다른 시트 월 시간 검색을 팀 청구서에 맞추고 parser_version을2.1.0으로 올렸다. 실제 팀 예시를 tests/fixtures에 두고 sampleInvoice.test.mjs에 정상값·기존 시간 우선·숨김 시트 제외 회귀 테스트를 추가했다. 화면에서도 월 비용25,340,000원·744시간·경고3개를 확인했다. 사용자는 main 반영을 보류했다. 11/27 확인 당시 원격 main은f45a51d, 작업 브랜치는5cecc28이며 이번 수정은 codex/ui-evolution에 커밋·푸시하며 main 병합·배포는 보류한다.
