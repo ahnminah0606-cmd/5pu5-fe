@@ -365,3 +365,10 @@ readCostInvoice.js의 머리글/별칭/합계/다른 시트 월 시간 검색을
 ## 2026-11-27 즐겨찾기 서버 연동
 
 실제 가격 API·인증 모드에서 로그인하면 공통 Bearer로 GET/PUT/DELETE /me/favorites를 사용한다. 비로그인·데모는 브라우저 저장 유지. 첫 로그인 이전은 성공/BE RESOURCE_NOT_FOUND만 로컬에서 정리하고 100개 제한·401·서버 오류는 미이전 항목을 보관한다. 계정 전환·늦은 응답·연속 클릭을 막고 서버 데이터는 localStorage에 쓰지 않는다. API 실패를 로컬/데모로 대체하지 않는다. 상세 계약과 검증은 docs/favorites.md 맨 위 후속 절을 따른다. main/infra/운영 배포는 보류한다.
+
+
+## 2026-11-27 배포 전 오류 안내 후속
+
+IDC 상세청구서 1종 지원과 미지원/복수 표 직접 입력 안내를 반영했다. 읽기 규칙/원본값/버전2.1.0은 유지한다. 채팅 result.data.status에 calculation_preview와 personal_data를 허용하며 그 밖의 미지원 status는 계속 거부한다. 원가 400 details의 알려진 field는 입력 칸별 오류로 연결하고 미지원 필드는 전체 안내에 남긴다. 추가 운영비 오류는 접힌 입력을 연다. 기록 상세/삭제404는 이미 삭제된 안내와 상세 초기화·목록 재조회로 처리한다.
+
+팀이 전달한 배포 순서는 infra Secret/DB 백업 → BE main 병합·배포·클러스터 확인 → Ingress 교체와 FE main 병합·배포를 함께 진행(runtime-config costApiEnabled 문자열 true) → AI #59 병합이다. 현재 요청 범위는 codex/ui-evolution 커밋·푸시만이며 main/infra/공개 배포는 진행하지 않는다. 실제 배포 시점은 팀과 별도 조율한다.

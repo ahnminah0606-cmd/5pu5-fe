@@ -7,6 +7,7 @@ import { costCalculateRequest, costSaveRequest } from '../utils/costRequest.js';
 import CostAccount from './CostAccount.jsx';
 import CostCalculationResult from './CostCalculationResult.jsx';
 import CostRecords from './CostRecords.jsx';
+import { costErrorFeedback } from '../utils/costErrors.js';
 
 const formatNumber = value => new Intl.NumberFormat('ko-KR').format(value);
 
@@ -49,7 +50,10 @@ export default function CostCalculatorWorkspace({ models, defaultModel }) {
     return () => { calculationRequest.current?.abort(); saveRequest.current?.abort(); };
   }, [inputKey]);
   function errorMessage(error) {
-    return [error.message, ...(error.details || []).map(item => item.reason)].filter(Boolean).join(' ');
+    const feedback = costErrorFeedback(error);
+    setErrors(feedback.errors);
+    if (additionalCostFields.some(([key]) => feedback.errors[key]) && additionalFields.current) additionalFields.current.open = true;
+    return feedback.message;
   }
   async function calculate() {
     if (!costApiEnabled || session.status !== 'signed-in' || calculationBusy.current) return;
@@ -128,7 +132,7 @@ export default function CostCalculatorWorkspace({ models, defaultModel }) {
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M7 3h7l4 4v14H6V3h1Zm7 0v5h5M9 12h6m-6 4h6" /></svg>
               <span>{reading ? '읽는 중…' : '엑셀 불러오기'}</span>
             </button>
-            <span className="cost-invoice-file-hint">항목·금액 열 · .xlsx · 최대 5MB</span>
+            <span className="cost-invoice-file-hint">지원 양식: IDC 상세청구서 1종 · .xlsx · 최대 5MB</span>
           </div>
           <p className="cost-invoice-help" id={`${id}-invoice-help`}>파일은 브라우저에서만 읽습니다.</p>
           {invoice.status === 'loading' && <p className="cost-invoice-feedback" role="status">금액 확인 중</p>}
@@ -142,7 +146,7 @@ export default function CostCalculatorWorkspace({ models, defaultModel }) {
             {monthlyCostFields.map(([key, label]) => <CostNumberField key={key} disabled={reading} id={`${id}-${key}`} label={label} unit="원" step={0.01} value={draft[key]} error={errors[key]} onChange={value => update(key, value)} />)}
             <CostNumberField disabled={reading} id={`${id}-billingHours`} label="월 시간" unit="시간" min={0.01} max={744} step={0.01}
               value={draft.billingHours} onChange={value => update('billingHours', value)} onBlur={() => setHoursTouched(true)}
-              error={hoursTouched || draft.billingHours !== '' ? billingHoursError(draft.billingHours) : ''} />
+              error={errors.billingHours || (hoursTouched || draft.billingHours !== '' ? billingHoursError(draft.billingHours) : '')} />
           </div>
           <p className="cost-card-note">월 시간은 청구 기간 기준으로 입력해 주세요. 최대 744시간, 소수 둘째 자리까지 입력할 수 있어요.</p>
           {bill && <details className="cost-invoice-original"><summary>엑셀 원본값 확인</summary>
@@ -153,6 +157,7 @@ export default function CostCalculatorWorkspace({ models, defaultModel }) {
           <details ref={additionalFields} className="cost-additional-fields"><summary>추가 운영비</summary><div className="cost-fields-grid">
             {additionalCostFields.map(([key, label]) => <CostNumberField key={key} disabled={reading} id={`${id}-${key}`} label={label} unit="원" step={0.01} value={draft[key]} error={errors[key]} onChange={value => update(key, value)} />)}
           </div><p className="cost-card-note">추가 운영비 3개 항목은 엑셀 자동 입력 대상이 아닙니다. 직접 입력해 주세요.</p></details>
+          {errors.monthlyCosts && <p role="alert" className="cost-field-error">{errors.monthlyCosts}</p>}
           <div className="cost-input-total"><span>월 운영비 합계</span><strong>{enteredTotal === null ? '—' : `${formatNumber(enteredTotal)}원`}</strong></div>
           <p className="cost-card-note">미입력 비용은 합계에서 제외됩니다.<br />원가 기준에서 제외되는 항목: 일회성 설치비, VAT, SLA 크레딧</p>
         </section>
@@ -165,7 +170,6 @@ export default function CostCalculatorWorkspace({ models, defaultModel }) {
             {operatingFields.map(({ key, ...field }) => <CostNumberField key={key} {...field} id={`${id}-${key}`} value={draft[key]} error={errors[key]} onChange={value => update(key, value)} />)}
           </div>
           <p className="cost-card-note">새로고침하면 입력값이 초기화됩니다.</p>
-          {errors.monthlyCosts && <p role="alert" className="cost-field-error">{errors.monthlyCosts}</p>}
           <div className="cost-submit-row"><button type="button" className={costApiEnabled && session.status === 'signed-in' ? 'cost-primary-button' : ''}
             disabled={!costApiEnabled || session.status !== 'signed-in' || reading || currentCalculation.status === 'loading'} onClick={calculate}>
             {currentCalculation.status === 'loading' ? '계산 중…' : '계산하기'}</button></div>

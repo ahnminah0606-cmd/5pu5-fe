@@ -120,7 +120,7 @@ test('파일 형식·크기·손상·항목 없음·범위 초과를 구분', as
   await assert.rejects(readCostInvoice({ name: 'big.xlsx', size: MAX_INVOICE_BYTES + 1 }), /5MB 이하/);
   await assert.rejects(readCostInvoice({ name: 'broken.xlsx', size: 3, arrayBuffer: async () => new Uint8Array([1, 2, 3]) }), /읽지 못했어요/);
   const { book } = table([['모르는 항목', 100, '원']]);
-  assert.throws(() => parseCostInvoiceWorkbook(book), /비용 항목을 찾지 못/);
+  assert.throws(() => parseCostInvoiceWorkbook(book), /지원하는 청구서 양식이 아니에요/);
   const tooLarge = table([['네트워크', Number.MAX_SAFE_INTEGER, '원']]);
   assert.throws(() => parseCostInvoiceWorkbook(tooLarge.book), /금액을 확인/);
 });

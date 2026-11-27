@@ -3,7 +3,7 @@ import { EventSourceParserStream } from 'eventsource-parser/stream';
 
 const stages = ['accepted', 'analyzing', 'querying', 'clarifying', 'formatting', 'generating'];
 const codes = ['REQUEST_TIMEOUT', 'DB_UNAVAILABLE', 'MODEL_UNAVAILABLE', 'AGENT_ERROR'];
-const statuses = ['sample_results', 'insufficient_collected_evidence', 'needs_details'];
+const statuses = ['sample_results', 'insufficient_collected_evidence', 'needs_details', 'calculation_preview', 'personal_data'];
 const invalid = () => new Error('채팅 응답 형식을 확인할 수 없어요.');
 const abortError = () => new DOMException('Aborted', 'AbortError');
 

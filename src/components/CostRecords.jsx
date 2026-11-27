@@ -18,11 +18,17 @@ export default function CostRecords({ api, revision }) {
     return () => controller.abort();
   }, [api, page, refresh, revision]);
   useEffect(() => () => actionRequest.current?.abort(), []);
+  function handleActionError(err) {
+    if (err.status === 404) {
+      setError('이미 삭제된 기록이에요.'); setDetail(null); setDeleteId(null);
+      setRefresh(value => value + 1);
+    } else setError(err.message);
+  }
   async function loadDetail(id) {
     actionRequest.current?.abort(); const controller = new AbortController(); actionRequest.current = controller;
     setAction('detail'); setError(''); setDetail(null); setDeleteId(null);
     try { const data = await api.detail(id, controller.signal); if (!controller.signal.aborted) setDetail(data); }
-    catch (err) { if (!controller.signal.aborted) setError(err.message); }
+    catch (err) { if (!controller.signal.aborted) handleActionError(err); }
     finally { if (!controller.signal.aborted) setAction(''); }
   }
   async function remove(id) {
@@ -33,7 +39,7 @@ export default function CostRecords({ api, revision }) {
       if (detail?.calculation_id === id) setDetail(null);
       setDeleteId(null);
       if (page > 0 && list.data?.items.length === 1) setPage(page - 1); else setRefresh(value => value + 1);
-    } catch (err) { if (!controller.signal.aborted) setError(err.message); }
+    } catch (err) { if (!controller.signal.aborted) handleActionError(err); }
     finally { if (!controller.signal.aborted) setAction(''); }
   }
   return <section className="cost-card cost-records" aria-label="저장한 원가 기록"><div className="cost-card-heading"><h2>저장한 원가 기록</h2><button type="button" onClick={() => setRefresh(value => value + 1)}>새로고침</button></div>

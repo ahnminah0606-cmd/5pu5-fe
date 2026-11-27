@@ -142,3 +142,13 @@ test('ingress 401은 빈 본문·HTML이어도 JSON을 읽지 않고 인증 만�
   await assert.rejects(missing({ endpoint: '/api/v1/chat/stream', message: '질문' }), err => err.status === 401);
   assert.equal(calls, 0);
 });
+
+ test('계산 미리보기·개인 데이터 결과는 정상 완료하고 알 수 없는 status는 거부', async () => {
+  for (const status of ['calculation_preview', 'personal_data']) {
+    const data = { ...evidence, status };
+    const reply = await run([['result', { ...result, data }], ['done', { outcome: 'completed' }]]);
+    assert.deepEqual(reply.evidence, data);
+    assert.equal(reply.answer, result.answer);
+  }
+  await assert.rejects(run([['result', { ...result, data: { ...evidence, status: 'unknown_status' } }], ['done', { outcome: 'completed' }]]), /형식/);
+});

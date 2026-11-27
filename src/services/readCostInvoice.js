@@ -151,8 +151,8 @@ export function parseCostInvoiceWorkbook(workbook) {
     });
   }
   const recognized = tables.filter(table => table.sums.size);
-  if (recognized.length > 1) throw new CostInvoiceError('비용 표가 여러 개예요. 사용할 표 하나만 남겨 다시 선택해 주세요.');
-  if (!recognized.length) throw new CostInvoiceError('비용 항목을 찾지 못했어요. ‘항목’과 ‘금액’ 열이 있는 원화 비용 표를 선택해 주세요.');
+  if (recognized.length > 1) throw new CostInvoiceError('비용 표가 여러 개예요. 구분별 금액을 직접 입력해 주세요.');
+  if (!recognized.length) throw new CostInvoiceError('지원하는 청구서 양식이 아니에요. 구분별 금액을 직접 입력해 주세요.');
   const table = recognized[0];
   const billing = invoiceHoursInWorkbook(workbook, table.sheetName);
   if (billing.source === 'default_720') table.warnings.push('엑셀에 월 시간·청구 일수가 없어 720시간을 넣었어요. 청구 기간에 맞게 확인해 주세요.');
