@@ -42,3 +42,10 @@ test('같은 공통 양식에서 조회 중·실패·견적 문의를 숫자로 
  assert.match(card({...base,loading:false}),/가격 확인 불가/);
  assert.match(card({...base,data:{...item,normalized_price_usd_per_gpu_hour:null}}),/견적 문의/);
 });
+
+test('상품 고르기는 화살표 대신 상품명으로 상세를 열고 비교·별 버튼을 유지한다',()=>{
+ const html=card({item,picker:true,onToggle:()=>{},onFavorite:()=>{},onOpen:()=>{}});
+ assert.doesNotMatch(html,/class="favorite-product-shortcut"/);
+ assert.match(html,/class="picker-product-name"[^>]*상품 상세 바로가기/);
+ assert.equal((html.match(/<button /g)||[]).length,3);
+});

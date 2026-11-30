@@ -34,7 +34,7 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
         {rows.map(row => {
           const offering = favoriteOffering(model, provider, row), label = favoriteOfferingLabel(offering);
           const saved = favoriteOfferings.isFavorite(offering);
-          if (onToggleProduct) return <li key={row.id} className="picker-product-item"><FavoriteProductCard item={offering} data={row} selected={selectedKeys.has(favoriteOfferingKey(offering))}
+          if (onToggleProduct) return <li key={row.id} className="picker-product-item"><FavoriteProductCard picker item={offering} data={row} selected={selectedKeys.has(favoriteOfferingKey(offering))}
             onToggle={() => onToggleProduct(offering)} favorite={saved} favoriteDisabled={favoriteOfferings.blocked || (favoriteOfferings.status === 'error' && (!saved || !favoriteOfferings.canRemoveOnError))}
             onFavorite={() => favoriteOfferings.toggleFavorite(offering)} detailControls="workspace-comparison" logo={provider.logo}
             onOpen={() => onShowDetails(provider,row,null)} /></li>;
