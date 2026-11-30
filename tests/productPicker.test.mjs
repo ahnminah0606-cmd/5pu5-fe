@@ -9,9 +9,11 @@ after(() => rm(directory, { recursive: true, force: true }));
 await build({ stdin: { contents: `import {createElement} from 'react'; import {renderToStaticMarkup} from 'react-dom/server';
 import Group from './src/components/ProviderComparisonGroup.jsx';
 import Card from './src/components/FavoriteProductCard.jsx';
+import Selector from './src/components/ProviderProductSelector.jsx';
+export const selector = props => renderToStaticMarkup(createElement(Selector,props));
 export const render = props => renderToStaticMarkup(createElement(Group,props));
 export const card = props => renderToStaticMarkup(createElement(Card,props));`, resolveDir:process.cwd() }, outfile:`${directory}/render.mjs`,bundle:true,packages:'external',format:'esm',platform:'node',jsx:'automatic',logLevel:'silent' });
-const {render,card} = await import(pathToFileURL(`${directory}/render.mjs`));
+const {render,card,selector} = await import(pathToFileURL(`${directory}/render.mjs`));
 const props = {provider:{id:'bentaus',name:'Bentaus',configurations:[{id:'a',billing_type:'on_demand',normalized_price_usd_per_gpu_hour:5}]},model:'B300',billingType:'all',selectedKeys:new Set(),onToggleGroup:()=>{},favoriteOfferings:{isFavorite:()=>false}};
 test('상품 고르기에서는 한 사업자의 모든 상품을 담는 일괄 체크를 제공하지 않는다',()=>{
  const html=render({...props,onToggleProduct:()=>{}});
@@ -48,4 +50,13 @@ test('상품 고르기는 화살표 대신 상품명으로 상세를 열고 비�
  assert.doesNotMatch(html,/class="favorite-product-shortcut"/);
  assert.match(html,/class="picker-product-name"[^>]*상품 상세 바로가기/);
  assert.equal((html.match(/<button /g)||[]).length,3);
+});
+
+test('사업자 조건 선택은 실제 상품의 메모리·GPU·계약과 가격을 표시한다',()=>{
+ const html=selector({provider:props.provider,model:'B300',rows:[{...item,id:'actual',memory_gb_per_gpu:288,gpu_count:8,normalized_price_usd_per_gpu_hour:3.61,billing_type:'reserved',contract_months:36}],favoriteOfferings:{isFavorite:()=>false},selectedKeys:new Set()});
+ assert.match(html,/288GB/);assert.match(html,/8장/);assert.match(html,/Reserved · 3년/);assert.match(html,/\$3.61/);assert.match(html,/즐겨찾기 추가/);assert.match(html,/비교에 담기/);assert.doesNotMatch(html,/favorite-product-card/);
+});
+test('조회된 상품이 없으면 임의 조합·가격이나 저장 버튼을 만들지 않는다',()=>{
+ const html=selector({provider:props.provider,rows:[]});
+ assert.match(html,/선택한 조건에 맞는 상품이 없어요/);assert.doesNotMatch(html,/<select|<button|\$/);
 });

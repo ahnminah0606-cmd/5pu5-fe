@@ -134,7 +134,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
     <div className="provider-section-heading"><h2 id={comparisonPicker ? `${detailPanelId}-picker-title` : 'comparison-guide-title'}>{comparisonPicker ? '비교 상품 고르기' : '가격 비교'}</h2>
     <div className="provider-export-toolbar">
       {comparisonPicker ? <button type="button" className="product-picker-submit" onClick={onCompareProducts}>선택 상품 비교 {comparisonItems.length}/3</button> : <Button variant="outline" onClick={exportExcel} disabled={!exportEnabled || exporting || state.status !== 'success' || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드'}</Button>}</div></div>
-    {comparisonPicker && <p className="product-picker-description">사업자를 펼친 뒤 상품을 눌러 선택·해제하세요. 최대 3개까지 비교할 수 있어요.</p>}
+    {comparisonPicker && <p className="product-picker-description">사업자를 펼쳐 조건을 고른 뒤 비교에 담아 주세요. 상품은 최대 3개까지 비교할 수 있어요.</p>}
     {comparisonPicker && comparisonNotice && <p className="favorite-product-notice" role="status">{comparisonNotice}</p>}
     {/* # 2026-11-13 | 계약 탭별 전체 응답 집계. 조회 중에는 이전 개수 표시하지 않음 */}
     <p className="provider-result-count" role="status" aria-live="polite">{state.status === 'success' ? `사업자 ${counts.providers}곳 · 조회된 상품 구성 ${counts.configurations}개` : state.status === 'loading' ? '조회 결과 확인 중…' : '조회 결과를 확인하지 못했어요'}</p>

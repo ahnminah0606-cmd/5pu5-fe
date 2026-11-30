@@ -2,7 +2,7 @@
 import { useId, useState } from 'react';
 import ProviderLogo from './ProviderLogo.jsx';
 import StockIndicator from './StockIndicator.jsx';
-import FavoriteProductCard from './FavoriteProductCard.jsx';
+import ProviderProductSelector from './ProviderProductSelector.jsx';
 import { offeringName } from '../utils/offeringName.js';
 import { contractTermLabel } from '../utils/contractTerms.js';
 import { favoriteOffering, favoriteOfferingKey, favoriteOfferingLabel } from '../utils/favoriteOfferings.js';
@@ -30,14 +30,10 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
     </button>
     </div>
     <div id={id} hidden={!open}>{open && <>
-      <ul className="comparison-product-list" aria-label={`${provider.name} 상품 선택`}>
+      {onToggleProduct ? <ProviderProductSelector provider={provider} model={model} rows={rows} favoriteOfferings={favoriteOfferings} selectedKeys={selectedKeys} onToggleProduct={onToggleProduct} onShowDetails={onShowDetails} /> : <ul className="comparison-product-list" aria-label={`${provider.name} 상품 선택`}>
         {rows.map(row => {
           const offering = favoriteOffering(model, provider, row), label = favoriteOfferingLabel(offering);
           const saved = favoriteOfferings.isFavorite(offering);
-          if (onToggleProduct) return <li key={row.id} className="picker-product-item"><FavoriteProductCard picker item={offering} data={row} selected={selectedKeys.has(favoriteOfferingKey(offering))}
-            onToggle={() => onToggleProduct(offering)} favorite={saved} favoriteDisabled={favoriteOfferings.blocked || (favoriteOfferings.status === 'error' && (!saved || !favoriteOfferings.canRemoveOnError))}
-            onFavorite={() => favoriteOfferings.toggleFavorite(offering)} detailControls="workspace-comparison" logo={provider.logo}
-            onOpen={() => onShowDetails(provider,row,null)} /></li>;
           return <li key={row.id} className="comparison-product" data-comparison-selected={onToggleProduct && selectedKeys.has(favoriteOfferingKey(offering)) ? 'true' : undefined}>
             <button type="button" className="provider-favorite-button" disabled={favoriteOfferings.blocked || (favoriteOfferings.status === 'error' && (!saved || !favoriteOfferings.canRemoveOnError))} aria-pressed={saved} aria-label={`${label} 즐겨찾기 ${saved ? '해제' : '추가'}`} onClick={() => favoriteOfferings.toggleFavorite(offering)}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" /></svg>
@@ -52,7 +48,7 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
             </button>
           </li>;
         })}
-      </ul>
+      </ul>}
       {provider.sourceUrl && <a className="comparison-provider-source" href={provider.sourceUrl} target="_blank" rel="noreferrer">{provider.name} 가격 수집 출처 ↗</a>}
     </>}</div>
   </li>;
