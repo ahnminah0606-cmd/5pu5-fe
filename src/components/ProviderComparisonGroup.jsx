@@ -9,7 +9,7 @@ import { Checkbox } from './ui/checkbox.jsx';
 const types = { on_demand: 'On-Demand', spot: 'Spot', reserved: 'Reserved', custom: 'Custom' };
 const money = value => Number.isFinite(value) ? `$${value.toFixed(2)}` : '견적 문의';
 
-export default function ProviderComparisonGroup({ provider, model, billingType, hideUnknown, selectedKeys, onToggleGroup, favoriteOfferings, detailSelection, detailPanelId, onShowDetails }) {
+export default function ProviderComparisonGroup({ provider, model, billingType, hideUnknown, selectedKeys, onToggleGroup, favoriteOfferings, detailSelection, detailPanelId, onShowDetails, onToggleProduct }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const rows = (provider.configurations || []).filter(row => (billingType === 'all' || row.billing_type === billingType) && (!hideUnknown || row.availability !== 'unknown'));
@@ -17,10 +17,10 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
   const selected = rows.filter(row => selectedKeys.has(favoriteOfferingKey({ model, id: row.id }))).length;
   return <li className="comparison-provider">
     <div className="comparison-provider-header">
-    <Checkbox className="comparison-company-check" aria-label={`${provider.name} 중앙값 가격 추이 비교`}
+    {!onToggleProduct && <Checkbox className="comparison-company-check" aria-label={`${provider.name} 중앙값 가격 추이 비교`}
       checked={rows.length > 0 && selected === rows.length}
       indeterminate={selected > 0 && selected < rows.length}
-      onCheckedChange={() => onToggleGroup(rows.map(row => favoriteOffering(model, provider, row)))} />
+      onCheckedChange={() => onToggleGroup(rows.map(row => favoriteOffering(model, provider, row)))} />}
     <button type="button" className="comparison-provider-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
       <ProviderLogo id={provider.id} name={provider.name} logo={provider.logo} />
       <span className="comparison-provider-caption"><strong>{provider.name}</strong><small>{rows.length}개 상품</small></span>
@@ -33,10 +33,10 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
         {rows.map(row => {
           const offering = favoriteOffering(model, provider, row), label = favoriteOfferingLabel(offering);
           const saved = favoriteOfferings.isFavorite(offering);
-          return <li key={row.id} className="comparison-product">
-            <button type="button" className="provider-favorite-button" disabled={favoriteOfferings.blocked || (favoriteOfferings.status === 'error' && (!saved || !favoriteOfferings.canRemoveOnError))} aria-pressed={saved} aria-label={`${label} 즐겨찾기 ${saved ? '해제' : '추가'}`} onClick={() => favoriteOfferings.toggleFavorite(offering)}>
+          return <li key={row.id} className="comparison-product" data-comparison-selected={onToggleProduct && selectedKeys.has(favoriteOfferingKey(offering)) ? 'true' : undefined}>
+            {onToggleProduct ? <Checkbox className="picker-product-check" checked={selectedKeys.has(favoriteOfferingKey(offering))} aria-label={`${label} 상품 비교 선택`} onCheckedChange={() => onToggleProduct(offering)} /> : <button type="button" className="provider-favorite-button" disabled={favoriteOfferings.blocked || (favoriteOfferings.status === 'error' && (!saved || !favoriteOfferings.canRemoveOnError))} aria-pressed={saved} aria-label={`${label} 즐겨찾기 ${saved ? '해제' : '추가'}`} onClick={() => favoriteOfferings.toggleFavorite(offering)}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" /></svg>
-            </button>
+            </button>}
             {/* # 2026-11-25 | 행 자체를 상세 버튼으로 사용. 별은 형제 버튼이므로 상세 열기와 독립적이다. */}
             <button type="button" className="comparison-product-detail" aria-label={`${label} 상세 정보`}
               aria-expanded={detailSelection?.configuration.id === row.id && detailSelection?.provider.id === provider.id}
