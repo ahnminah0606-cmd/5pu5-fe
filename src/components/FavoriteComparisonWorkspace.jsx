@@ -26,9 +26,9 @@ export default function FavoriteComparisonWorkspace({ items, onRemove, onOpenFav
   ];
   return <section className="favorite-comparison-workspace" aria-labelledby="favorite-comparison-title">
     <div className="favorite-comparison-heading"><div><p>관심 있는 상품을 한곳에서</p><h1 id="favorite-comparison-title" tabIndex={-1}>한눈에 비교하기</h1></div></div>
-    <div className="favorite-comparison-toolbar"><p>사업자 <strong>{items.length} / 3</strong></p><button type="button" onClick={onOpenFavorites}>비교 상품 고르기</button></div>
+    <div className="favorite-comparison-toolbar"><p>사업자 <strong>{items.length} / 3</strong></p>{items.length > 0 && <button type="button" onClick={onOpenFavorites}>비교 상품 고르기</button>}</div>
     {notice && <p className="favorite-product-notice" role="status">{notice}</p>}
-    {!items.length ? <div className="favorite-comparison-empty"><h2>어떤 상품을 비교할까요?</h2><p>즐겨찾기에서 최대 3개 사업자의 상품을 골라 주세요.</p><button type="button" onClick={onOpenFavorites}>즐겨찾기 열기</button></div> : <>
+    {!items.length ? <div className="favorite-comparison-empty"><h2>어떤 상품을 비교할까요?</h2><p>즐겨찾기에서 최대 3개 사업자의 상품을 골라 주세요.</p><button type="button" onClick={onOpenFavorites}>비교 상품 고르기</button></div> : <>
       <div className="favorite-comparison-scroll" style={{ '--comparison-min-width': `${160 + items.length * 220}px` }} role="region" aria-label="상품 사양 비교표 · 가로로 스크롤 가능" tabIndex={0}>
         <table className="favorite-comparison-table"><caption className="sr-only">사업자별 상품 가격과 사양 비교</caption><thead><tr><th scope="col">비교 항목</th>{columns.map(({ item }) => <th scope="col" key={favoriteOfferingKey(item)}><button className="favorite-comparison-remove" type="button" onClick={() => onRemove(item)} aria-label={`${item.providerName} 비교에서 빼기`}>×</button><ProviderLogo id={item.providerId} name={item.providerName}/><strong>{item.providerName}</strong><span>{offeringName(item.name, item.model, item.gpu_count)}</span></th>)}</tr></thead>
         <tbody><tr className="favorite-comparison-price"><th scope="row">GPU 1장 / 1시간<small>USD</small></th>{columns.map(({ item, result }) => <td key={favoriteOfferingKey(item)}>{result?.status === 'success' ? result.data.normalized_price_usd_per_gpu_hour === null ? '견적 문의' : money(result.data.normalized_price_usd_per_gpu_hour) : result?.status === 'error' || state.status === 'error' ? '확인 불가' : '확인 중…'}</td>)}</tr>
