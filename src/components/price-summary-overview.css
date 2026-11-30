@@ -1,0 +1,45 @@
+/* # 2026-11-20 | 중앙값을 강조하는 요약 헤더. 서버 집계·가격 단위는 유지 */
+@font-face {
+  font-family: 'SUIT Variable';
+  src: url('/assets/fonts/SUIT-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+.price-overview-banner { position: relative; isolation: isolate; margin-bottom: 16px; font-family: 'SUIT Variable', 'Apple SD Gothic Neo', system-ui, sans-serif; font-synthesis: none; }
+.price-overview-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 0; }
+.price-overview-title { min-width: 0; }
+.price-overview-title h1 { margin: 0; font-size: clamp(32px, 3.5vw, 42px); font-weight: 700; line-height: 1.2; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.price-overview-title h1 span { color: var(--theme-secondary); font-size: .6em; font-weight: 350; letter-spacing: -.035em; white-space: nowrap; }
+.price-overview-tabs { display: flex; flex-shrink: 0; align-items: center; padding: 3px; border-radius: 10px; background: var(--theme-soft); }
+.price-overview-tabs button { width: 76px; height: 30px; padding: 0 4px; border: 0; border-radius: 7px; background: transparent; color: var(--theme-secondary); font: inherit; font-size: 11px; }
+.price-overview-tabs button[aria-pressed="true"] { background: var(--theme-surface); color: var(--theme-text); box-shadow: 0 1px 3px #0000000a; font-weight: 600; }
+.price-overview-tabs button:hover { color: var(--theme-text); }
+.price-overview-heading + .price-overview-terms { height: 24px; margin: 0; padding: 2px 0; justify-content: flex-end; }
+.price-overview-terms.price-reserved-terms button { padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; }
+.price-overview-values { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 20px 0 8px; }
+.price-overview-prices { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px 20px; min-height: 58px; }
+.price-overview-median { position: relative; color: #325bd3; font-size: 72px; font-weight: 400; line-height: 1.1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+/* 숫자와의 간격은 고정하고, 요약 영역의 위쪽 패딩 안에 라벨 공간을 확보한다. */
+.price-overview-median-label { position: absolute; left: 0; bottom: calc(100% + 4px); color: var(--theme-secondary); font-size: 14px; font-weight: 400; line-height: 1.4; letter-spacing: 0; white-space: nowrap; }
+.price-overview-range { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; padding-left: 20px; border-left: 1px solid var(--theme-line); color: var(--theme-text); font-size: 14px; }
+.price-overview-range strong { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price-overview-footer { display: flex; justify-content: flex-end; margin-top: 0; }
+.price-overview-footer .price-summary-unit { font-size: 12px; }
+.price-overview-empty { flex-basis: 100%; margin: 12px 0 0; color: var(--theme-secondary); font-size: 12px; line-height: 1.6; }
+:root[data-theme="dark"] .price-overview-median { color: #8aabff; }
+@media (max-width: 1100px) {
+  .price-overview-heading { flex-wrap: wrap; gap: 16px; }
+}
+@media (max-width: 600px) {
+  .price-overview-heading { padding-top: 0; gap: 12px; }
+  .price-overview-title h1 { font-size: 34px; }
+  .price-overview-tabs { width: 100%; }
+  .price-overview-tabs button { flex: 1; width: auto; }
+  .price-overview-median { font-size: 60px; }
+  .price-overview-prices { gap: 10px; }
+  .price-overview-range { padding-left: 10px; gap: 4px 6px; }
+  .price-overview-footer { flex-basis: 100%; justify-content: flex-start; }
+}
+/* 가장 좁은 화면의 긴 모델명도 계약 문구 길이에 따라 아래 차트가 튀지 않게 한다. */
+@media (max-width: 360px) { .price-overview-title.is-long-model h1 { min-height: 2.4em; } }

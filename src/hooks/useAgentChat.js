@@ -1,9 +1,10 @@
 // # 2026-11-10 | 요청별 assistant 한 개 갱신. 완료·실패·취소 구분과 이전 요청 이벤트 차단
 import { useEffect, useRef, useState } from 'react';
 import { sendAgentMessage } from '../services/agentApi.js';
+import { waitForReply, waitForQuestion } from '../utils/chatPresentation.js';
 const stageLabels = { accepted: '질문을 접수했어요…', analyzing: '질문을 분석하고 있어요…', querying: '가격을 조회하고 있어요…', clarifying: '필요한 조건을 확인하고 있어요…', formatting: '근거를 확인하고 있어요…', generating: '답변을 작성하고 있어요…' };
 
-export default function useAgentChat(context) {
+export default function useAgentChat(context, sessionKey = 'preview') {
   const [messages, setMessages] = useState([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -12,6 +13,10 @@ export default function useAgentChat(context) {
   const lastQuestion = useRef('');
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; request.current?.abort(); }; }, []);
+  useEffect(() => {
+    request.current?.abort(); request.current = null; lastQuestion.current = '';
+    setMessages([]); setPending(false); setError(''); setStage('');
+  }, [sessionKey]);
 
   async function send(raw) {
     const message = raw.trim();
@@ -27,23 +32,32 @@ export default function useAgentChat(context) {
       { id: crypto.randomUUID(), role: 'user', content: message },
       { id: assistantId, role: 'assistant', content: '', status: 'streaming', sources: [] },
     ]);
+    let partialAnswer = '';
     try {
+      // 질문을 먼저 보여 준 뒤 점 세 개로 대기. SSE 수신·검증은 기존 서비스에서 유지한다.
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      await waitForQuestion({ signal: controller.signal, reducedMotion });
+      if (!current()) throw new DOMException('Aborted', 'AbortError');
+      const startedAt = performance.now();
+      setStage('답변을 준비하고 있어요…');
       const result = await sendAgentMessage({ message, context, signal: controller.signal, onEvent(event, payload) {
         if (!current() || controller.signal.aborted) return;
         if (event === 'status') setStage(stageLabels[payload.stage]);
         if (event === 'delta') {
+          partialAnswer += payload.text;
           setStage('답변을 작성하고 있어요…');
-          setMessages(all => all.map(row => row.id === assistantId ? { ...row, content: row.content + payload.text } : row));
         }
-        if (event === 'result') update({ content: payload.answer, evidence: payload.data });
       } });
       if (!current() || controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
-      update({ content: result.answer, sources: result.sources, evidence: result.evidence, status: 'completed' });
+      // 완료 응답을 받은 뒤에도 너무 빠른 데모는 점을 잠깐 보여 주고 전체 답변으로 교체.
+      update({ presentationOnly: true });
+      await waitForReply({ startedAt, signal: controller.signal, reducedMotion });
+      update({ content: result.answer, sources: result.sources, evidence: result.evidence, status: 'completed', presentationOnly: false, suggestedQuestions: result.suggestedQuestions || [], memoryResetReason: result.memoryResetReason || null });
       return true;
     } catch (failure) {
       if (current()) {
         const cancelled = failure.name === 'AbortError';
-        update({ status: cancelled ? 'cancelled' : 'failed', sources: [] });
+        update({ content: partialAnswer, status: cancelled ? 'cancelled' : 'failed', sources: [], suggestedQuestions: [] });
         if (!cancelled) setError(failure.message || '연결을 확인해 주세요.');
       }
       return false;

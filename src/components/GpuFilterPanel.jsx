@@ -1,36 +1,74 @@
-// # 2026-11-05 | 모델별 조건 초안 편집. 적용 버튼을 누를 때만 부모에게 전달
-import { useState } from 'react';
+// # 2026-11-11 | PRICE-005 모델별 선택지·범위 사용. 적용 전에는 부모 조회 조건 유지
+import { useId, useState } from 'react';
 import FilterSelect from './FilterSelect.jsx';
 import RangeFilter from './RangeFilter.jsx';
 import usePriceData from '../hooks/usePriceData.js';
-import { createDefaultFilters } from '../utils/filterDefaults.js';
+import { filtersFromMetadata } from '../utils/filterMetadata.js';
+import { providerPriceQuery } from '../services/priceApi.js';
+import { providerCounts } from '../utils/providerCounts.js';
+import { regionLabel } from '../utils/regionLabel.js';
+const labels = { on_demand: 'On-Demand', spot: 'Spot', reserved: 'Reserved' };
+
 export default function GpuFilterPanel({ model, appliedFilters, onApply }) {
-  const [draft,setDraft] = useState(()=>appliedFilters || createDefaultFilters());
-  // # 2026-11-10 | 선택 모델의 모든 사업자를 같은 가격 API에서 조회. 다른 필터로 선택지가 줄지 않도록 전체 조건 사용
-  const providerState = usePriceData('providers', { gpu_model: model, provider: 'all', region: 'all', billing_type: 'all', include_unknown_stock: true });
-  const providerOptions = [['all', '전체 사업자'], ...(providerState.data || [])
-    .map(provider => [provider.id || provider.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), provider.name])
-    .sort((a, b) => a[1].localeCompare(b[1]))];
-  const providerValue = providerState.status === 'success' && !providerOptions.some(([key]) => key === draft.provider) ? 'all' : draft.provider;
-  const change=(key,value)=>setDraft(current=>({...current,[key]:value}));
-  return <form className="gpu-filter-form" onSubmit={e=>{e.preventDefault();onApply(model,{...draft,provider:providerValue});}}>
-    {/* # 2026-11-05 | 기본 조건은 같은 모양의 선택창 한 줄로 단순화 */}
-    <div className="gpu-filter-heading"><h2>{model}</h2><button type="button" className="filter-reset" onClick={()=>setDraft(createDefaultFilters())}>초기화</button></div>
+  const state = usePriceData('filters', { gpu_model: model });
+  const [draft, setDraft] = useState(null);
+  const [showAdditional, setShowAdditional] = useState(false);
+  const additionalId = useId();
+  const metadata = state.data;
+  const values = metadata ? filtersFromMetadata(metadata, draft || appliedFilters || {}) : null;
+  const disabled = state.status !== 'success' || metadata?.empty;
+  const change = (key, value) => setDraft({ ...values, [key]: value });
+  const placeholder = state.status === 'loading' ? '불러오는 중…' : metadata?.empty ? '데이터 준비 중' : '조회 불가';
+  const terms = metadata?.billing_types.find(item => item.code === values?.billingType)?.contract_months || [];
+  const termPlaceholder = disabled ? placeholder : values?.billingType !== 'reserved'
+    ? 'Reserved 전용' : terms.length ? '전체' : '약정기간 정보 없음';
+  const memoryBounds = metadata?.ranges.memory_gb;
+  const additionalCount = Number(Boolean(values?.region && values.region !== 'all'))
+    + Number(Boolean(model === 'H100' && memoryBounds && values?.memory
+      && (values.memory[0] !== memoryBounds.min || values.memory[1] !== memoryBounds.max)));
+  // # 2026-11-13 | 적용 전 초안 조건으로 개수만 미리 조회. 실제 목록은 적용 시에만 변경
+  const preview = usePriceData('providers', providerPriceQuery(model, { ...values, contractOptions: terms }, values?.billingType || 'all'), { enabled: !disabled, delayMs: 350 });
+  const previewCount = providerCounts(preview.data || []).configurations;
+  function range(label, unit, key, rangeKey, step = 1) {
+    const selectable = key !== 'memory' || model === 'H100';
+    const bounds = selectable ? metadata?.ranges[rangeKey] : null;
+    return <RangeFilter label={label} unit={unit} min={bounds?.min} max={bounds?.max} step={step}
+      disabled={disabled} emptyMessage={disabled ? placeholder : key === 'memory' && !bounds ? '별도 메모리 선택 없음' : '선택할 범위 없음'}
+      value={values?.[key]} onChange={value => change(key, value)} />;
+  }
+  return <form className="gpu-filter-form" onSubmit={event => { event.preventDefault(); if (!disabled) onApply(model, values); }}>
+    <div className="gpu-filter-heading"><h2>{model}</h2>
+      <div className="gpu-filter-heading-actions">
+        <button type="button" className="gpu-filter-more" aria-expanded={showAdditional} aria-controls={additionalId}
+          onClick={() => setShowAdditional(value => !value)}>
+          추가 조건{additionalCount > 0 ? ` · ${additionalCount}개 선택` : ''}<span aria-hidden="true">{showAdditional ? '▴' : '▾'}</span>
+        </button>
+        <button type="button" className="filter-reset" disabled={disabled} onClick={() => setDraft(filtersFromMetadata(metadata))}>초기화</button>
+      </div>
+    </div>
     <div className="gpu-filter-selects">
-      <FilterSelect label="계약" value={draft.billingType} options={[['on_demand','On-Demand'],['spot','Spot'],['reserved','Reserved']]} onChange={value=>setDraft(current=>({...current,billingType:value,contractMonths:'all'}))}/>
-      <FilterSelect label="리전" value={draft.region} options={[['all','전체 리전'],['us-east','US East'],['us-west','US West'],['eu','EU']]} onChange={value=>change('region',value)}/>
-      <FilterSelect label="사업자" value={providerState.status === 'success' ? providerValue : 'all'} options={providerState.status === 'loading' ? [['all', '불러오는 중…']] : providerOptions} disabled={providerState.status !== 'success'} onChange={value=>change('provider',value)}/>
-      {draft.billingType==='reserved'&&<FilterSelect label="약정기간" value={draft.contractMonths} options={[['all','전체 약정기간'],['12','12개월'],['36','36개월']]} onChange={value=>change('contractMonths',value)}/>}
+      <FilterSelect label="계약" value={disabled ? '' : values?.billingType || ''} disabled={disabled}
+        options={disabled ? [['', placeholder]] : [['all', '전체'], ...metadata.billing_types.map(item => [item.code, labels[item.code]])]}
+        onChange={value => setDraft({ ...values, billingType: value, contractMonths: 'all' })} />
+      {/* # 2026-11-17 | 계약 바로 옆에 약정을 고정해 관련 조건을 함께 표시 */}
+      <FilterSelect label="약정기간" value={values?.contractMonths || 'all'} disabled={disabled || values?.billingType !== 'reserved' || !terms.length}
+        options={['all', ...terms.map(String)].map(value => [value, value === 'all' ? termPlaceholder : `${value}개월`])}
+        onChange={value => change('contractMonths', value)} />
+      <FilterSelect className="filter-select-provider" label="사업자" value={values?.provider || 'all'} disabled={disabled || !metadata?.providers.length}
+        options={disabled ? [['all', placeholder]] : [['all', '전체 사업자'], ...metadata.providers.map(item => [item.id, item.name])]}
+        onChange={value => change('provider', value)} />
     </div>
-    {providerState.status === 'error' && <p className="filter-provider-error" role="alert">사업자 목록을 불러오지 못했어요. <button type="button" onClick={providerState.retry}>다시 시도</button></p>}
     <div className="gpu-filter-ranges">
-      {/* # 2026-11-05 | 단일 용량 모델은 메모리 필터 생략. H100 시안은 80~94GB, API 연결 후 실제 용량 기준으로 판단 */}
-      {model === 'H100' && <RangeFilter label="GPU 메모리" unit="GB / GPU" min={80} max={94}
-        value={[Math.max(80, Math.min(94, draft.memory[0])), Math.max(80, Math.min(94, draft.memory[1]))]}
-        onChange={v=>change('memory',v)}/>}
-      <RangeFilter label="GPU 수량" unit="장 / 인스턴스" min={1} max={72} value={draft.gpuCount} onChange={v=>change('gpuCount',v)}/>
-      <RangeFilter label="가격 범위" unit="USD / GPU-hour" min={0} max={50} step={0.1} value={draft.price} onChange={v=>change('price',v)}/>
+      {range('GPU 수량', '장 / 상품', 'gpuCount', 'gpu_count')}
+      {range('가격 범위', 'USD / GPU 1장 / 1시간', 'price', 'price', 0.01)}
     </div>
-    <div className="gpu-filter-actions"><button className="filter-apply" type="submit" disabled={providerState.status !== 'success'}>적용</button></div>
+    {/* # 2026-11-17 | 기본 비교 조건에 집중하고 국가·메모리는 같은 위치의 추가 조건으로 제공 */}
+    <div id={additionalId} className="gpu-filter-additional" hidden={!showAdditional}>
+      <FilterSelect label="사업자 국가" description="사업자 본사 기준" value={values?.region || 'all'} disabled={disabled || !metadata?.regions.length}
+        options={disabled ? [['all', placeholder]] : [['all', '전체 국가'], ...metadata.regions.map(item => [item.code, regionLabel(item.code, item.label)])]}
+        onChange={value => change('region', value)} />
+      {range('GPU 메모리', 'GB / GPU 1장', 'memory', 'memory_gb')}
+    </div>
+    <div className="gpu-filter-actions"><span className="filter-result-count" role={state.status === 'error' ? 'alert' : 'status'} aria-live="polite">{state.status === 'error' ? <>필터 조회 실패 <button type="button" onClick={state.retry}>다시 시도</button></> : disabled ? placeholder : preview.status === 'success' ? <>검색 결과 <strong>{previewCount}개</strong></> : preview.status === 'error' ? <>개수 조회 실패 <button type="button" onClick={preview.retry}>다시 시도</button></> : '검색 결과 확인 중…'}</span><button className="filter-apply" type="submit" disabled={disabled}>적용</button></div>
   </form>;
 }

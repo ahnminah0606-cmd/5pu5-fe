@@ -1,12 +1,14 @@
 // # 2026-11-10 | 실제 AI는 message만 받는 SSE. 데모는 별도 모드이며 API 오류 대체 금지
 import { createAgentStream } from './agentStream.js';
+import { authSession } from './authSession.js';
 import { getRuntimeConfig } from './runtimeConfig.js';
-const streamChat = createAgentStream();
+import { getPublicSettings } from './publicSettings.js';
+export const isAgentPreview = getPublicSettings().agentMode === 'demo';
+const streamChat = createAgentStream({ requireAuth: true, getAccessToken: authSession.getAccessToken, onUnauthorized: authSession.invalidate });
 
 export async function sendAgentMessage({ message, context, signal, onEvent }) {
-  const config = await getRuntimeConfig();
-  const endpoint = config.agentEndpoint ?? (import.meta.env?.VITE_AGENT_ENDPOINT || '');
-  const mode = config.agentMode ?? (import.meta.env?.VITE_AGENT_MODE || (endpoint ? 'api' : 'demo'));
+  await getRuntimeConfig();
+  const { agentEndpoint: endpoint, agentMode: mode } = getPublicSettings();
   if (mode === 'demo') {
     const { sendDemoMessage } = await import('./demoAgent.js');
     return sendDemoMessage({ message, context, signal });

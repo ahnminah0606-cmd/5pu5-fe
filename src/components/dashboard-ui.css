@@ -1,0 +1,131 @@
+/* shadcn 부품의 공통 규격. 기존 폰트·테마·차트 데이터를 그대로 사용한다. */
+.gpu-preview-shell .price-dashboard-content [data-slot="card"] {
+  --card-spacing: var(--chart-card-inset);
+  gap: 12px;
+  padding: var(--chart-card-inset);
+  border-radius: 8px;
+  box-shadow: none;
+  color: var(--theme-text);
+  background: var(--theme-surface);
+}
+/* 시장 그래프는 개별 테두리 대신 여백과 중앙 구분선으로 묶는다. */
+:root[data-theme="dark"] .gpu-preview-shell .price-dashboard-content :is(.comparison-selection-panel, .offering-comparison-chart, .provider-offering-panel, .cost-card) {
+  --theme-soft: #292c35;
+  background: var(--theme-panel);
+  border-color: var(--theme-panel-line);
+}
+:root[data-theme="dark"] .gpu-preview-shell .cost-workspace :is(.cost-input-wrap, .cost-field select) {
+  background-color: #272a33;
+  border-color: #505563;
+}
+.gpu-preview-shell .price-chart-grid > [data-slot="card"] {
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.gpu-preview-shell .price-dashboard-content [data-slot="card-header"] { min-width: 0; padding: 0; }
+.gpu-preview-shell .price-dashboard-content [data-slot="card-title"] {
+  margin: 0; font-size: 18px; font-weight: 600; line-height: 1.5;
+}
+.gpu-preview-shell .price-dashboard-content [data-slot="card-description"] {
+  color: var(--theme-secondary); font-size: 13px; line-height: 1.6;
+}
+.gpu-preview-shell .price-dashboard-content [data-slot="card-content"] { min-width: 0; padding-inline: 0; }
+.gpu-preview-shell .price-dashboard-content [data-slot="card-footer"] {
+  border: 0; padding: 0; margin: 0; background: transparent;
+  color: var(--theme-secondary); font-size: 12px; line-height: 1.6;
+}
+.price-distribution-body { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.price-chart-grid .price-distribution-body .price-distribution-chart { min-height: 0; padding-top: 40px; }
+.price-history-card [data-slot="card-content"] { flex: 1; min-height: 0; }
+.price-history-card .market-history { padding-top: 0; }
+.gpu-preview-shell .price-dashboard-content [data-slot="toggle-group"] { display: flex; width: fit-content; gap: 6px; }
+.gpu-preview-shell .price-dashboard-content [data-slot="toggle-group-item"],
+.gpu-preview-shell .price-dashboard-content [data-slot="button"],
+.gpu-preview-shell .price-dashboard-content [data-slot="select-trigger"] {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 36px; height: 36px; padding: 0 12px;
+  border: 1px solid var(--theme-line); border-radius: 8px;
+  background: var(--theme-surface); color: var(--theme-text);
+  font-family: inherit; font-size: 13px; font-weight: 500; line-height: 1.4;
+}
+.gpu-preview-shell .price-dashboard-content [data-slot="toggle-group-item"] {
+  border-color: transparent; color: var(--theme-secondary); background: transparent;
+}
+.gpu-preview-shell .price-dashboard-content [data-slot="toggle-group-item"][aria-pressed="true"] {
+  border-color: var(--ui-primary); color: var(--theme-text); background: var(--theme-surface);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-primary), transparent 94%);
+}
+.gpu-preview-shell .price-dashboard-content [data-slot="toggle-group-item"]:focus-visible,
+.gpu-preview-shell .price-dashboard-content [data-slot="button"]:focus-visible,
+.gpu-preview-shell .price-dashboard-content [data-slot="select-trigger"]:focus-visible,
+.gpu-preview-shell .price-dashboard-content [data-slot="checkbox"]:focus-visible {
+  outline: 2px solid var(--ui-primary); outline-offset: 3px;
+}
+.gpu-preview-shell .price-dashboard-content [data-slot="button"]:disabled {
+  cursor: not-allowed; opacity: .5; pointer-events: none;
+}
+.gpu-preview-shell .price-overview-tabs[data-slot="toggle-group"] { padding: 3px; gap: 0; background: var(--theme-soft); }
+.gpu-preview-shell .price-overview-tabs [data-slot="toggle-group-item"] { width: 100px; flex: 1; }
+.gpu-preview-shell .market-history-legend [data-slot="toggle-group-item"] {
+  width: 96px; flex-basis: 96px; gap: 7px; padding-inline: 6px; background: transparent;
+}
+.gpu-preview-shell .market-history-legend [data-slot="toggle-group-item"][aria-pressed="true"] {
+  border-color: transparent; background: transparent; box-shadow: none;
+}
+.gpu-preview-shell .market-history-legend [data-slot="toggle-group-item"][aria-pressed="false"] { opacity: .45; }
+.market-history-legend i { flex: 0 0 7px; margin: 0; }
+.gpu-preview-shell .market-history-settings { gap: 8px; }
+.gpu-preview-shell .market-history-settings .history-favorites-toggle[data-slot="button"] {
+  width: 36px; flex: 0 0 36px; margin: 0; padding: 7px; border-color: transparent; background: transparent;
+}
+.gpu-preview-shell .history-term-field { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12px; }
+.gpu-preview-shell .history-term-field [data-slot="select-trigger"] { min-width: 68px; padding: 0 8px; gap: 8px; border-color: transparent; background: var(--theme-soft); box-shadow: none; }
+.gpu-preview-shell .history-term-field [data-slot="select-trigger"] svg { position: static; width: 14px; height: 14px; }
+.gpu-preview-shell .price-dashboard-content [data-slot="toggle-group"][data-spacing="0"] { gap: 0; padding: 2px; border-radius: 8px; background: var(--theme-soft); }
+.gpu-preview-shell .price-dashboard-content [data-spacing="0"] > [data-slot="toggle-group-item"] {
+  min-width: 46px; border-width: 1px; border-radius: 6px;
+}
+/* 그래프 조작부는 선택한 기간만 강조하고 터치 영역과 키보드 포커스는 유지한다. */
+.gpu-preview-shell .market-history-settings [data-slot="toggle-group"][data-spacing="0"] { background: transparent; }
+.gpu-preview-shell .market-history-settings [data-slot="toggle-group-item"][aria-pressed="true"] {
+  border-color: transparent; background: var(--theme-soft); box-shadow: none;
+}
+.gpu-preview-shell .provider-ranking-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-block: 24px; }
+.gpu-preview-shell .provider-ranking-tabs[data-slot="toggle-group"] { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
+.gpu-preview-shell .provider-ranking-tabs [data-slot="toggle-group-item"] { min-width: 88px; width: auto; padding-inline: 14px; }
+.gpu-preview-shell .provider-ranking-tabs [data-slot="toggle-group-item"][aria-pressed="true"] { border-color: transparent; background: var(--theme-soft); box-shadow: none; }
+.gpu-preview-shell .provider-ranking-controls .provider-stock-toggle[data-slot="button"] { margin: 0; border-color: transparent; font-size: 12px; color: var(--theme-secondary); }
+.gpu-preview-shell .comparison-selection-panel[data-slot="card"] { gap: 0; }
+.gpu-preview-shell .comparison-company-check[data-slot="checkbox"] {
+  display: flex; align-items: center; justify-content: center; flex: 0 0 18px;
+  width: 18px; height: 18px; min-height: 18px; padding: 0; margin: 0;
+  border: 1px solid var(--theme-muted); border-radius: 4px; background: var(--theme-surface);
+  color: var(--ui-primary-foreground);
+}
+.gpu-preview-shell .comparison-company-check[data-checked],
+.gpu-preview-shell .comparison-company-check[data-indeterminate] { border-color: var(--ui-primary); background: var(--ui-primary); }
+.gpu-preview-shell .comparison-company-check [data-slot="checkbox-indicator"] { display: grid; place-items: center; }
+.gpu-preview-shell .comparison-company-check svg { display: block; width: 14px; height: 14px; }
+.gpu-preview-shell .comparison-panel-heading[data-slot="card-header"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+.gpu-preview-shell .comparison-panel-heading [data-slot="card-description"] { grid-column: 1 / -1; margin: 0; }
+.gpu-preview-shell .comparison-chart-body { flex: 1; min-height: 0; }
+.gpu-preview-shell .comparison-chart-body .comparison-chart-status { margin: 0; }
+/* Portal은 기존 화면의 테마 변수를 그대로 상속한다. */
+[data-slot="select-content"] { min-width: 120px; border: 1px solid var(--theme-line); font-family: inherit; font-size: 13px; color: var(--theme-text); background: var(--theme-surface); }
+[data-slot="select-item"] { min-height: 36px; }
+[data-slot="select-item"][data-highlighted] { background: var(--theme-selected); }
+@media (max-width: 600px) {
+  .gpu-preview-shell .price-overview-tabs[data-slot="toggle-group"] { width: 100%; }
+  .gpu-preview-shell .price-overview-tabs [data-slot="toggle-group-item"] { width: auto; min-width: 0; }
+  .gpu-preview-shell .market-history-legend[data-slot="toggle-group"] { width: 100%; }
+  .gpu-preview-shell .market-history-legend [data-slot="toggle-group-item"] { flex: 1; width: auto; min-width: 0; }
+  .gpu-preview-shell .market-history-settings { gap: 6px; }
+  .gpu-preview-shell .market-history-settings .history-favorites-toggle[data-slot="button"] { width: 30px; flex-basis: 30px; }
+  .gpu-preview-shell .history-term-field [data-slot="select-trigger"] { min-width: 62px; }
+  .gpu-preview-shell .price-dashboard-content [data-spacing="0"] > [data-slot="toggle-group-item"] { min-width: 40px; padding-inline: 6px; }
+  .gpu-preview-shell .provider-ranking-tabs [data-slot="toggle-group-item"] { min-width: 0; padding-inline: 10px; }
+  .gpu-preview-shell .comparison-panel-heading[data-slot="card-header"] { grid-template-columns: minmax(0, 1fr); }
+  .gpu-preview-shell .comparison-panel-heading [data-slot="card-action"] { grid-column: 1; grid-row: 2; justify-self: start; }
+}

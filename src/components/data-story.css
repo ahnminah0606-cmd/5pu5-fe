@@ -1,0 +1,80 @@
+/* # 2026-11-25 | 공통 프레임·상단바·오른쪽 도구는 그대로 두고 장면만 삽입한다. */
+.data-story-scene { position: relative; height: 250svh; color: var(--theme-text); background: var(--theme-surface); }
+.data-story-scene[hidden] { display: none; }
+.data-story-outro { height: 255svh; }
+/* # 2026-11-25 | 각 자료 장면을 한 화면으로 분리해 다음 제목이 걸쳐 보이지 않게 한다. */
+html:has(#workspace-prices:not([hidden])):not([data-section-magnet]) { scroll-snap-type: y proximity; }
+.price-dashboard-content #workspace-prices > .gpu-section-stack > .gpu-content-section {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  scroll-margin-top: calc(var(--dashboard-header-height, 54px) + 16px);
+  min-height: calc(100svh - var(--dashboard-header-height, 54px) - 16px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  padding-block: 24px;
+  border-bottom: 0;
+}
+.price-dashboard-content #comparison-guide > .provider-ranking { margin-block: 0; }
+.price-dashboard-content #workspace-prices > .gpu-section-stack > .gpu-content-section:has(.has-detail) { scroll-snap-align: none; }
+.price-dashboard-content .provider-ranking.has-detail { scroll-snap-align: start; scroll-snap-stop: always; scroll-margin-top: calc(var(--dashboard-header-height, 54px) + 16px); }
+/* 비교와 상세가 한 화면에 들어가는 데스크톱에서만 정보 간격을 줄인다. */
+@container (min-width: 881px) {
+  .provider-ranking.has-detail {
+    --comparison-panel-height: clamp(280px, calc(100svh - 465px), 350px);
+  }
+  .gpu-preview-shell .provider-ranking.has-detail .provider-ranking-controls { margin-block: 8px; }
+  .gpu-preview-shell .provider-ranking.has-detail .offering-comparison-grid > [data-slot="card"] { padding: 16px; }
+  .provider-ranking.has-detail .comparison-wide-detail { padding: 12px; }
+  .provider-ranking.has-detail .comparison-wide-detail-body { margin-top: 8px; }
+  .provider-ranking.has-detail .comparison-wide-detail-identity { gap: 6px; }
+  .provider-ranking.has-detail .comparison-wide-detail-identity > :is(img, .provider-logo-fallback) { width: 24px; height: 24px; }
+  .provider-ranking.has-detail .comparison-wide-detail-pricing { margin-top: 12px; }
+  .provider-ranking.has-detail .comparison-wide-detail-price { font-size: 30px; }
+  .provider-ranking.has-detail .provider-offering-fields > div { padding-block: 6px; }
+}
+.data-story-sticky { position: sticky; top: var(--dashboard-header-height, 54px); height: calc(100svh - var(--dashboard-header-height, 54px)); overflow: clip; }
+.data-story-stage { position: relative; width: 100%; height: 100%; max-width: 1760px; margin-inline: auto; isolation: isolate; }
+.data-story-copy { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.data-story-headline > div { position: absolute; left: var(--intro-copy-x, 52%); top: var(--intro-center-y, 50%); transform: translateY(-50%); width: max-content; }
+.data-story-headline .data-story-phrase { display: block; margin: 0; font-size: clamp(50px, 6.8vw, 100px); line-height: 1.14; letter-spacing: -.065em; white-space: nowrap; }
+.data-story-headline > div > span { font-weight: 500; }
+.data-story-headline h1 { margin-top: 8px; font-weight: 740; }
+/* 마스코트가 멈춘 뒤 45ms 간격으로 글자를 찍는다. 전체 폭을 유지해 글자가 밀리지 않는다. */
+.data-story-headline .data-story-character { display: inline; opacity: 0; }
+.data-story-intro [data-entrance="parked"] .data-story-character { animation: data-story-type-in 1ms var(--speech-character-delay) steps(1, end) both; }
+@keyframes data-story-type-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.data-story-mascot, .data-story-cat { position: absolute; left: 0; top: 0; z-index: 3; width: var(--object-width, 420px); height: var(--object-height, 420px); transform: translate3d(var(--object-x, -600px), var(--object-y, 120px), 0); pointer-events: none; will-change: transform; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.data-story-mascot img { display: block; width: 100%; height: 100%; object-fit: contain; transform: rotate(var(--mascot-rotation, 0rad)); }
+.data-story-cat { transform: translate3d(var(--object-x, 1800px), var(--object-y, 230px), 0); }
+.data-story-cat-sprite { width: 100%; height: 100%; background: #000; mask: url('/assets/story/cat-run.png') var(--sprite-x, 0%) var(--sprite-y, 0%) / 400% 300% no-repeat; -webkit-mask: url('/assets/story/cat-run.png') var(--sprite-x, 0%) var(--sprite-y, 0%) / 400% 300% no-repeat; transform: scaleX(-1); }
+.data-story-brand { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 22px; }
+.data-story-brand img { width: clamp(220px, 40vw, 540px); height: auto; max-height: 220px; object-fit: contain; }
+.data-story-brand p { margin: 0; color: var(--theme-secondary); font-size: 17px; }
+.data-story-controls { position: absolute; left: max(24px, calc((100% - 1280px) / 2)); right: max(24px, calc((100% - 1280px) / 2)); bottom: 28px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 24px; color: var(--theme-secondary); font-size: 13px; }
+.data-story-controls a, .data-story-controls button { padding: 12px 0; border: 0; background: transparent; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+.data-story-controls :is(a,button):hover { color: var(--theme-text); }
+.data-story-controls :is(a,button):focus-visible { outline: 2px solid var(--history-on-demand); outline-offset: 4px; }
+:root[data-theme='dark'] .data-story-mascot img, :root[data-theme='dark'] .data-story-brand img { filter: invert(1); }
+:root[data-theme='dark'] .data-story-cat-sprite { background: #f3f3f5; }
+@media (max-width: 700px) {
+  .data-story-intro { height: 240svh; }
+  .data-story-headline .data-story-phrase { font-size: clamp(26px, 6.9vw, 44px); }
+  .data-story-brand p { font-size: 14px; }
+}
+@media (max-width: 600px) {
+  .data-story-sticky { height: calc(100svh - var(--dashboard-header-height, 54px) - var(--mobile-toolbar-height, 57px) - env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(#workspace-prices:not([hidden])):not([data-section-magnet]) { scroll-snap-type: none; }
+  .data-story-scene { height: auto; }
+  .data-story-sticky { position: relative; height: min(420px, 60svh); }
+  .data-story-mascot, .data-story-cat, .data-story-scroll-note { display: none; }
+  .data-story-copy { clip-path: none !important; }
+  .data-story-headline > div { left: 50%; top: 50%; transform: translate(-50%, -50%) !important; }
+  .data-story-intro .data-story-character { opacity: 1; animation: none !important; }
+}

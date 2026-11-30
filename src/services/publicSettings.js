@@ -1,0 +1,28 @@
+import { getLoadedRuntimeConfig } from './runtimeConfig.js';
+
+// 모두 브라우저에 공개되는 설정이다. 토큰·비밀번호를 이 객체에 넣지 않는다.
+export function resolvePublicSettings(config = {}, env = {}) {
+  const value = (key, envKey, fallback) => config[key] ?? env[envKey] ?? fallback;
+  const mode = (key, envKey, fallback) => {
+    const selected = value(key, envKey, fallback) || fallback;
+    if (!['demo', 'api'].includes(selected)) throw new Error(`배포 설정 ${key}를 확인해 주세요.`);
+    return selected;
+  };
+  const flag = (key, envKey) => {
+    const selected = value(key, envKey, 'false');
+    if (!['true', 'false'].includes(selected)) throw new Error(`배포 설정 ${key}는 true 또는 false여야 합니다.`);
+    return selected === 'true';
+  };
+  const agentEndpoint = value('agentEndpoint', 'VITE_AGENT_ENDPOINT', '');
+  const agentMode = mode('agentMode', 'VITE_AGENT_MODE', agentEndpoint ? 'api' : 'demo');
+  const costApiEnabled = flag('costApiEnabled', 'VITE_COST_API_ENABLED');
+  return Object.freeze({
+    priceDataMode: mode('priceDataMode', 'VITE_PRICE_DATA_MODE', 'demo'),
+    priceApiBaseUrl: value('priceApiBaseUrl', 'VITE_PRICE_API_BASE_URL', ''),
+    agentMode, agentEndpoint, costApiEnabled,
+    costApiBaseUrl: value('costApiBaseUrl', 'VITE_COST_API_BASE_URL', '/api/v1') || '/api/v1',
+    authEnabled: flag('authEnabled', 'VITE_AUTH_ENABLED') || costApiEnabled || agentMode === 'api',
+    authApiBaseUrl: value('authApiBaseUrl', 'VITE_AUTH_API_BASE_URL', '/api/v1') || '/api/v1',
+  });
+}
+export const getPublicSettings = () => resolvePublicSettings(getLoadedRuntimeConfig(), import.meta.env || {});

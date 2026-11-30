@@ -1,0 +1,226 @@
+/* # 2026-11-20 | 기존 화면 오른쪽의 여백은 세로 도구 탭으로, 채팅은 별도 패널로 사용 */
+.gpu-preview-shell {
+  --dashboard-header-height: 54px;
+  --agent-rail-width: 56px;
+  --agent-panel-width: 360px;
+  background: var(--theme-nav);
+}
+
+/* # 2026-11-20 | 상단바와 오른쪽 레일을 같은 ㄱ자 프레임으로 연결. 헤더 위치는 유지 */
+.gpu-preview-shell > .gpu-navigation { border-bottom: 0; }
+
+.gpu-workspace-page {
+  min-width: 0;
+  margin-right: var(--agent-rail-width);
+  margin-top: 12px;
+  background: var(--theme-surface);
+  border-radius: 0 16px 0 0;
+  transition: margin-right 280ms ease;
+}
+
+.agent-rail {
+  position: fixed;
+  inset: var(--dashboard-header-height) 0 0 auto;
+  z-index: 51;
+  width: var(--agent-rail-width);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 12px 6px;
+  background: var(--theme-nav);
+  border-left: 0;
+}
+
+.agent-rail-tab {
+  position: relative;
+  left: 0;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  padding: 7px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--theme-text);
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.agent-rail-tab img { display: block; width: 28px; height: 28px; }
+.agent-rail-tab:hover, .agent-rail-tab[aria-expanded="true"] { background: var(--theme-selected); }
+.agent-rail-tab:active { transform: scale(.94); }
+.agent-rail-tab + .agent-rail-tab { margin-top: 18px; }
+.home-rail-tab[aria-pressed="true"], .cost-rail-tab[aria-pressed="true"] { background: var(--theme-selected); }
+:root[data-theme="dark"] .agent-rail-tab img { filter: invert(1); }
+
+/* # 2026-11-20 | 기본 title과 중복되지 않는 Gmail형 설명. 마우스·키보드 초점에만 표시 */
+.agent-rail-tooltip {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 5px 9px;
+  border-radius: 4px;
+  background: #3c4043;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+.agent-rail-tab:focus-visible .agent-rail-tooltip { visibility: visible; }
+@media (hover: hover) {
+  .agent-rail-tab:hover .agent-rail-tooltip { visibility: visible; }
+}
+
+.gpu-preview-shell .agent-chat {
+  /* # 2026-11-24 | 본문 프레임과 같은 상단 기준선. 모바일 전체화면 규칙은 아래에서 유지 */
+  inset: var(--dashboard-header-height) calc(var(--agent-rail-width) + 12px) 12px auto;
+  width: min(var(--agent-panel-width), calc(100vw - var(--agent-rail-width) - 24px));
+  height: auto;
+  max-height: none;
+  border: 1px solid var(--theme-line);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px #0000000c;
+  animation: agent-panel-enter 220ms ease-out;
+}
+.agent-chat-header { min-height: 56px; flex-shrink: 0; border-bottom: 1px solid var(--theme-line); }
+.agent-chat-faq { flex-shrink: 0; padding-top: 20px; }
+.agent-chat-messages { scroll-padding-block: 12px; }
+.agent-chat-faq button:hover { background: var(--theme-selected); }
+
+/* 입력칸 안에 전송/중단 버튼을 넣어 시선을 같은 위치에 유지한다. */
+.gpu-preview-shell .agent-chat-form { display: block; flex-shrink: 0; }
+.agent-chat-composer { position: relative; width: 100%; border-radius: 20px; background: var(--theme-soft); }
+.agent-chat-composer:focus-within { outline: 2px solid color-mix(in srgb, var(--history-on-demand) 35%, transparent); outline-offset: 2px; }
+.gpu-preview-shell .agent-chat-composer textarea {
+  display: block; width: 100%; height: 62px; min-height: 62px; padding: 20px 64px 18px 16px;
+  border: 0; border-radius: 20px; background: transparent; color: var(--theme-text);
+  font-size: 14px; line-height: 24px; box-sizing: border-box; opacity: 1;
+}
+.gpu-preview-shell .agent-chat-composer textarea::placeholder { color: var(--theme-muted); }
+.gpu-preview-shell .agent-chat-composer textarea:focus-visible { outline: none; }
+.gpu-preview-shell .agent-chat-composer button {
+  position: absolute; right: 10px; bottom: 11px; display: grid; place-items: center;
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--theme-text); color: var(--theme-surface); cursor: pointer;
+}
+.gpu-preview-shell .agent-chat-composer button:disabled { background: var(--theme-line); color: var(--theme-muted); cursor: default; }
+:root[data-theme="dark"] .gpu-preview-shell .agent-chat-composer textarea { background: transparent; }
+
+@keyframes agent-panel-enter {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* 상단바는 원래 위치에 고정. 넓은 화면의 본문만 너비를 보존하며 약 120px 이동한다. */
+@media (min-width: 1440px) {
+  .is-agent-open .gpu-workspace-page {
+    margin-right: calc(var(--agent-rail-width) + var(--agent-panel-width) + 24px);
+  }
+  .is-agent-open .gpu-preview-content {
+    max-width: 944px;
+    grid-template-columns: 112px minmax(0, 752px);
+    column-gap: 32px;
+    padding-inline: 24px;
+  }
+  .is-agent-open .section-index-link { padding-left: 16px; white-space: nowrap; }
+}
+
+/* 중간 데스크톱도 본문을 가리지 않게 자리를 나누고 목차는 가로로 배치한다. */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .is-agent-open .gpu-workspace-page {
+    margin-right: calc(var(--agent-rail-width) + var(--agent-panel-width) + 24px);
+  }
+  .is-agent-open .gpu-preview-content {
+    width: min(var(--page-content-width), calc(100% - var(--page-gutter) * 2));
+    padding: 32px 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .is-agent-open .section-index {
+    top: 54px;
+    margin-top: 0;
+    z-index: 10;
+    flex-direction: row;
+    border-left: 0;
+    border-bottom: 1px solid var(--theme-line);
+    background: var(--theme-surface);
+  }
+  .is-agent-open .section-index-link {
+    margin: 0;
+    padding: 12px 16px;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+  }
+  .is-agent-open .section-index-link.active { border-bottom-color: var(--theme-text); }
+}
+
+/* 세로 탭으로 줄어든 공간도 기존 중간 화면 레이아웃과 같은 기준으로 처리한다. */
+@media (min-width: 1200px) and (max-width: 1255px) {
+  .gpu-workspace-page .gpu-preview-content {
+    width: min(var(--page-content-width), calc(100% - var(--page-gutter) * 2));
+    padding: 32px 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .gpu-workspace-page .section-index {
+    top: 54px;
+    margin-top: 0;
+    z-index: 10;
+    flex-direction: row;
+    border-left: 0;
+    border-bottom: 1px solid var(--theme-line);
+    background: var(--theme-surface);
+  }
+  .gpu-workspace-page .section-index-link {
+    margin: 0;
+    padding: 12px 16px;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+  }
+  .gpu-workspace-page .section-index-link.active { border-bottom-color: var(--theme-text); }
+}
+
+/* 작은 화면에서는 본문을 누르지 않고 기존 전체화면 채팅·키보드 대응을 유지한다. */
+@media (max-width: 600px) {
+  /* # 2026-11-24 | 홈·원가계산을 포함한 다섯 도구를 하단 같은 간격으로 배치 */
+  .gpu-preview-shell { --agent-rail-width: 0px; --mobile-toolbar-height: 57px; padding-bottom: calc(var(--mobile-toolbar-height) + env(safe-area-inset-bottom, 0px)); }
+  .gpu-preview-shell .agent-rail { inset: auto 0 0; width: 100%; height: calc(var(--mobile-toolbar-height) + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 6px 0 calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--theme-line); background: var(--theme-nav); }
+  .agent-rail-tab { width: 44px; height: 44px; justify-self: center; }
+  .agent-rail .agent-rail-tab { margin-top: 0; }
+  .agent-rail .agent-rail-tab.home-rail-tab { grid-column: 2; }
+  .agent-rail .agent-rail-tab:not(.home-rail-tab):not(.favorites-rail-tab):not(.cost-rail-tab) { grid-column: 3; }
+  .agent-rail .agent-rail-tab.favorites-rail-tab { grid-column: 4; }
+  .agent-rail .agent-rail-tab.cost-rail-tab { grid-column: 5; margin-top: 0; }
+  .agent-rail-tooltip { top: auto; right: auto; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); }
+  .gpu-preview-shell.is-agent-open .agent-rail { display: none; }
+  .gpu-preview-shell .agent-chat {
+    inset: var(--chat-visible-top, 0px) 0 auto;
+    width: 100%;
+    height: var(--chat-visible-height, 100dvh);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+  .agent-chat-faq { flex-shrink: 1; }
+  .gpu-preview-shell .agent-chat-composer textarea { font-size: 16px; }
+  .gpu-preview-shell .agent-chat-composer button { width: 44px; height: 44px; bottom: 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gpu-workspace-page, .agent-rail-tab { transition: none; }
+  .gpu-preview-shell .agent-chat { animation: none; }
+}
+
+/* 패널 왼쪽의 손잡이만 너비를 조절한다. 채팅 스크롤·선택·입력은 유지한다. */
+.agent-panel-resize-handle { position:absolute;z-index:2;top:18px;bottom:18px;left:0;width:12px;cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center; }
+.agent-panel-resize-handle > span { width:3px;height:40px;border-radius:4px;background:var(--theme-muted);opacity:.35;transition:opacity 120ms ease; }
+.agent-panel-resize-handle:hover > span,.agent-panel-resize-handle:focus-visible > span,.is-agent-resizing .agent-panel-resize-handle > span { opacity:1;background:var(--history-on-demand); }
+.agent-panel-resize-handle:focus-visible { outline:2px solid var(--history-on-demand);outline-offset:2px;border-radius:6px; }
+.is-agent-resizing,.is-agent-resizing * { cursor:col-resize!important;user-select:none!important; }
+.is-agent-resizing .gpu-workspace-page { transition:none; }

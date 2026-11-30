@@ -25,6 +25,13 @@ export function createRuntimeConfigReader(url, fetchImpl = globalThis.fetch) {
   };
 }
 
-export const getRuntimeConfig = createRuntimeConfigReader(
+const readRuntimeConfig = createRuntimeConfigReader(
   import.meta.env?.PROD ? `${import.meta.env.BASE_URL}runtime-config.json` : undefined,
 );
+
+let loadedConfig = {};
+export const getLoadedRuntimeConfig = () => loadedConfig;
+export async function getRuntimeConfig() {
+  loadedConfig = await readRuntimeConfig();
+  return loadedConfig;
+}

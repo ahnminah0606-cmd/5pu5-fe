@@ -90,3 +90,65 @@ test('Spring 응답은 HTTP와 success 모두 확인하고 상세 오류 유지'
   await assert.rejects(readApiResponse(new Response('{broken')),error=>error.code==='INVALID_JSON_RESPONSE');
   await assert.rejects(readApiResponse(new Response(JSON.stringify({min_price:1}))),error=>error.code==='UNKNOWN_ERROR');
 });
+
+// # 2026-11-16 | AI feat/47-chat-suggestions SSE v1 확장
+ test('result의 연관 질문·메모리 초기화 사유를 완료 결과에 보존', async () => {
+  const questions = ['B300 verda 12개월 약정 가격을 비교해줘.', 'B300 전체 사업자 온디맨드 가격을 비교해줘.'];
+  const value = await run([['result', { ...result, suggested_questions: questions, memory_reset_reason: 'turn_limit' }], ['done', { outcome: 'completed' }]]);
+  assert.deepEqual(value.suggestedQuestions, questions); assert.equal(value.memoryResetReason, 'turn_limit');
+});
+ test('추천이 비었거나 이전 서버가 필드를 생략하면 빈 배열 유지, 중복 문구는 한 번 표시', async () => {
+  for (const suggested_questions of [[], undefined, null]) {
+    const value = await run([['result', { ...result, suggested_questions }], ['done', { outcome: 'completed' }]]);
+    assert.deepEqual(value.suggestedQuestions, []);
+  }
+  const value = await run([['result', { ...result, suggested_questions: [' 질문 ', '질문'] }], ['done', { outcome: 'completed' }]]);
+  assert.deepEqual(value.suggestedQuestions, ['질문']);
+});
+ test('전송 불가능한 추천·잘못된 메모리 상태를 정상 완료로 처리하지 않음', async () => {
+  for (const fields of [{ suggested_questions: '질문' }, { suggested_questions: [''] }, { suggested_questions: [123] }, { suggested_questions: ['1', '2', '3', '4'] }, { suggested_questions: ['한'.repeat(4001)] }, { memory_reset_reason: 'other' }]) {
+    await assert.rejects(run([['result', { ...result, ...fields }], ['done', { outcome: 'completed' }]]), /형식/);
+  }
+});
+ test('추천이 도착해도 완료 전 끊김·실패면 성공 결과를 반환하지 않음', async () => {
+  const value = { ...result, suggested_questions: ['다음 질문'] };
+  await assert.rejects(run([['result', value]]), /완료 전에/);
+  await assert.rejects(run([['result', value], ['error', { code: 'AGENT_ERROR', message: '실패' }], ['done', { outcome: 'failed' }]]), /실패/);
+});
+ test('새 HTTP 400 공통 오류의 code·message·details를 보존', async () => {
+  const detail = { code: 'INVALID_INPUT', message: '입력값을 확인해 주세요.', details: [{ field: 'message', reason: '필수 입력값입니다.' }] };
+  const stream = createAgentStream({ fetchImpl: async () => new Response(JSON.stringify({ success: false, data: null, error: detail }), { status: 400 }) });
+  await assert.rejects(stream({ endpoint: '/chat', message: '질문' }), error => error.status === 400 && error.code === detail.code && error.message === detail.message && error.details[0].field === 'message');
+});
+
+test('실제 채팅은 Bearer를 붙이고 본문과 SSE 계약은 바꾸지 않는다', async () => {
+  let init;
+  const stream = createAgentStream({ requireAuth: true, getAccessToken: () => 'synthetic-token', fetchImpl: async (_url, options) => { init = options; return response(wire(events)); } });
+  await stream({ endpoint: '/api/v1/chat/stream', message: '질문' });
+  assert.equal(init.headers.Authorization, 'Bearer synthetic-token');
+  assert.equal(init.credentials, 'omit'); assert.deepEqual(JSON.parse(init.body), { message: '질문' });
+});
+test('ingress 401은 빈 본문·HTML이어도 JSON을 읽지 않고 인증 만료로 처리한다', async () => {
+  for (const body of ['', '<html>Unauthorized</html>']) {
+    let invalidated, parsed = false;
+    const stream = createAgentStream({ requireAuth: true, getAccessToken: () => 'expired', onUnauthorized: token => { invalidated = token; }, fetchImpl: async () => {
+      const res = new Response(body, { status: 401 }); res.json = async () => { parsed = true; throw new Error('must not parse'); }; return res;
+    } });
+    await assert.rejects(stream({ endpoint: '/api/v1/chat/stream', message: '질문' }), err => err.status === 401 && err.code === 'UNAUTHORIZED');
+    assert.equal(parsed, false); assert.equal(invalidated, 'expired');
+  }
+  let calls = 0;
+  const missing = createAgentStream({ requireAuth: true, fetchImpl: async () => { calls++; } });
+  await assert.rejects(missing({ endpoint: '/api/v1/chat/stream', message: '질문' }), err => err.status === 401);
+  assert.equal(calls, 0);
+});
+
+ test('계산 미리보기·개인 데이터 결과는 정상 완료하고 알 수 없는 status는 거부', async () => {
+  for (const status of ['calculation_preview', 'personal_data']) {
+    const data = { ...evidence, status };
+    const reply = await run([['result', { ...result, data }], ['done', { outcome: 'completed' }]]);
+    assert.deepEqual(reply.evidence, data);
+    assert.equal(reply.answer, result.answer);
+  }
+  await assert.rejects(run([['result', { ...result, data: { ...evidence, status: 'unknown_status' } }], ['done', { outcome: 'completed' }]]), /형식/);
+});

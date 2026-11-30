@@ -9,8 +9,7 @@ export default function CostCalculator({ minimumPrice }) {
   const total = valid && Number.isFinite(minimumPrice) ? minimumPrice * numericHours : null;
   const money = value => value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  return <section className="cost-calculator" aria-labelledby={`${id}-title`}>
-    <h3 id={`${id}-title`}>예상 이용요금</h3>
+  return <section className="cost-calculator" aria-label="예상 이용요금">
     <div className="cost-calculator-equation">
       <div className="cost-calculator-rate">
         <span className="cost-calculator-label">최저가 · GPU 1장</span>
@@ -25,7 +24,7 @@ export default function CostCalculator({ minimumPrice }) {
       </div>
       <span className="cost-calculator-symbol" aria-hidden="true">=</span>
       <output className="cost-calculator-total" htmlFor={`${id}-hours`} aria-live="polite">
-        <span className="cost-calculator-label">예상 이용요금</span>
+        <span className="cost-calculator-label">합계</span>
         <strong>{total !== null && Number.isFinite(total) ? `$${money(total)}` : '—'}</strong>
         <span className="cost-calculator-label">USD</span>
       </output>
