@@ -20,7 +20,7 @@ const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['re
 // # 2026-11-17 | 공개 배포에서는 내보내기를 중단. 기존 코드는 개발 환경에서 유지
 const exportEnabled = import.meta.env?.DEV === true;
 
-export default function ProviderList({ model, filters, filterMetadataState, favoriteOfferings, distributionSelection, onClearDistribution }) {
+export default function ProviderList({ model, filters, filterMetadataState, favoriteOfferings, distributionSelection, onClearDistribution, onOfferingView }) {
   // # 2026-11-13 | 필터 적용 때 계약 탭 동기화. 이후 목록 탭은 독립적으로 선택 가능
   const selectionKey = JSON.stringify([model, filters.filterRevision, filters.comparisonBillingType]);
   const [tabSelection, setTabSelection] = useState(null);
@@ -55,6 +55,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
       closeDetails();
       return;
     }
+    onOfferingView?.(favoriteOffering(model, provider, configuration));
     detailTrigger.current = trigger;
     setDetailSelection({ conditionKey: detailConditionKey, provider, configuration });
   }
