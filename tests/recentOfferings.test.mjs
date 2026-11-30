@@ -20,10 +20,11 @@ test('계정과 비로그인 목록은 서로 다른 브라우저 키를 쓴다'
   assert.notEqual(recentOfferingsStorageKey('account:1'), recentOfferingsStorageKey('account:2'));
   assert.notEqual(recentOfferingsStorageKey('account:1'), recentOfferingsStorageKey('browser'));
 });
-test('즐겨찾기 없이 최근 상품을 비교하고 사업자 교체와 3곳 제한을 유지한다', () => {
-  const selected = ['a','b','c'].reduce((rows, id) => toggleComparison(rows,item(id)).items, []);
-  assert.equal(toggleComparison(selected,item('d')).items, selected);
-  const replaced = toggleComparison(selected,item('a2','a')).items;
-  assert.deepEqual(replaced.map(x => x.id), ['a2','b','c']);
-  assert.equal(toggleComparison(replaced,item('a2','a')).items.length,2);
+test('최근 목록의 같은 사업자 상품을 함께 담고 동일 상품 재선택은 해제한다', () => {
+  let selected = toggleComparison([],item('a','provider')).items;
+  selected = toggleComparison(selected,item('b','provider')).items;
+  assert.deepEqual(selected.map(x => x.id), ['a','b']);
+  assert.equal(toggleComparison(selected,item('a','provider')).items.length,1);
+  selected = toggleComparison(selected,item('c','other')).items;
+  assert.equal(toggleComparison(selected,item('d','provider')).items,selected);
 });
