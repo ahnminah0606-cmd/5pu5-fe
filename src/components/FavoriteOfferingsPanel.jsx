@@ -5,11 +5,8 @@ import FavoriteSyncNotice from './FavoriteSyncNotice.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import useFavoriteDetails from '../hooks/useFavoriteDetails.js';
 import { OfferingDetails } from './ProviderDetails.jsx';
-import ProviderLogo from './ProviderLogo.jsx';
+import FavoriteProductCard from './FavoriteProductCard.jsx';
 import { favoriteOfferingKey, favoriteOfferingLabel } from '../utils/favoriteOfferings.js';
-import { contractTermLabel } from '../utils/contractTerms.js';
-import { offeringName } from '../utils/offeringName.js';
-import { lastCheckedLabel } from '../utils/favoriteListingStatus.js';
 
 export default function FavoriteOfferingsPanel({ favoriteOfferings, onClose, comparisonItems = [], onToggleComparison, onCompare, comparisonMessage, onProductOpen }) {
   const panel = useRef(null), closeButton = useRef(null), id = useId();
@@ -88,10 +85,6 @@ export default function FavoriteOfferingsPanel({ favoriteOfferings, onClose, com
           const key = favoriteOfferingKey(item), result = state.results.find(value => value.model === item.model && value.offeringId === item.id);
           const comparisonSelected = comparisonItems.some(value => favoriteOfferingKey(value) === key);
           const data = result?.status === 'success' ? result.data : null;
-          const contract = { on_demand: 'On-Demand', spot: 'Spot', reserved: 'Reserved', custom: 'Custom' }[(data || item).billing_type] || '미확인';
-          const months = (data || item).contract_months;
-          const memory = (data || item).memory_gb_per_gpu;
-          const stock = data ? ({ in_stock: '재고 있음', out_of_stock: '품절', preorder: '예약 판매', waitlist: '대기', unknown: '미확인' }[data.availability] || '미확인') : state.status === 'loading' ? '확인 중' : '확인 불가';
           const resolvedState = result?.status === 'error' ? { status: 'error', error: '이 상품의 정보를 확인하지 못했어요.', retry: state.retry }
             : data ? { status: 'success', data } : { status: state.status === 'error' ? 'error' : 'loading', error: '상품 정보를 확인하지 못했어요.', retry: state.retry };
           return <li key={key} data-favorite-key={key} className={`${drag?.key === key ? 'favorite-order-dragging' : ''} ${drag?.target === key && drag.key !== key ? `favorite-order-target ${rows.findIndex(value => favoriteOfferingKey(value) === drag.key) < index ? 'favorite-order-target-after' : ''}` : ''}`}>
@@ -103,18 +96,11 @@ export default function FavoriteOfferingsPanel({ favoriteOfferings, onClose, com
                 event.preventDefault(); event.stopPropagation();
                 if (target >= 0 && target < rows.length) moveRow(key, favoriteOfferingKey(rows[target]));
               }}><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">{[4, 8, 12].flatMap(y => [5, 11].map(x => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.2" />))}</svg></button></div>
-            <div className="favorite-selectable-product" data-comparison-selected={comparisonSelected ? 'true' : 'false'}>
-              {onToggleComparison && <button type="button" className="favorite-product-select" aria-label={`${favoriteOfferingLabel(item)} 비교 선택`} aria-pressed={comparisonSelected} aria-describedby={`${id}-comparison-help`} onClick={() => onToggleComparison(item)} />}
-            <div className="favorite-side-product-heading"><ProviderLogo id={item.providerId} name={item.providerName} />
-              <div><strong>{item.providerName}{comparisonSelected && <svg className="favorite-product-check" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 10 4 4 8-8" /></svg>}</strong><span>{offeringName(item.name, item.model, item.gpu_count)}</span></div>
-              <button type="button" className="provider-favorite-button" disabled={favoriteOfferings.blocked || (favoriteOfferings.status === 'error' && !favoriteOfferings.canRemoveOnError)} aria-pressed="true" aria-label={`${favoriteOfferingLabel(item)} 즐겨찾기 해제`} onClick={() => favoriteOfferings.toggleFavorite(item)}>★</button>
-            </div>
-            <div className="favorite-side-product-facts"><span><b>메모리</b> {memory == null ? '미확인' : `${memory}GB/장`}</span><span><b>계약</b> {contract}{months ? ` · ${contractTermLabel(months)}` : ''}</span></div>
-            <div className="favorite-side-product-tags"><b>재고</b><span data-stock={data?.availability || 'unknown'}>{stock}</span></div>
-            {(data?.listing_status ?? item.listing_status) === 'delisted' && <p className="favorite-side-delisted">목록에서 내려감{(data?.fetched_at ?? item.fetched_at) ? ` · ${lastCheckedLabel(data?.fetched_at ?? item.fetched_at)}` : ''}</p>}
-            <div className="favorite-side-product-footer"><span>{Number.isFinite(data?.normalized_price_usd_per_gpu_hour) ? `$${data.normalized_price_usd_per_gpu_hour.toFixed(2)}` : data ? '견적 문의' : state.status === 'loading' ? '확인 중…' : '가격 확인 불가'}</span></div>
-              <button type="button" className="favorite-product-shortcut" aria-label={`${favoriteOfferingLabel(item)} 상품 상세 바로가기`} aria-controls={onProductOpen ? 'workspace-comparison' : `${id}-detail-${item.id}`} aria-expanded={onProductOpen ? undefined : selected === key} onClick={() => onProductOpen ? onProductOpen(item) : setSelected(current => current === key ? null : key)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
-            </div>
+            <FavoriteProductCard item={item} data={data} loading={state.status === 'loading'} selected={comparisonSelected}
+              onToggle={onToggleComparison ? () => onToggleComparison(item) : undefined} comparisonHelpId={`${id}-comparison-help`}
+              favorite favoriteDisabled={favoriteOfferings.blocked || (favoriteOfferings.status === 'error' && !favoriteOfferings.canRemoveOnError)} onFavorite={() => favoriteOfferings.toggleFavorite(item)}
+              detailControls={onProductOpen ? 'workspace-comparison' : `${id}-detail-${item.id}`} detailExpanded={onProductOpen ? undefined : selected === key}
+              onOpen={() => onProductOpen ? onProductOpen(item) : setSelected(current => current === key ? null : key)} />
             {selected === key && <OfferingDetails model={item.model} configuration={item} panelId={`${id}-detail-${item.id}`} resolvedState={resolvedState} onClose={() => setSelected(null)} />}
           </li>;
         })}

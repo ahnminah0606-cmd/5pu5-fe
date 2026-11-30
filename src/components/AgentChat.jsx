@@ -182,10 +182,10 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
         <img src="/favicon.svg" alt="" width="28" height="28" />
         <span className="agent-rail-tooltip" aria-hidden="true">Agent</span>
       </button>
-      {onFavoritesToggle && <button className="agent-rail-tab favorites-rail-tab" type="button" aria-label="즐겨찾기 보기" aria-expanded={favoritesOpen} onClick={onFavoritesToggle}>
+      {onFavoritesToggle && <button className="agent-rail-tab favorites-rail-tab" type="button" aria-label="즐겨찾기&비교 보기" aria-expanded={favoritesOpen} onClick={onFavoritesToggle}>
         <svg width="25" height="25" viewBox="0 0 24 24" fill="#ffe697" stroke="#d9b65d" strokeWidth="1.1" strokeLinejoin="round" aria-hidden="true"><path d="M11.1 3.9Q12 2.1 12.9 3.9L15.1 8.3Q15.3 8.7 15.8 8.8L20.6 9.5Q22.6 9.8 21.1 11.2L17.6 14.6Q17.2 14.9 17.3 15.4L18.1 20.2Q18.4 22.2 16.6 21.2L12.4 19Q12 18.8 11.6 19L7.4 21.2Q5.6 22.2 5.9 20.2L6.7 15.4Q6.8 14.9 6.4 14.6L2.9 11.2Q1.4 9.8 3.4 9.5L8.2 8.8Q8.7 8.7 8.9 8.3Z" /></svg>
         {favoriteCount > 0 && <span className="favorites-rail-count" aria-hidden="true">{favoriteCount}</span>}
-        <span className="agent-rail-tooltip" aria-hidden="true">즐겨찾기</span>
+        <span className="agent-rail-tooltip" aria-hidden="true">즐겨찾기&amp;비교</span>
       </button>}
       {onCostSelect && <button className="agent-rail-tab cost-rail-tab" type="button" aria-label="원가계산 보기" aria-pressed={costSelected}
         aria-controls="workspace-cost" onClick={onCostSelect}>
