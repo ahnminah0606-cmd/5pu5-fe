@@ -100,7 +100,9 @@
 .favorite-side-product-tags>span:is([data-stock="preorder"],[data-stock="waitlist"]) { background:#fff1df;color:#ab5714; }
 :root[data-theme="dark"] .favorite-side-product-tags>span[data-stock="in_stock"] { background:#1b3c31;color:#8ad7b3; }
 :root[data-theme="dark"] .favorite-side-product-tags>span:is([data-stock="preorder"],[data-stock="waitlist"]) { background:#443221;color:#efc28f; }
-.favorites-side-panel .favorite-side-product-footer .favorite-product-shortcut { display:grid;place-items:center;width:40px;min-height:40px;padding:8px;background:transparent;color:var(--history-on-demand); }
+.favorites-side-panel .favorite-side-product-footer { justify-content:flex-end;text-align:right; }
+.favorite-side-product-facts,.favorite-side-product-tags { padding-right:40px; }
+.favorites-side-panel .favorite-selectable-product > .favorite-product-shortcut { position:absolute;right:10px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--history-on-demand); }
 .favorite-product-shortcut:hover { background:var(--theme-selected)!important; }
 .favorite-product-workspace { max-width:1000px;margin:auto;padding:64px 0 88px;color:var(--theme-text); }
 .favorite-product-eyebrow,.favorite-product-provider { color:var(--theme-secondary);font-size:15px;line-height:1.6; }
