@@ -1016,7 +1016,7 @@ html {
   color: var(--theme-text);
 }
 .theme-toggle:hover { background: var(--theme-selected); }
-.gpu-navigation-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; min-width: 0; }
+.gpu-navigation-actions { display: flex; align-items: center; gap: 24px; flex: 0 0 auto; min-width: 0; }
 .gpu-account-button {
   display: inline-flex; align-items: center; justify-content: center; min-width: 80px; height: 38px; box-sizing: border-box; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   padding: 8px 12px; border: 0; border-radius: 10px;
