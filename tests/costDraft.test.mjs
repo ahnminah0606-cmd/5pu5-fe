@@ -72,3 +72,25 @@ test('전송 전 입력 정규화에서 퍼센트는 비율로 바꾸고 빈 비
   assert.ok(normalizeCostInput({ ...draft, billingHours: '745' }).errors.billingHours);
   assert.equal(draft.availability, '98');
 });
+
+test('예시 운영 조건을 유지한 저장은 계산에 사용한 값과 실제 입력 운영비만 기록한다', () => {
+  const draft = { ...createPrefilledCostDraft(), model: 'B300', facility: '1500' };
+  const presets = new Set(Object.keys(costExampleValues));
+  presets.delete('facility');
+  const calculated = costCalculateRequest(enteredCostDraft(draft, presets));
+  assert.equal(calculated.valid, true);
+  const saved = costSaveRequest(calculated.input, { label: '기본 운영 조건 확인', strategy: 'balanced' });
+  assert.deepEqual(saved.monthly_opex, { facility_krw: 1500 });
+  assert.equal(saved.gpu_count, 24);
+  assert.equal(saved.unit_price_krw, 40000000);
+  assert.equal(saved.useful_life_months, 48);
+  assert.equal(saved.availability_rate, .98);
+  assert.equal(saved.paid_utilization_rate, .7);
+  assert.equal(saved.target_margin_rate, .3);
+  assert.equal(saved.billing_hours, 744);
+  assert.equal(saved.fx_krw_per_usd, 1440);
+  assert.equal('bill' in saved, false);
+  draft.gpuCount = '99'; draft.facility = '9999';
+  assert.equal(saved.gpu_count, 24);
+  assert.deepEqual(saved.monthly_opex, { facility_krw: 1500 });
+});

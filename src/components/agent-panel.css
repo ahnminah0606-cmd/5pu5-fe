@@ -216,3 +216,11 @@
   .gpu-workspace-page, .agent-rail-tab { transition: none; }
   .gpu-preview-shell .agent-chat { animation: none; }
 }
+
+/* 패널 왼쪽의 손잡이만 너비를 조절한다. 채팅 스크롤·선택·입력은 유지한다. */
+.agent-panel-resize-handle { position:absolute;z-index:2;top:18px;bottom:18px;left:0;width:12px;cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center; }
+.agent-panel-resize-handle > span { width:3px;height:40px;border-radius:4px;background:var(--theme-muted);opacity:.35;transition:opacity 120ms ease; }
+.agent-panel-resize-handle:hover > span,.agent-panel-resize-handle:focus-visible > span,.is-agent-resizing .agent-panel-resize-handle > span { opacity:1;background:var(--history-on-demand); }
+.agent-panel-resize-handle:focus-visible { outline:2px solid var(--history-on-demand);outline-offset:2px;border-radius:6px; }
+.is-agent-resizing,.is-agent-resizing * { cursor:col-resize!important;user-select:none!important; }
+.is-agent-resizing .gpu-workspace-page { transition:none; }

@@ -1,6 +1,7 @@
 // # 2026-11-20 | 오른쪽 세로 탭으로 여는 채팅 패널. 기존 대화·SSE 처리는 유지
 import { useEffect, useId, useRef, useState } from 'react';
 import useAgentChat from '../hooks/useAgentChat.js';
+import { agentPanelMinimum, agentPanelDefault, agentPanelMaximum, clampAgentPanelWidth, draggedAgentPanelWidth } from '../utils/agentPanelWidth.js';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import AgentSuggestions from './AgentSuggestions.jsx';
@@ -13,12 +14,18 @@ const answerComponents = {
   table: ({ children }) => <div className="agent-answer-table" tabIndex={0} role="region" aria-label="답변 표"><table>{children}</table></div>,
 };
 
-export default function AgentChat({ model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, onHomeSelect, onCostSelect, costSelected = false, comparisonSelected = false }) {
+export default function AgentChat({ model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, onHomeSelect, onCostSelect, costSelected = false, comparisonSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
   const session = useAuthSession();
   const authorized = isAgentPreview || session.status === 'signed-in';
   const [input, setInput] = useState('');
   const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 600px)').matches);
   const dialog = useRef(null);
+  const resizeGesture = useRef(null);
+  function stopResize() { resizeGesture.current = null; onResizeStateChange?.(false); }
+  useEffect(() => {
+    if (!open || compact) stopResize();
+    return () => { resizeGesture.current = null; onResizeStateChange?.(false); };
+  }, [open, compact, onResizeStateChange]);
   const id = useId();
   const field = useRef(null);
   const launcher = useRef(null);
@@ -96,6 +103,24 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }
     }}>
+      {!compact && onPanelWidthChange && <div className="agent-panel-resize-handle" role="separator" tabIndex={0} aria-label="Agent 사이드바 너비 조절" aria-orientation="vertical"
+        aria-valuemin={agentPanelMinimum} aria-valuemax={agentPanelMaximum(window.innerWidth)} aria-valuenow={panelWidth} aria-valuetext={`${Math.round(panelWidth)}픽셀`} aria-controls={id}
+        title="끌어서 너비 조절 · 방향키로 조절 · 두 번 누르면 기본 너비"
+        onPointerDown={event => {
+          if (event.button !== 0) return;
+          event.preventDefault(); event.currentTarget.focus({ preventScroll: true });
+          resizeGesture.current = { pointerId: event.pointerId, x: event.clientX, width: dialog.current.getBoundingClientRect().width };
+          event.currentTarget.setPointerCapture(event.pointerId); onResizeStateChange?.(true);
+        }}
+        onPointerMove={event => { const gesture = resizeGesture.current; if (gesture?.pointerId === event.pointerId) onPanelWidthChange(draggedAgentPanelWidth(gesture.width, gesture.x, event.clientX, window.innerWidth)); }}
+        onPointerUp={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); stopResize(); }}
+        onPointerCancel={stopResize} onLostPointerCapture={stopResize} onDoubleClick={() => onPanelWidthChange(agentPanelDefault)}
+        onKeyDown={event => {
+          const step = event.shiftKey ? 64 : 24;
+          const value = { ArrowLeft: panelWidth + step, ArrowRight: panelWidth - step, Home: agentPanelMinimum, End: agentPanelMaximum(window.innerWidth) }[event.key];
+          if (value === undefined) return;
+          event.preventDefault(); event.stopPropagation(); onPanelWidthChange(clampAgentPanelWidth(value, window.innerWidth));
+        }}><span aria-hidden="true" /></div>}
       <header className="agent-chat-header"><img className="agent-chat-brand" src="/assets/5PUS-master.svg" alt="5PUS" width="56" height="24" /><button type="button" onClick={close} aria-label="채팅 닫기">×</button></header>
       {!authorized ? <div className="agent-chat-faq"><p>{session.status === 'checking' ? '로그인 상태를 확인하고 있어요…' : '채팅을 이용하려면 로그인해 주세요.'}</p><button type="button" onClick={session.requireLogin}>로그인</button></div> : <>
       <div className="agent-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
