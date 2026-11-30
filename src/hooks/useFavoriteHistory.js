@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { getPriceData } from '../services/priceApi.js';
 import { loadFavoriteHistories } from '../utils/favoriteGraph.js';
-export default function useFavoriteHistory(offers, query, enabled, revision = 0) {
+import { retainedHistoryResults } from '../utils/retainedHistory.js';
+export default function useFavoriteHistory(offers, query, enabled, revision = 0, { retainMatchingResults = false } = {}) {
   // 로고·색상·사양 갱신으로 같은 상품의 네트워크 요청을 반복하지 않는다.
   const key = JSON.stringify({ revision, targets: offers.map(({ model, offeringId }) => ({ model, offeringId }))
     .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))), query });
@@ -16,5 +17,5 @@ export default function useFavoriteHistory(offers, query, enabled, revision = 0)
       .catch(() => { if (!controller.signal.aborted) setState({ key, results: [], status: 'error' }); });
     return () => controller.abort();
   }, [key, enabled]);
-  return enabled && state.key === key ? state : { results: [], status: 'loading' };
+  return enabled && state.key === key ? state : { results: enabled && retainMatchingResults ? retainedHistoryResults(state, key) : [], status: 'loading' };
 }

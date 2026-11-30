@@ -10,7 +10,17 @@ import { historyLineDash } from '../utils/historyLineStyle.js';
 const timestamp = date => Date.parse(`${date}T00:00:00Z`);
 const dateLabel = time => `${new Date(time).getUTCMonth() + 1}/${new Date(time).getUTCDate()}`;
 
-export default function PriceHistoryPlot({ series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
+// 키가 유지되는 사업자는 같은 클립을 유지하고 새 사업자만 처음부터 그린다.
+function HistorySeriesReveal({ entered, width, height, children }) {
+  const id = useId().replace(/:/g, '');
+  return <g data-series-reveal="" clipPath={`url(#${id})`}>
+    <defs><clipPath id={id}><rect className={`history-reveal favorite-current-reveal${entered ? ' is-visible' : ''}`}
+      style={{ '--history-reveal-width': `${width - 44}px` }} x="44" y="0" width={width - 44} height={height - 40} /></clipPath></defs>
+    {children}
+  </g>;
+}
+
+export default function PriceHistoryPlot({ series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, independentReveal = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
   const [entered, setEntered] = useState(false);
   const [hoverDate, setHoverDate] = useState(null);
   const [tooltip, setTooltip] = useState(null);
@@ -128,7 +138,7 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
       }} onPointerLeave={() => { setTooltip(null); setHoverDate(null); }}>
       <defs>
         <clipPath id={clipId}><rect className={`history-reveal${entered ? ' is-visible' : ''}`} style={{ '--history-reveal-width': `${viewWidth - 56}px` }} x="44" y="0" width={viewWidth - 56} height={viewHeight - 40} /></clipPath>
-        {(favorites.length > 0 || currentOffers.length > 0) && <clipPath id={`${clipId}-favorites`}><rect key={overlayKey} className={`history-reveal favorite-current-reveal${entered ? ' is-visible' : ''}`} style={{ '--history-reveal-width': `${viewWidth - 44}px` }} x="44" y="0" width={viewWidth - 44} height={viewHeight - 40} /></clipPath>}
+        {!independentReveal && (favorites.length > 0 || currentOffers.length > 0) && <clipPath id={`${clipId}-favorites`}><rect key={overlayKey} className={`history-reveal favorite-current-reveal${entered ? ' is-visible' : ''}`} style={{ '--history-reveal-width': `${viewWidth - 44}px` }} x="44" y="0" width={viewWidth - 44} height={viewHeight - 40} /></clipPath>}
       </defs>
       {priceTicks.map(tick => <g key={tick}>
         <line x1={plot.left} x2={plotRight} y1={y(ceiling * tick / 4)} y2={y(ceiling * tick / 4)} stroke="#e9e9ed" strokeDasharray="3 5" />
@@ -136,17 +146,22 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
       </g>)}
       {dateTicks.map(tick => <text className="history-axis-label" key={tick} x={plot.left + plot.width * tick / 4} y={viewHeight - 20} textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(start + (end - start) * tick / 4)}</text>)}
       <g data-history-layer="market" clipPath={`url(#${clipId})`}>{renderLayer(market)}</g>
-      {favorites.length > 0 && <g data-history-layer="favorites" clipPath={`url(#${clipId}-favorites)`}>{renderLayer(favorites)}</g>}
-      {currentOffers.length > 0 && <g data-history-layer="favorites-current" clipPath={`url(#${clipId}-favorites)`}>
+      {favorites.length > 0 && <g data-history-layer="favorites" clipPath={independentReveal ? undefined : `url(#${clipId}-favorites)`}>
+        {independentReveal ? favorites.map(line => <HistorySeriesReveal key={line.id} entered={entered} width={viewWidth} height={viewHeight}>{renderLayer([line])}</HistorySeriesReveal>) : renderLayer(favorites)}
+      </g>}
+      {currentOffers.length > 0 && <g data-history-layer="favorites-current" clipPath={independentReveal ? undefined : `url(#${clipId}-favorites)`}>
         <text x={viewWidth - 10} y="12" textAnchor="end" className="favorite-current-label">현재가</text>
-        {currentOffers.map(offer => <g key={offer.id} className="favorite-current-point" data-favorite-key={offer.id} role="button" tabIndex="0"
+        {currentOffers.map(offer => {
+          const point = <g key={offer.id} className="favorite-current-point" data-favorite-key={offer.id} role="button" tabIndex="0"
           aria-label={offer.aggregate === 'provider' ? `${offer.providerName} 현재 중앙값 $${offer.price.toFixed(2)}` : `${offer.providerName} ${offer.productName} ${offer.gpuCount}장 현재 단가 $${offer.price.toFixed(2)}`}
           onFocus={event => showOffer(offer, null, focusPosition(event), event.currentTarget)} onBlur={() => setTooltip(null)}
           onPointerDown={event => showOffer(offer, null, { x: event.clientX, y: event.clientY })}
           onKeyDown={event => { if (event.key === 'Escape') setTooltip(null); if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showOffer(offer, null, focusPosition(event), event.currentTarget); } }}>
           <circle cx={currentX(offer)} cy={y(offer.price)} r="11" fill="transparent" />
           <circle cx={currentX(offer)} cy={y(offer.price)} r="4.5" fill={offer.color} stroke="#fff" strokeWidth="2" />
-        </g>)}
+        </g>;
+          return independentReveal ? <HistorySeriesReveal key={offer.id} entered={entered} width={viewWidth} height={viewHeight}>{point}</HistorySeriesReveal> : point;
+        })}
       </g>}
       {entered && hoverDate && focused.length > 0 && <g pointerEvents="none"><line x1={x(hoverDate)} x2={x(hoverDate)} y1={plot.top} y2={plotBottom} stroke="#aaaab3" strokeDasharray="3 4" />{focused.map(line => <circle key={line.id} cx={x(hoverDate)} cy={y(line.row.median_price)} r="4" fill={line.color} />)}</g>}
     </svg>
