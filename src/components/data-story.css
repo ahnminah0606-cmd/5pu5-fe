@@ -38,9 +38,16 @@ html:has(#workspace-prices:not([hidden])):not([data-section-magnet]) { scroll-sn
 .data-story-stage { position: relative; width: 100%; height: 100%; max-width: 1760px; margin-inline: auto; isolation: isolate; }
 .data-story-copy { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .data-story-headline > div { position: absolute; left: var(--intro-copy-x, 52%); top: var(--intro-center-y, 50%); transform: translateY(-50%); width: max-content; }
-.data-story-headline span, .data-story-headline h1 { display: block; margin: 0; font-size: clamp(50px, 6.8vw, 100px); line-height: 1.14; letter-spacing: -.065em; white-space: nowrap; }
-.data-story-headline span { font-weight: 500; }
+.data-story-headline .data-story-phrase { display: block; margin: 0; font-size: clamp(50px, 6.8vw, 100px); line-height: 1.14; letter-spacing: -.065em; white-space: nowrap; }
+.data-story-headline > div > span { font-weight: 500; }
 .data-story-headline h1 { margin-top: 8px; font-weight: 740; }
+/* 마스코트가 멈춘 뒤 45ms 간격으로 글자를 찍는다. 전체 폭을 유지해 글자가 밀리지 않는다. */
+.data-story-headline .data-story-character { display: inline; opacity: 0; }
+.data-story-intro [data-entrance="parked"] .data-story-character { animation: data-story-type-in 1ms var(--speech-character-delay) steps(1, end) both; }
+@keyframes data-story-type-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 .data-story-mascot, .data-story-cat { position: absolute; left: 0; top: 0; z-index: 3; width: var(--object-width, 420px); height: var(--object-height, 420px); transform: translate3d(var(--object-x, -600px), var(--object-y, 120px), 0); pointer-events: none; will-change: transform; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 .data-story-mascot img { display: block; width: 100%; height: 100%; object-fit: contain; transform: rotate(var(--mascot-rotation, 0rad)); }
 .data-story-cat { transform: translate3d(var(--object-x, 1800px), var(--object-y, 230px), 0); }
@@ -56,7 +63,7 @@ html:has(#workspace-prices:not([hidden])):not([data-section-magnet]) { scroll-sn
 :root[data-theme='dark'] .data-story-cat-sprite { background: #f3f3f5; }
 @media (max-width: 700px) {
   .data-story-intro { height: 240svh; }
-  .data-story-headline span, .data-story-headline h1 { font-size: clamp(26px, 6.9vw, 44px); }
+  .data-story-headline .data-story-phrase { font-size: clamp(26px, 6.9vw, 44px); }
   .data-story-brand p { font-size: 14px; }
 }
 @media (max-width: 600px) {
@@ -69,4 +76,5 @@ html:has(#workspace-prices:not([hidden])):not([data-section-magnet]) { scroll-sn
   .data-story-mascot, .data-story-cat, .data-story-scroll-note { display: none; }
   .data-story-copy { clip-path: none !important; }
   .data-story-headline > div { left: 50%; top: 50%; transform: translate(-50%, -50%) !important; }
+  .data-story-intro .data-story-character { opacity: 1; animation: none !important; }
 }

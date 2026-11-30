@@ -10,8 +10,8 @@ export default function CostCalculationResult({ result, input, label, setLabel, 
       <div><span>권장 판매가</span><strong>{costAmount(result.recommended_price_krw)}<small>원</small></strong></div></div>
     <p className="cost-result-unit">KRW / GPU 1장 / 1시간</p>
     {result.applied_target_margin_rate !== input.target_margin_rate && !result.warnings?.some(warning => warning.code === 'TARGET_MARGIN_CAPPED') && <p className="cost-card-note">계산에 적용된 목표 매출총이익률: {costAmount(result.applied_target_margin_rate * 100)}%</p>}
-    <CostCalculationFlow result={result} />
     <CostWarnings warnings={result.warnings} />
+    <CostCalculationFlow result={result} />
     <fieldset className="cost-strategies" disabled={saveState.status === 'loading'}><legend>판매가 전략</legend>
       {result.strategies.map(item => <label key={item.strategy}><input type="radio" name="cost-strategy" value={item.strategy} checked={strategy === item.strategy} onChange={() => setStrategy(item.strategy)} />
         <span>{strategyLabels[item.strategy]}</span><strong>{costAmount(item.price_krw)}원</strong></label>)}

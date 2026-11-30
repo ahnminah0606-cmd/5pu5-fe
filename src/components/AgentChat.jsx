@@ -13,7 +13,7 @@ const answerComponents = {
   table: ({ children }) => <div className="agent-answer-table" tabIndex={0} role="region" aria-label="답변 표"><table>{children}</table></div>,
 };
 
-export default function AgentChat({ model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, onHomeSelect, onCostSelect, costSelected = false }) {
+export default function AgentChat({ model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, onHomeSelect, onCostSelect, costSelected = false, comparisonSelected = false }) {
   const session = useAuthSession();
   const authorized = isAgentPreview || session.status === 'signed-in';
   const [input, setInput] = useState('');
@@ -98,13 +98,6 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
     }}>
       <header className="agent-chat-header"><img className="agent-chat-brand" src="/assets/5PUS-master.svg" alt="5PUS" width="56" height="24" /><button type="button" onClick={close} aria-label="채팅 닫기">×</button></header>
       {!authorized ? <div className="agent-chat-faq"><p>{session.status === 'checking' ? '로그인 상태를 확인하고 있어요…' : '채팅을 이용하려면 로그인해 주세요.'}</p><button type="button" onClick={session.requireLogin}>로그인</button></div> : <>
-      {/* # 2026-11-10 | 첫 질문을 보내면 추천 목록을 숨겨 대화 공간 확보 */}
-      {!chat.messages.length && !chat.pending && <div className="agent-chat-faq">
-        <p>자주 묻는 질문</p>
-        <div className="agent-chat-faq-group">
-          {questions.map(question => <button key={question} type="button" disabled={chat.pending} onClick={() => { chat.send(question); }}><span>{question}</span><span aria-hidden="true">↗</span></button>)}
-        </div>
-      </div>}
       <div className="agent-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
         {chat.messages.map(message => <div key={message.id} className={`agent-message agent-message-${message.role}`}>
           {message.role === 'assistant' && message.status === 'streaming' && !message.content && chat.stage !== '질문을 보내고 있어요…' && <div className="agent-typing" role="status" aria-label={chat.stage || '답변 준비 중'}><span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" /></div>}
@@ -120,27 +113,37 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
         <div ref={bottom} />
       </div>
       {chat.error && <p className="agent-chat-error" role="alert">{chat.error} <button type="button" onClick={chat.retry} disabled={chat.pending}>다시 시도</button></p>}
+      {/* 입력창 가까이에서 고를 수 있게 하단에 둔다. 첫 질문을 보내면 숨겨 대화 공간을 확보한다. */}
+      {!chat.messages.length && !chat.pending && <div className="agent-chat-faq">
+        <p>자주 묻는 질문</p>
+        <div className="agent-chat-faq-group">
+          {questions.map(question => <button key={question} type="button" disabled={chat.pending} onClick={() => { chat.send(question); }}><span>{question}</span><span aria-hidden="true">↗</span></button>)}
+        </div>
+      </div>}
       <form className="agent-chat-form" onSubmit={async event => { event.preventDefault(); if (await chat.send(input)) setInput(''); }}>
+        <div className="agent-chat-composer" data-state={chat.pending ? 'pending' : input.trim() ? 'ready' : 'empty'}>
         <textarea ref={field} value={input} onChange={event => setInput(event.target.value)} onKeyDown={event => {
           // # 2026-11-11 | Enter 전송, Shift+Enter 줄바꿈. 한글 조합 중 Enter는 전송하지 않음
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
             event.preventDefault();
             if (!chat.pending && input.trim()) event.currentTarget.form?.requestSubmit();
           }
-        }} disabled={chat.pending} rows={1} maxLength={4000} aria-label="질문 입력" />
+        }} disabled={chat.pending} rows={1} maxLength={4000} aria-label="질문 입력" placeholder="오냥스와 대화하세요" />
         {chat.pending
-          ? <button type="button" onClick={event => { event.preventDefault(); chat.stop(); }} aria-label="답변 중단">■</button>
+          ? <button type="button" onClick={event => { event.preventDefault(); chat.stop(); }} aria-label="답변 중단">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
+            </button>
           : <button type="submit" disabled={!input.trim()} aria-label="질문 전송">
-              {/* # 2026-11-11 | B안: 원형 버튼 중앙의 둥근 선 종이비행기 */}
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M21 3 9.5 14.5M21 3l-7.2 18-4.3-6.5L3 10.2 21 3Z" />
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 19V5m-7 7 7-7 7 7" />
               </svg>
             </button>}
+        </div>
       </form></>}
     </section>}
     {/* # 2026-11-20 | Gmail처럼 오른쪽 끝에 고정된 한 개의 도구 탭. 둥근 하단 버튼은 대체 */}
     <aside className="agent-rail" aria-label="화면과 도구">
-      {onHomeSelect && <button className="agent-rail-tab home-rail-tab" type="button" aria-label="홈 · 가격 비교 보기" aria-pressed={!costSelected}
+      {onHomeSelect && <button className="agent-rail-tab home-rail-tab" type="button" aria-label="홈 · 가격 비교 보기" aria-pressed={!costSelected && !comparisonSelected}
         aria-controls="workspace-prices" onClick={onHomeSelect}>
         {/* # 2026-11-24 | 홈을 맨 위에 두고 Agent·즐겨찾기·원가계산 순으로 배치한다. */}
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

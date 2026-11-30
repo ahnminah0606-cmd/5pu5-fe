@@ -20,6 +20,23 @@ export const createCostDraft = () => Object.fromEntries([
   ...operatingFields.map(({ key }) => [key, '']),
 ]);
 
+// 팀 청구서/산식 검증에 사용한 입력 예시다. 실제 비용·현재 환율이나 엑셀 원본으로 취급하지 않는다.
+export const costExampleValues = Object.freeze({
+  facility: '20000000', network: '4260000', operations: '800000', usage: '280000', billingHours: '744',
+  gpuCount: '24', purchasePrice: '40000000', lifetimeMonths: '48', availability: '98',
+  utilization: '70', margin: '30', exchangeRate: '1440',
+});
+export const createPrefilledCostDraft = () => ({ ...createCostDraft(), ...costExampleValues });
+
+// 회색 예시 운영비는 실제 입력이 아니다. 합계와 계산 요청에 같은 기준을 쓴다.
+export function enteredCostDraft(draft, presetKeys) {
+  const entered = { ...draft };
+  for (const [key] of [...monthlyCostFields, ...additionalCostFields]) {
+    if (presetKeys.has(key)) entered[key] = '';
+  }
+  return entered;
+}
+
 export function billingHoursError(value) {
   if (value === '' || value == null) return '월 시간을 입력해 주세요.';
   const hours = Number(value);

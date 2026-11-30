@@ -10,6 +10,9 @@ import MarketPriceHistory from './components/MarketPriceHistory.jsx';
 import ProviderList from './components/ProviderList.jsx';
 import AgentChat from './components/AgentChat.jsx';
 import FavoriteOfferingsPanel from './components/FavoriteOfferingsPanel.jsx';
+import FavoriteComparisonWorkspace from './components/FavoriteComparisonWorkspace.jsx';
+import { toggleComparison } from './utils/favoriteComparison.js';
+import { favoriteOfferingKey } from './utils/favoriteOfferings.js';
 import CostCalculatorWorkspace from './components/CostCalculatorWorkspace.jsx';
 import { createDefaultFilters } from './utils/filterDefaults.js';
 import usePriceData from './hooks/usePriceData.js';
@@ -37,9 +40,14 @@ export default function App() {
   // # 2026-11-20 | 채팅 열림을 화면과 공유해 넓은 화면에서만 패널 자리를 확보
   const [agentOpen, setAgentOpen] = useState(false);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
+  const [comparisonSelection, setComparisonSelection] = useState({ scope: null, items: [], message: '' });
+  const comparisonItems = comparisonSelection.scope === savedOfferings.orderScope ? comparisonSelection.items.filter(item => savedOfferings.favorites.some(value => favoriteOfferingKey(value) === favoriteOfferingKey(item))) : [];
+  function toggleComparisonItem(item) {
+    setComparisonSelection({ scope: savedOfferings.orderScope, ...toggleComparison(comparisonItems, item) });
+  }
   // # 2026-11-24 | 가격 화면을 재생성하지 않고 탭만 전환해 회사 선택·목록·입력값을 유지한다.
-  const [workspace, setWorkspace] = useState(() => window.location.hash === '#cost-calculator' ? 'cost' : 'prices');
-  const workspaceScroll = useRef({ prices: 0, cost: 0 });
+  const [workspace, setWorkspace] = useState(() => window.location.hash === '#favorites-compare' ? 'comparison' : window.location.hash === '#cost-calculator' ? 'cost' : 'prices');
+  const workspaceScroll = useRef({ prices: 0, cost: 0, comparison: 0 });
   useEffect(() => {
     if (!dashboard || workspace !== 'prices') return;
     return createSectionMagnet(document.getElementById('workspace-prices'));
@@ -48,7 +56,7 @@ export default function App() {
     if (next === workspace) return;
     workspaceScroll.current[workspace] = window.scrollY;
     setWorkspace(next);
-    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${next === 'cost' ? '#cost-calculator' : '#price-history'}`);
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${next === 'comparison' ? '#favorites-compare' : next === 'cost' ? '#cost-calculator' : '#price-history'}`);
     requestAnimationFrame(() => window.scrollTo({ top: workspaceScroll.current[next], behavior: 'instant' }));
   }
   // # 2026-11-11 | 공통 모델 목록을 한 번 조회하고 상단·푸터에 공유. 첫 선택은 응답 목록의 첫 모델
@@ -191,6 +199,9 @@ export default function App() {
         <div className="workspace-panel" role="region" id="workspace-cost" aria-label="원가계산" hidden={workspace !== 'cost'}>
           <CostCalculatorWorkspace models={models} defaultModel={selectedGpu} />
         </div>
+        <div className="workspace-panel" role="region" id="workspace-comparison" aria-label="즐겨찾기 상품 비교" hidden={workspace !== 'comparison'}>
+          <FavoriteComparisonWorkspace items={comparisonItems} onRemove={toggleComparisonItem} onOpenFavorites={() => { setFavoritesOpen(true); setAgentOpen(false); }} />
+        </div>
       </main>
       <DataStoryScene kind="outro" active={workspace === 'prices'} />
       <Footer models={models} onAbout={showLanding} onGpuChange={(gpu) => {
@@ -201,9 +212,9 @@ export default function App() {
       </div>
       <AgentChat open={agentOpen} onOpenChange={value => { setAgentOpen(value); if (value) { setFavoritesOpen(false); if (!isAgentPreview) authSession.requireLogin(); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
         onHomeSelect={() => { setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('prices'); }}
-        costSelected={workspace === 'cost'} onCostSelect={() => { setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('cost'); if (costApiEnabled) authSession.requireLogin(); }}
-        favoritesOpen={favoritesOpen} favoriteCount={savedOfferings.favorites.length} onFavoritesToggle={() => { setFavoritesOpen(value => !value); setAgentOpen(false); }} />
-      {favoritesOpen && <FavoriteOfferingsPanel favoriteOfferings={favoriteOfferings} onClose={() => setFavoritesOpen(false)} />}
+        comparisonSelected={workspace === 'comparison'} costSelected={workspace === 'cost'} onCostSelect={() => { setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('cost'); if (costApiEnabled) authSession.requireLogin(); }}
+        favoritesOpen={favoritesOpen} favoriteCount={savedOfferings.favorites.length} onFavoritesToggle={() => { setFavoritesOpen(workspace === 'comparison' ? !favoritesOpen : true); setAgentOpen(false); selectWorkspace('comparison'); if (workspace !== 'comparison') requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })); }} />
+      {favoritesOpen && <FavoriteOfferingsPanel favoriteOfferings={favoriteOfferings} comparisonItems={comparisonItems} onToggleComparison={toggleComparisonItem} comparisonMessage={comparisonSelection.scope === savedOfferings.orderScope ? comparisonSelection.message : ''} onCompare={() => { setFavoritesOpen(false); selectWorkspace('comparison'); requestAnimationFrame(() => { window.scrollTo({ top: 0, behavior: 'instant' }); document.getElementById('favorite-comparison-title')?.focus({ preventScroll: true }); }); }} onClose={() => setFavoritesOpen(false)} />}
     </div>
   );
 }

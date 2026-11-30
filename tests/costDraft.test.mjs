@@ -1,10 +1,44 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCostDraft, monthlyCostTotal, billingHoursError, normalizeCostInput } from '../src/utils/costDraft.js';
+import { createCostDraft, createPrefilledCostDraft, costExampleValues, enteredCostDraft, monthlyCostTotal, billingHoursError, normalizeCostInput } from '../src/utils/costDraft.js';
+import { costCalculateRequest, costSaveRequest } from '../src/utils/costRequest.js';
+
+test('초기 예시값은 편집 가능한 별도 객체이며 추가 비용을 0원이나 청구서 원본으로 보충하지 않는다', () => {
+  const draft = createPrefilledCostDraft();
+  assert.equal(monthlyCostTotal(draft), 25340000);
+  assert.equal(draft.billingHours, '744');
+  for (const key of ['labor', 'license', 'maintenance']) assert.equal(draft[key], '');
+  const parsed = costCalculateRequest({ ...draft, model: 'B300' });
+  assert.equal(parsed.valid, true);
+  assert.equal(parsed.input.availability_rate, .98);
+  assert.equal(parsed.input.paid_utilization_rate, .7);
+  assert.equal(parsed.input.target_margin_rate, .3);
+  assert.equal(parsed.input.fx_krw_per_usd, 1440);
+  assert.equal('labor_krw' in parsed.input.monthly_opex, false);
+  assert.equal('bill' in costSaveRequest(parsed.input), false);
+  draft.facility = '0';
+  assert.equal(createPrefilledCostDraft().facility, '20000000');
+  assert.equal(costCalculateRequest({ ...draft, model: 'B300', labor: '0' }).input.monthly_opex.labor_krw, 0);
+  assert.equal(monthlyCostTotal(createCostDraft()), null);
+});
 
 test('미입력 월 운영비는 0원이 아니며, 명시한 0원은 합계 0원으로 표시', () => {
   assert.equal(monthlyCostTotal(createCostDraft()), null);
   assert.equal(monthlyCostTotal({ ...createCostDraft(), facility: '0' }), 0);
+});
+test('회색 예시 운영비는 합계와 API 요청에서 제외하고 실제 입력 및 0원만 반영한다', () => {
+  const draft = { ...createPrefilledCostDraft(), model: 'B300' };
+  const preset = new Set(Object.keys(costExampleValues));
+  assert.equal(monthlyCostTotal(enteredCostDraft(draft, preset)), null);
+  assert.equal(costCalculateRequest(enteredCostDraft(draft, preset)).valid, false);
+  preset.delete('network');
+  const input = enteredCostDraft({ ...draft, network: '0' }, preset);
+  assert.equal(monthlyCostTotal(input), 0);
+  assert.deepEqual(costCalculateRequest(input).input.monthly_opex, { network_krw: 0 });
+  assert.equal(monthlyCostTotal(enteredCostDraft({ ...draft, network: '1000' }, preset)), 1000);
+  for (const key of ['facility', 'operations', 'usage']) preset.delete(key);
+  assert.equal(monthlyCostTotal(enteredCostDraft(draft, preset)), 25340000);
+  assert.equal(draft.facility, '20000000');
 });
 test('청구서 및 별도 운영비 입력만 합산하고 GPU 취득가는 월 운영비에 섞지 않음', () => {
   assert.equal(monthlyCostTotal({ ...createCostDraft(), facility: '20000', network: '5000.5', labor: '3000', purchasePrice: '40000000' }), 28000.5);

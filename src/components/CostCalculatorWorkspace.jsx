@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { additionalCostFields, billingHoursError, createCostDraft, monthlyCostFields, monthlyCostTotal, operatingFields } from '../utils/costDraft.js';
+import { additionalCostFields, billingHoursError, createCostDraft, createPrefilledCostDraft, costExampleValues, enteredCostDraft, monthlyCostFields, monthlyCostTotal, operatingFields } from '../utils/costDraft.js';
 import { readCostInvoice, CostInvoiceError } from '../services/readCostInvoice.js';
 import './cost-calculator-workspace.css';
 import useCostSession, { costApiEnabled } from '../hooks/useCostSession.js';
@@ -8,22 +8,29 @@ import CostAccount from './CostAccount.jsx';
 import CostCalculationResult from './CostCalculationResult.jsx';
 import CostRecords from './CostRecords.jsx';
 import { costErrorFeedback } from '../utils/costErrors.js';
+import { costInvoiceProvenance } from '../utils/costInvoiceProvenance.js';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from './ui/select.jsx';
 
 const formatNumber = value => new Intl.NumberFormat('ko-KR').format(value);
 
-function CostNumberField({ id, label, unit, value, onChange, disabled, min = 0, max, step = 'any', error, onBlur }) {
+function CostNumberField({ id, label, unit, value, onChange, disabled, min = 0, max, step = 'any', error, onBlur, provenance, placeholder, isExample = provenance?.badge === '예시값' }) {
   return <label className="cost-field" htmlFor={id}>
-    <span id={`${id}-label`}>{label}</span>
-    <span className="cost-input-wrap"><input id={id} type="number" min={min} max={max} step={step} inputMode={step === 1 ? 'numeric' : 'decimal'}
-      value={value} disabled={disabled} onBlur={onBlur} aria-labelledby={`${id}-label ${id}-unit`} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}
+    <span className="cost-field-heading"><span id={`${id}-label`}>{label}</span>{provenance && <small id={`${id}-provenance`} className={provenance.changed ? 'cost-field-badge cost-field-badge-modified' : 'cost-provenance-accessible'}>{provenance.badge}</small>}</span>
+    <span className="cost-input-wrap"><input id={id} className={isExample ? 'cost-example-value' : undefined} type="number" min={min} max={max} step={step} inputMode={step === 1 ? 'numeric' : 'decimal'}
+      value={value} placeholder={placeholder} disabled={disabled} onBlur={onBlur} aria-labelledby={`${id}-label ${id}-unit`} aria-invalid={error ? true : undefined} aria-describedby={[error ? `${id}-error` : '', provenance ? `${id}-provenance` : '', provenance && (provenance.changed || provenance.source) ? `${id}-origin` : ''].filter(Boolean).join(' ') || undefined}
       onChange={event => onChange(event.target.value)} /><span id={`${id}-unit`}>{unit}</span></span>
+    {provenance && (provenance.changed || provenance.source) && <small id={`${id}-origin`} className="cost-field-origin">
+      {provenance.changed && <>원본 {formatNumber(provenance.original)}{unit}{provenance.source ? ' · ' : ''}</>}
+      {provenance.source && <>출처: {provenance.source}</>}
+    </small>}
     {error && <small id={`${id}-error`} className="cost-field-error" role="alert">{error}</small>}
   </label>;
 }
 
 export default function CostCalculatorWorkspace({ models, defaultModel }) {
   const id = useId();
-  const [draft, setDraft] = useState(createCostDraft);
+  const [draft, setDraft] = useState(createPrefilledCostDraft);
+  const [presetKeys, setPresetKeys] = useState(() => new Set(Object.keys(costExampleValues)));
   const [example, setExample] = useState(false);
   const [invoice, setInvoice] = useState({ status: 'idle' });
   const [bill, setBill] = useState(null);
@@ -40,9 +47,14 @@ export default function CostCalculatorWorkspace({ models, defaultModel }) {
   const reading = invoice.status === 'loading';
   useEffect(() => () => { readId.current += 1; }, []);
   const model = models.includes(draft.model) ? draft.model : defaultModel;
-  const enteredTotal = monthlyCostTotal(draft);
-  const inputKey = JSON.stringify([draft, model, bill, session.revision]);
+  const enteredDraft = enteredCostDraft(draft, presetKeys);
+  const enteredTotal = monthlyCostTotal(enteredDraft);
+  const inputKey = JSON.stringify([draft, [...presetKeys], model, bill, session.revision]);
   const currentCalculation = calculation.key === inputKey && session.status === 'signed-in' ? calculation : { status: 'idle' };
+  function provenance(key) {
+    if (presetKeys.has(key)) return { badge: '예시값', changed: false, source: key === 'billingHours' ? '예시 744시간' : null };
+    return costInvoiceProvenance(bill, key, draft[key]);
+  }
   useEffect(() => {
     calculationRequest.current?.abort(); saveRequest.current?.abort();
     calculationBusy.current = false; saveBusy.current = false;
@@ -57,7 +69,7 @@ export default function CostCalculatorWorkspace({ models, defaultModel }) {
   }
   async function calculate() {
     if (!costApiEnabled || session.status !== 'signed-in' || calculationBusy.current) return;
-    const parsed = costCalculateRequest({ ...draft, model }); setErrors(parsed.errors); setHoursTouched(true); setExample(false);
+    const parsed = costCalculateRequest({ ...enteredDraft, model }); setErrors(parsed.errors); setHoursTouched(true); setExample(false);
     if (!parsed.valid) return;
     calculationRequest.current?.abort(); const controller = new AbortController(); calculationRequest.current = controller;
     calculationBusy.current = true;
@@ -84,11 +96,13 @@ export default function CostCalculatorWorkspace({ models, defaultModel }) {
   }
   function update(key, value) {
     setDraft(previous => ({ ...previous, [key]: value }));
+    setPresetKeys(previous => { const next = new Set(previous); next.delete(key); return next; });
     setExample(false);
   }
   function reset() {
     readId.current += 1;
     setDraft(createCostDraft());
+    setPresetKeys(new Set());
     setExample(false);
     setInvoice({ status: 'idle' });
     setBill(null);
@@ -106,6 +120,7 @@ export default function CostCalculatorWorkspace({ models, defaultModel }) {
       if (readId.current !== request) return;
       // 확인한 항목만 반영한다. 파일에 없는 금액과 GPU 운영 조건은 기존 입력을 유지한다.
       setDraft(previous => ({ ...previous, ...result.values }));
+      setPresetKeys(previous => new Set([...previous].filter(key => !Object.hasOwn(result.values, key))));
       setBill(result.bill);
       setHoursTouched(true);
       setExample(false);
@@ -120,6 +135,7 @@ export default function CostCalculatorWorkspace({ models, defaultModel }) {
       <h1 id={`${id}-title`}>원가계산</h1>
       <button type="button" className="cost-text-button" onClick={reset}>입력 초기화</button>
     </header>
+    <p className="cost-preset-note">미리 채운 값은 예시입니다. 실제 비용·환율·운영 조건으로 수정해 주세요.</p>
     {costApiEnabled && <CostAccount session={session} />}
     <div className="cost-workspace-grid">
       <div className="cost-input-stack">
@@ -143,31 +159,36 @@ export default function CostCalculatorWorkspace({ models, defaultModel }) {
             {invoice.warnings.length > 0 && <details><summary>확인할 항목 {invoice.warnings.length}개</summary><ul>{invoice.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>}
           </div>}
           <div className="cost-fields-grid">
-            {monthlyCostFields.map(([key, label]) => <CostNumberField key={key} disabled={reading} id={`${id}-${key}`} label={label} unit="원" step={0.01} value={draft[key]} error={errors[key]} onChange={value => update(key, value)} />)}
+            {monthlyCostFields.map(([key, label]) => <CostNumberField key={key} disabled={reading} id={`${id}-${key}`} label={label} unit="원" step={0.01} placeholder={`예: ${costExampleValues[key]}`} value={draft[key]} error={errors[key]} provenance={provenance(key)} onChange={value => update(key, value)} />)}
             <CostNumberField disabled={reading} id={`${id}-billingHours`} label="월 시간" unit="시간" min={0.01} max={744} step={0.01}
-              value={draft.billingHours} onChange={value => update('billingHours', value)} onBlur={() => setHoursTouched(true)}
+              value={draft.billingHours} placeholder="예: 744" provenance={provenance('billingHours')} onChange={value => update('billingHours', value)} onBlur={() => setHoursTouched(true)}
               error={errors.billingHours || (hoursTouched || draft.billingHours !== '' ? billingHoursError(draft.billingHours) : '')} />
           </div>
           <p className="cost-card-note">월 시간은 청구 기간 기준으로 입력해 주세요. 최대 744시간, 소수 둘째 자리까지 입력할 수 있어요.</p>
           {bill && <details className="cost-invoice-original"><summary>엑셀 원본값 확인</summary>
-            <p>입력값을 수정해도 아래 원본값은 유지됩니다.</p>
+            <p>입력값을 수정해도 아래 원본값은 유지됩니다. 원본과 같은 값으로 되돌리면 ‘수정됨’ 표시도 사라집니다.</p>
             <dl>{[...monthlyCostFields.map(([key, label]) => [label, bill[`${key}_krw`], '원']), ['월 시간', bill.billing_hours, '시간']].map(([label, value, unit]) =>
               <div key={label}><dt>{label}</dt><dd>{value == null ? '미기재' : `${formatNumber(value)}${unit}`}</dd></div>)}</dl>
           </details>}
           <details ref={additionalFields} className="cost-additional-fields"><summary>추가 운영비</summary><div className="cost-fields-grid">
-            {additionalCostFields.map(([key, label]) => <CostNumberField key={key} disabled={reading} id={`${id}-${key}`} label={label} unit="원" step={0.01} value={draft[key]} error={errors[key]} onChange={value => update(key, value)} />)}
+            {additionalCostFields.map(([key, label]) => <CostNumberField key={key} disabled={reading} id={`${id}-${key}`} label={label} unit="원" step={0.01} placeholder="비용이 없으면 0" value={draft[key]} error={errors[key]} onChange={value => update(key, value)} />)}
           </div><p className="cost-card-note">추가 운영비 3개 항목은 엑셀 자동 입력 대상이 아닙니다. 직접 입력해 주세요.</p></details>
           {errors.monthlyCosts && <p role="alert" className="cost-field-error">{errors.monthlyCosts}</p>}
-          <div className="cost-input-total"><span>월 운영비 합계</span><strong>{enteredTotal === null ? '—' : `${formatNumber(enteredTotal)}원`}</strong></div>
+          <div className="cost-input-total"><span>월 운영비 합계</span><strong>{enteredTotal === null ? '—원' : `${formatNumber(enteredTotal)}원`}</strong></div>
           <p className="cost-card-note">미입력 비용은 합계에서 제외됩니다.<br />원가 기준에서 제외되는 항목: 일회성 설치비, VAT, SLA 크레딧</p>
         </section>
         <section className="cost-card" aria-labelledby={`${id}-operating-title`}>
           <div className="cost-card-heading"><h2 id={`${id}-operating-title`}>GPU 운영 조건</h2></div>
           <div className="cost-fields-grid">
-            <label className="cost-field" htmlFor={`${id}-model`}><span>GPU 모델</span><select id={`${id}-model`} value={model} onChange={event => update('model', event.target.value)}>
-              {models.map(name => <option key={name} value={name}>{name}</option>)}
-            </select></label>
-            {operatingFields.map(({ key, ...field }) => <CostNumberField key={key} {...field} id={`${id}-${key}`} value={draft[key]} error={errors[key]} onChange={value => update(key, value)} />)}
+            <div className="cost-field"><label id={`${id}-model-label`} htmlFor={`${id}-model`}>GPU 모델</label>
+              <Select value={model} items={models.map(name => ({ label: name, value: name }))} onValueChange={value => { if (models.includes(value)) update('model', value); }}>
+                <SelectTrigger id={`${id}-model`} aria-labelledby={`${id}-model-label`} className="cost-model-trigger"><SelectValue /></SelectTrigger>
+                <SelectContent align="start" alignItemWithTrigger={false} sideOffset={8} className="cost-model-popup"><SelectGroup>
+                  {models.map(name => <SelectItem key={name} value={name} className="cost-model-option">{name}</SelectItem>)}
+                </SelectGroup></SelectContent>
+              </Select>
+            </div>
+            {operatingFields.map(({ key, ...field }) => <CostNumberField key={key} {...field} isExample={presetKeys.has(key)} id={`${id}-${key}`} value={draft[key]} error={errors[key]} onChange={value => update(key, value)} />)}
           </div>
           <p className="cost-card-note">새로고침하면 입력값이 초기화됩니다.</p>
           <div className="cost-submit-row"><button type="button" className={costApiEnabled && session.status === 'signed-in' ? 'cost-primary-button' : ''}
@@ -193,7 +214,7 @@ export default function CostCalculatorWorkspace({ models, defaultModel }) {
               <div><dt>가용률 / 유상가동률</dt><dd>98% / 70%</dd></div><div><dt>목표 매출총이익률</dt><dd>30%</dd></div>
             </dl>
           </div> : <div className="cost-result-empty" role="status">
-            <p>{costApiEnabled ? '운영비와 GPU 운영 조건을 입력한 뒤 계산해 주세요.' : '계산 기능은 준비 중입니다.'}</p>
+            <p>{costApiEnabled ? '운영비와 GPU 운영 조건을 입력한 뒤 계산해 주세요.' : '미리보기에서는 ‘예시 보기’로 결과를 확인할 수 있어요.'}</p>
           </div>}
         </section>
       </aside>
