@@ -136,7 +136,7 @@ export default function CostCalculatorWorkspace({ models, defaultModel }) {
       <button type="button" className="cost-text-button" onClick={reset}>입력 초기화</button>
     </header>
     <p className="cost-preset-note">미리 채운 값은 예시입니다. 실제 비용·환율·운영 조건으로 수정해 주세요.</p>
-    {costApiEnabled && <CostAccount session={session} />}
+    {costApiEnabled && session.status === 'signed-in' && <CostAccount session={session} />}
     <div className="cost-workspace-grid">
       <div className="cost-input-stack">
         <section className="cost-card" aria-labelledby={`${id}-invoice-title`}>

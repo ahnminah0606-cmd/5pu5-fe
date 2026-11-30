@@ -3,10 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import GpuFilterPanel from './GpuFilterPanel.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import { GPU_MODELS } from '../utils/gpuModels.js';
+import useAuthSession from '../hooks/useAuthSession.js';
+import { authEnabled } from '../services/authSession.js';
 
 export default function GpuNavigation({ models = GPU_MODELS, selectedGpu, onGpuChange, onHome, filtersByModel, onApplyFilters }) {
   // # 2026-11-05 | 마우스로 연 박스 안에서 필터 초안을 편집하고 적용 시 닫기
   const [hoveredModel, setHoveredModel] = useState(null);
+  const session = useAuthSession();
   const closeTimer = useRef(null);
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
@@ -47,7 +50,22 @@ export default function GpuNavigation({ models = GPU_MODELS, selectedGpu, onGpuC
           </button>
         ))}
       </div>
-      <ThemeToggle />
+      <div className="gpu-navigation-actions">
+        <ThemeToggle />
+        {authEnabled && (session.status === 'signed-in' ? (
+          <details className="gpu-account-menu">
+            <summary className="gpu-account-button" aria-label={`${session.user?.display_name || '내 계정'} 계정 메뉴`}>
+              {session.user?.display_name || '내 계정'}
+            </summary>
+            <div className="gpu-account-popover">
+              <button type="button" onClick={() => session.logout()}>로그아웃</button>
+            </div>
+          </details>
+        ) : (
+          <button type="button" className="gpu-account-button" onClick={() => session.requireLogin()}
+            disabled={session.status === 'checking' || session.status === 'loading'}>로그인</button>
+        ))}
+      </div>
       {hoveredModel && models.includes(hoveredModel) && (
         <div className="gpu-hover-panel" onMouseEnter={keepOpen} onMouseLeave={closeLater}
           aria-label={`${hoveredModel} 필터 영역`}>

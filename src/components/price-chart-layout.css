@@ -32,14 +32,14 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
   width: var(--nav-filter-width);
   left: clamp(calc(var(--dashboard-gutter) + var(--nav-filter-width) / 2), calc((100% - var(--agent-rail-width)) / 2 + 56px), calc(100% - var(--agent-rail-width) - var(--dashboard-gutter) - var(--nav-filter-width) / 2));
 }
-.gpu-preview-shell > .gpu-navigation > .theme-toggle {
+.gpu-preview-shell > .gpu-navigation > .gpu-navigation-actions {
   position: absolute;
   grid-area: auto;
   right: calc((var(--agent-rail-width) - 38px) / 2);
   top: 8px;
-  width: 38px;
   height: 38px;
 }
+.gpu-preview-shell .gpu-navigation-actions .theme-toggle { order: 2; width: 38px; height: 38px; }
 .gpu-preview-shell .gpu-workspace-page { margin-top: 0; border-radius: 0; box-shadow: none; }
 :root[data-theme="dark"] .gpu-preview-shell { box-shadow: 0 0 8px rgba(0, 0, 0, .3), 0 0 30px rgba(0, 0, 0, .48); }
 /* 레일이 바깥 그림자를 덮지 않도록 바탕은 뒤의 회색 프레임을 사용한다. */
@@ -106,10 +106,11 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
   .price-chart-grid .price-distribution-chart { flex: auto; height: 180px; min-height: 0; }
 }
 @media (max-width: 600px) {
+  .gpu-preview-shell > .gpu-navigation > .gpu-navigation-actions { right: 16px; }
   .gpu-preview-shell { --dashboard-gutter: 16px; }
   .price-dashboard-content .gpu-section-stack { --chart-card-inset: 16px; }
   /* blur가 자식 fixed 버튼을 상단바 안에 가두지 않도록 모바일에서는 해제한다. */
-  .gpu-preview-shell > .gpu-navigation { grid-template-columns: 60px minmax(0, 1fr); column-gap: 12px; backdrop-filter: none; -webkit-backdrop-filter: none; z-index: 53; }
+  .gpu-preview-shell > .gpu-navigation { grid-template-columns: 60px minmax(0, 1fr); column-gap: 12px; padding-right: 108px; backdrop-filter: none; -webkit-backdrop-filter: none; z-index: 53; }
   .gpu-preview-shell .gpu-navigation-brand img { width: 56px; transform: translateX(-9px); }
   .gpu-preview-shell .gpu-workspace-page .price-dashboard-content { padding: 16px 0; }
   .price-chart-grid { gap: 12px; }
@@ -121,6 +122,7 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
   .gpu-preview-shell .agent-rail { background: var(--theme-nav); }
   .gpu-preview-shell .gpu-hover-panel-box { max-height: calc(100dvh - var(--dashboard-header-height) - var(--mobile-toolbar-height) - env(safe-area-inset-bottom, 0px) - 24px); }
   /* 하나뿐인 테마 버튼을 하단 도구의 첫 칸에 배치해 상태·키보드 동작을 그대로 유지한다. */
-  .gpu-preview-shell > .gpu-navigation > .theme-toggle { position: fixed; z-index: 52; top: auto; right: auto; left: calc(100% / 10 - 22px); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; }
-  .gpu-preview-shell.is-agent-open > .gpu-navigation > .theme-toggle { display: none; }
+  .gpu-preview-shell > .gpu-navigation .theme-toggle { position: fixed; z-index: 52; top: auto; right: auto; left: calc(100% / 10 - 22px); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; }
+  .gpu-preview-shell.is-agent-open > .gpu-navigation .theme-toggle { display: none; }
+  .gpu-preview-shell > .gpu-navigation:not(:has(.gpu-account-button)) { padding-right: 16px; }
 }

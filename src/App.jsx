@@ -23,9 +23,8 @@ import { reservedTermOptions } from './utils/contractTerms.js';
 import { filtersFromMetadata } from './utils/filterMetadata.js';
 import useFavoriteOfferings from './hooks/useFavoriteOfferings.js';
 import useFavoriteDetails from './hooks/useFavoriteDetails.js';
-import { authSession } from './services/authSession.js';
-import { isAgentPreview } from './services/agentApi.js';
-import { costApiEnabled } from './hooks/useCostSession.js';
+import { authEnabled, authSession } from './services/authSession.js';
+import useAuthSession from './hooks/useAuthSession.js';
 
 const sections = [
   { id: 'price-history', label: '가격 현황' },
@@ -36,6 +35,9 @@ const sections = [
 export default function App() {
   // # 2026-11-16 | 즐겨찾기 상태를 공통으로 보관해 모델·계약 전환 시에도 상품 선택 유지
   const savedOfferings = useFavoriteOfferings();
+  const session = useAuthSession();
+  const [pendingTool, setPendingTool] = useState(null);
+  const canUseTools = !authEnabled || session.status === 'signed-in';
   // # 2026-11-05 | 로그인 없이 랜딩과 메인 화면 사이를 전환
   const [dashboard, setDashboard] = useState(() => new URLSearchParams(window.location.search).get('landing') !== '1');
   const [opening, setOpening] = useState(false);
@@ -77,6 +79,28 @@ export default function App() {
     window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${next === 'comparison' ? '#favorites-compare' : next === 'cost' ? '#cost-calculator' : '#price-history'}`);
     requestAnimationFrame(() => window.scrollTo({ top: workspaceScroll.current[next], behavior: 'instant' }));
   }
+  // 로그인은 공통 중앙 팝업에서만 한다. 성공하면 처음 요청한 도구로 이어간다.
+  function enterTool(tool) {
+    setPendingTool(null); setAgentOpen(tool === 'agent'); setFavoritesOpen(tool === 'favorites');
+    if (tool === 'cost') selectWorkspace('cost');
+    if (tool === 'favorites') { setFavoriteDetail(null); selectWorkspace('comparison'); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })); }
+  }
+  function requestTool(tool) {
+    if (authEnabled && (session.status !== 'signed-in' || !authSession.getAccessToken())) {
+      setPendingTool(tool); setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('prices'); authSession.requireLogin(); return;
+    }
+    enterTool(tool);
+  }
+  useEffect(() => {
+    if (!pendingTool) return;
+    if (session.status === 'signed-in') enterTool(pendingTool);
+    else if (!session.needsLogin && !['checking', 'loading'].includes(session.status)) setPendingTool(null);
+  }, [pendingTool, session.status, session.needsLogin]);
+  useEffect(() => {
+    if (!authEnabled || canUseTools || ['checking', 'loading'].includes(authSession.getSnapshot().status)) return;
+    const tool = agentOpen ? 'agent' : favoritesOpen || workspace === 'comparison' ? 'favorites' : workspace === 'cost' ? 'cost' : null;
+    if (tool) requestTool(tool);
+  }, [canUseTools, session.status, workspace, agentOpen, favoritesOpen]);
   // # 2026-11-11 | 공통 모델 목록을 한 번 조회하고 상단·푸터에 공유. 첫 선택은 응답 목록의 첫 모델
   const modelState = usePriceData('models', {});
   const models = visibleGpuModels(modelState.status === 'success' ? modelState.data : null);
@@ -168,7 +192,7 @@ export default function App() {
   }
 
   return (
-    <div className={`gpu-preview-shell${agentOpen || favoritesOpen ? ' is-agent-open' : ''}${agentResizing ? ' is-agent-resizing' : ''}`} style={{ '--agent-panel-width': agentOpen ? `${agentPanelWidth}px` : undefined }}>
+    <div className={`gpu-preview-shell${canUseTools && (agentOpen || favoritesOpen) ? ' is-agent-open' : ''}${agentResizing ? ' is-agent-resizing' : ''}`} style={{ '--agent-panel-width': agentOpen ? `${agentPanelWidth}px` : undefined }}>
       <GpuNavigation
         models={models}
         selectedGpu={selectedGpu}
@@ -214,10 +238,10 @@ export default function App() {
           ))}
         </div>
         </div>
-        <div className="workspace-panel" role="region" id="workspace-cost" aria-label="원가계산" hidden={workspace !== 'cost'}>
+        <div className="workspace-panel" role="region" id="workspace-cost" aria-label="원가계산" hidden={workspace !== 'cost' || !canUseTools}>
           <CostCalculatorWorkspace models={models} defaultModel={selectedGpu} />
         </div>
-        <div className="workspace-panel" role="region" id="workspace-comparison" aria-label={favoriteDetailItem ? '즐겨찾기 상품 상세' : '즐겨찾기 상품 비교'} hidden={workspace !== 'comparison'}>
+        <div className="workspace-panel" role="region" id="workspace-comparison" aria-label={favoriteDetailItem ? '즐겨찾기 상품 상세' : '즐겨찾기 상품 비교'} hidden={workspace !== 'comparison' || !canUseTools}>
           {favoriteDetailItem ? <FavoriteProductWorkspace key={favoriteOfferingKey(favoriteDetailItem)} item={favoriteDetailItem} selected={comparisonItems.some(item => favoriteOfferingKey(item) === favoriteOfferingKey(favoriteDetailItem))} onToggleComparison={toggleComparisonItem} onCompare={showFavoriteComparison} notice={comparisonSelection.scope === savedOfferings.orderScope ? comparisonSelection.message : ''} /> : <FavoriteComparisonWorkspace items={comparisonItems} onRemove={toggleComparisonItem} onOpenFavorites={() => { setFavoritesOpen(true); setAgentOpen(false); }} />}
         </div>
       </main>
@@ -228,11 +252,11 @@ export default function App() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }} />
       </div>
-      <AgentChat panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen} onOpenChange={value => { setAgentOpen(value); if (value) { setFavoritesOpen(false); if (!isAgentPreview) authSession.requireLogin(); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
-        onHomeSelect={() => { setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('prices'); }}
-        comparisonSelected={workspace === 'comparison'} costSelected={workspace === 'cost'} onCostSelect={() => { setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('cost'); if (costApiEnabled) authSession.requireLogin(); }}
-        favoritesOpen={favoritesOpen} favoriteCount={savedOfferings.favorites.length} onFavoritesToggle={() => { setFavoriteDetail(null); setFavoritesOpen(workspace === 'comparison' ? !favoritesOpen : true); setAgentOpen(false); selectWorkspace('comparison'); if (workspace !== 'comparison') requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })); }} />
-      {favoritesOpen && <FavoriteOfferingsPanel favoriteOfferings={favoriteOfferings} onProductOpen={showFavoriteProduct} comparisonItems={comparisonItems} onToggleComparison={toggleComparisonItem} comparisonMessage={comparisonSelection.scope === savedOfferings.orderScope ? comparisonSelection.message : ''} onCompare={() => { setFavoritesOpen(false); setFavoriteDetail(null); selectWorkspace('comparison'); requestAnimationFrame(() => { window.scrollTo({ top: 0, behavior: 'instant' }); document.getElementById('favorite-comparison-title')?.focus({ preventScroll: true }); }); }} onClose={() => setFavoritesOpen(false)} />}
+      <AgentChat panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen && canUseTools} onOpenChange={value => { if (value) requestTool('agent'); else { setAgentOpen(false); setPendingTool(null); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
+        onHomeSelect={() => { setPendingTool(null); setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('prices'); }}
+        comparisonSelected={workspace === 'comparison'} costSelected={workspace === 'cost'} onCostSelect={() => requestTool('cost')}
+        favoritesOpen={favoritesOpen && canUseTools} favoriteCount={savedOfferings.favorites.length} onFavoritesToggle={() => { if (favoritesOpen && canUseTools) { setFavoritesOpen(false); setFavoriteDetail(null); } else requestTool('favorites'); }} />
+      {favoritesOpen && canUseTools && <FavoriteOfferingsPanel favoriteOfferings={favoriteOfferings} onProductOpen={showFavoriteProduct} comparisonItems={comparisonItems} onToggleComparison={toggleComparisonItem} comparisonMessage={comparisonSelection.scope === savedOfferings.orderScope ? comparisonSelection.message : ''} onCompare={() => { setFavoritesOpen(false); setFavoriteDetail(null); selectWorkspace('comparison'); requestAnimationFrame(() => { window.scrollTo({ top: 0, behavior: 'instant' }); document.getElementById('favorite-comparison-title')?.focus({ preventScroll: true }); }); }} onClose={() => setFavoritesOpen(false)} />}
     </div>
   );
 }
