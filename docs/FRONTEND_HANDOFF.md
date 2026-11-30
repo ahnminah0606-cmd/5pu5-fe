@@ -451,3 +451,5 @@ AgentChat의 첫 질문 목록을 메시지 영역 뒤/입력 form 바로 앞으
 
 
 **2026-11-30 main PR 준비:** 사용자 요청으로 미커밋 원가 예시/엑셀 출처·경고·GPU 선택, 채팅 입력창/FAQ, 인트로 글자 등장, 즐겨찾기 별도 비교 페이지와 최신 버튼 수정을 ui-evolution에 모아 PR로 제출한다. 로컬 전체 테스트 257개와 빌드·diff 검사를 통과했다. 팀 main 최신 f45a51d를 이미 포함하며 추가 병합은 필요 없다. PR check는 테스트와 docker build만 수행하고 publish/propose는 main push일 때만 실행됨을 확인했다. BE 운영 배포 완료 연락 전까지 FE main 병합·auto-merge·운영 배포를 하지 않는다. 원가 스위치와 런타임 설정은 유지한다. 팀 공유의 BE #81/infra #20 진행 상태는 FE가 독립 검증한 결과와 구분한다.
+
+**2026-11-30 PR #7 CI 초기 환경 수정:** PR의 첫 CI에서 npm ci 후 `.cache`가 없는 새 환경 때문에 costCalculationFlow/costMarketPosition/costRecords 렌더 테스트가 ENOENT로 실패했고 Docker는 건너뛰었다. 같은 전제를 가진 summaryView/favoriteOrderStorage까지 각 테스트가 mkdir recursive 후 mkdtemp하도록 수정했다. 앱·운영 설정은 변경하지 않았으며 로컬 257개 재통과. https://github.com/5PU5/frontend/pull/7 은 BE 운영 배포 대기 상태로 병합/자동 병합하지 않는다.

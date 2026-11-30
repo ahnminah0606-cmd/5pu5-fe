@@ -1,8 +1,9 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+await mkdir('node_modules/.cache', { recursive: true });
 const directory = await mkdtemp(`${process.cwd()}/node_modules/.cache/cost-flow-`);
 after(() => rm(directory, { recursive: true, force: true }));
 await build({ stdin: { contents: `import {createElement} from 'react'; import {renderToStaticMarkup} from 'react-dom/server';

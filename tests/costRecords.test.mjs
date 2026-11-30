@@ -1,8 +1,9 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+await mkdir('node_modules/.cache', { recursive: true });
 const directory = await mkdtemp(`${process.cwd()}/node_modules/.cache/cost-records-`);
 after(() => rm(directory, { recursive: true, force: true }));
 // 작은 훅 실행기로 실제 컴포넌트의 클릭·비동기 응답·목록 재조회를 확인한다.
