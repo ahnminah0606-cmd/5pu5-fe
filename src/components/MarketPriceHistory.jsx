@@ -93,7 +93,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
       : ''}</span>
     <PriceDataState state={chartState}>
       <div className="market-history-unit">USD / GPU 1장 / 1시간 · {favoriteSeries.length ? `시장 ${cadence.label} 중앙값 · 상품 ${cadence.label} 단가` : `${cadence.label} 중앙값`} · {cadence.dateLabel}</div>
-      <PriceHistoryPlot compact={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
+      <PriceHistoryPlot compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
         interval={cadence.interval} timeZone={cadence.timeZone} snapshotDate={snapshotDate} months={months} description={`${model} 시장 가격 추이`} />
     </PriceDataState>
   </div>;

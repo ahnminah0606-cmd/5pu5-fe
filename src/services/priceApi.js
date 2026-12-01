@@ -142,7 +142,7 @@ export function normalizePriceResponse(resource, data) {
         configIds.add(config.id);
       });
       return { id: row.id, name: row.name, prices: row.prices, configurations,
-        logo: safeUrl(row.logo_url) || localProviderLogo(row.id), sourceUrl: safeUrl(row.source_url),
+        logo: safeUrl(row.logo_url) || localProviderLogo(row.id, row.name), sourceUrl: safeUrl(row.source_url),
         checkedAt: row.fetched_at || null, status: statuses[row.availability] || 'Not reported' };
     });
   }

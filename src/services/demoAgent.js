@@ -1,14 +1,26 @@
 // # 2026-11-10 | 화면 확인용 답변. 실제 AI 호출과 분리하며 데모 데이터만 사용
 import { demoPrices } from './demoPrices.js';
+import { agentConversationModel } from '../utils/agentQuestionCatalog.js';
 import { getModelPriceSample, historiesByModel } from './modelData.js';
 
 const money = value => `$${value.toFixed(2)}`;
 export function createDemoAnswer(message, context) {
-  const model = context.gpu_model;
+  const model = agentConversationModel(context.gpu_model, [{role:'user',content:message}]);
+  if (!model) return '비교할 GPU 모델을 하나씩 정확한 모델명으로 알려 주세요.';
   const sample = demoPrices[model] || getModelPriceSample(model);
   const history = historiesByModel[model];
   const rows = history?.rows || [];
   const unit = 'USD / GPU 1장 / 1시간';
+  if (/전기료|메모리 가격|사라진|단종|고객 제안가|내 원가|5년|지난주와 지난달/.test(message)) {
+    return '이 화면은 고정된 예시 데이터로 질문 흐름을 확인하는 환경입니다. 이 질문에 필요한 약정·비용 시계열·상품 이력·개인 원가 분석 결과는 제공하지 않습니다. 실제 Agent 연결 환경에서 확인해 주세요.';
+  }
+  if (/시장가격|가격 분포/.test(message)) {
+    const prices = (sample.offers || []).map(row => row.price).filter(Number.isFinite).sort((a,b) => a-b);
+    if (!prices.length) return `${model}의 화면 확인용 가격 표본이 없습니다.`;
+    const middle = Math.floor(prices.length / 2);
+    const median = prices.length % 2 ? prices[middle] : (prices[middle-1] + prices[middle]) / 2;
+    return `${model} 화면 확인용 On-Demand 표본입니다. 실제 현재 시장가격이 아닙니다.\n\n가격 범위: ${money(prices[0])} ~ ${money(prices.at(-1))}\n중앙값: ${money(median)}\n표본: ${prices.length}개 상품 구성\n\n기준: ${unit}\n리전·구성·관측 시각이 다른 예시를 포함하므로 실제 제안가의 근거로 사용할 수 없습니다.`;
+  }
   if (/최저가|사업자/.test(message)) {
     const billing = context.billing_type || 'on_demand';
     const offers = billing === 'on_demand' ? sample.offers : (sample.billingOffers?.[billing] || []);
@@ -38,11 +50,6 @@ export function createDemoAnswer(message, context) {
 
 export async function sendDemoMessage({ message, context, conversationId, signal }) {
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  const history = historiesByModel[context.gpu_model]?.rows || [];
-  const sample = demoPrices[context.gpu_model] || getModelPriceSample(context.gpu_model);
-  const suggestions = [
-    !/최저가|사업자/.test(message) && sample.offers?.some(row => Number.isFinite(row.price)) ? `${context.gpu_model} 최저가 사업자는 어디인가요?` : null,
-    !/최근|변했|추이/.test(message) && history.some(row => row.billing_type === 'ON_DEMAND') ? `${context.gpu_model} 최근 가격은 어떻게 변했나요?` : null,
-  ].filter(Boolean);
-  return { answer: createDemoAnswer(message, context), conversationId: conversationId || crypto.randomUUID(), sources: [], suggestedQuestions: suggestions, memoryResetReason: null };
+  // 화면 확인용 연계 질문은 Agent의 팀 질문 목록에서 고른다.
+  return { answer: createDemoAnswer(message, context), conversationId: conversationId || crypto.randomUUID(), sources: [], suggestedQuestions: [], memoryResetReason: null };
 }

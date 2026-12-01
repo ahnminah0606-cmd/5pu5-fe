@@ -33,7 +33,6 @@ export default function DataStoryScene({ kind, active }) {
         </> : <>
           <div className="data-story-copy data-story-brand"><img src="/assets/story/wordmark.svg" width="500" height="180" alt="5PUS" /></div>
           <div className="data-story-cat" aria-hidden="true"><div className="data-story-cat-sprite" /></div>
-          <div className="data-story-controls"><span /><button type="button" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}>처음으로</button></div>
         </>}
       </div>
     </div>

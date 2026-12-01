@@ -126,3 +126,17 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
   .gpu-preview-shell.is-agent-open > .gpu-navigation .theme-toggle { display: none; }
   .gpu-preview-shell > .gpu-navigation:not(:has(.gpu-account-button)) { padding-right: 16px; }
 }
+
+/* 제목과 숫자는 유지하고 그래프의 세로 영역만 넓힌다. */
+@media (min-width: 1024px) {
+  @container (min-width: 881px) {
+    .price-dashboard-content .price-chart-grid { grid-auto-rows: 450px; }
+    .price-history-card [data-slot="card-content"] { display:flex;flex-direction:column; }
+    .price-history-card .market-history { display:flex;flex:1;min-height:0;flex-direction:column; }
+    .price-history-card .market-history-plot.fills-container { flex:1;min-height:0;width:100%;margin-inline:0; }
+    .price-history-card .fills-container .market-history-svg { width:100%;height:100%; }
+  }
+}
+
+/* 약정 기간 값은 펼침 아이콘 옆 오른쪽 기준으로 정렬한다. */
+.gpu-preview-shell .history-term-field [data-slot="select-value"] { justify-content: flex-end; text-align: right; }

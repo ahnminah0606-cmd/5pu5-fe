@@ -75,7 +75,7 @@ export default function FavoriteOfferingsPanel({ favoriteOfferings, onClose, com
     <div className="favorites-panel-filter"><label htmlFor={`${id}-model`}>GPU 모델</label><select id={`${id}-model`} value={activeModel} onChange={event => setModel(event.target.value)}>
       <option value="all">전체 모델</option>{models.map(value => <option key={value} value={value}>{value}</option>)}
     </select></div>
-    {onCompare && <div className="favorite-comparison-launch"><p id={`${id}-comparison-help`}>상품을 눌러 선택·해제</p><button type="button" onClick={onCompare}>비교하기 <strong>{comparisonItems.length}/3</strong></button>{comparisonMessage && <p className="favorite-comparison-message" role="status">{comparisonMessage}</p>}</div>}
+    {onCompare && <div className="favorite-comparison-launch"><p id={`${id}-comparison-help`}>상품을 눌러 선택·해제</p><button type="button" onClick={onCompare} aria-label={`선택 상품 ${comparisonItems.length}개, 최대 3개 비교 보기`}><strong>{comparisonItems.length}/3</strong></button>{comparisonMessage && <p className="favorite-comparison-message" role="status">{comparisonMessage}</p>}</div>}
     <div className="favorites-panel-content">
       <FavoriteSyncNotice state={favoriteOfferings} />
       {orderSaveError && <p className="favorites-panel-notice" role="alert">순서를 브라우저에 저장하지 못했어요. 지금 열린 목록에만 적용됩니다.</p>}
@@ -107,6 +107,6 @@ export default function FavoriteOfferingsPanel({ favoriteOfferings, onClose, com
       </ul>}
       {state.results.some(result => result.status === 'error') && <p className="favorites-panel-notice">일부 상품 정보를 확인하지 못했어요. <button type="button" onClick={state.retry}>다시 확인</button></p>}
     </div>
-    <footer><p>USD / GPU 1장 / 1시간 · {favoriteOfferings.storageMode === 'server' ? '로그인 계정에 저장' : favoriteOfferings.storageMode === 'checking' ? '로그인 확인 중' : '이 브라우저에 저장'}</p><p>목록 순서는 이 브라우저에만 저장되며, 다른 기기에는 반영되지 않아요.</p><details className="favorite-order-instructions"><summary>순서 변경 안내</summary><p id={`${id}-order-help`}>손잡이를 끌어 순서를 바꾸세요. 키보드는 손잡이에 초점을 둔 뒤 ↑·↓ 또는 Home·End를 사용하세요. 모델 필터에서는 보이는 상품끼리 이동합니다.</p></details></footer>
+    <footer><p>USD / GPU 1장 / 1시간 · {favoriteOfferings.storageMode === 'server' ? '로그인 계정에 저장' : favoriteOfferings.storageMode === 'checking' ? '로그인 확인 중' : '이 브라우저에 저장'}</p><details className="favorite-order-instructions"><summary>순서 변경 안내</summary><p id={`${id}-order-help`}>손잡이를 끌어 순서를 바꾸세요. 키보드는 손잡이에 초점을 둔 뒤 ↑·↓ 또는 Home·End를 사용하세요. 모델 필터에서는 보이는 상품끼리 이동합니다.</p></details></footer>
   </section>;
 }

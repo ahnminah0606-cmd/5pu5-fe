@@ -224,3 +224,9 @@
 .agent-panel-resize-handle:focus-visible { outline:2px solid var(--history-on-demand);outline-offset:2px;border-radius:6px; }
 .is-agent-resizing,.is-agent-resizing * { cursor:col-resize!important;user-select:none!important; }
 .is-agent-resizing .gpu-workspace-page { transition:none; }
+
+/* 첫 질문은 목적을 고른 뒤 GPU 모델을 선택한다. */
+.agent-entry-models { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.agent-chat-faq .agent-entry-models button { margin:0;padding:12px 8px;border:1px solid var(--theme-line);border-radius:8px;background:var(--theme-surface);text-align:center;font-size:14px;line-height:1.5; }
+.agent-chat-faq .agent-entry-models button:hover { background:var(--theme-soft); }
+.agent-chat-faq .agent-entry-back { width:auto;margin:10px 0 0;padding:6px 0;border:0;background:transparent;color:var(--theme-secondary);font-size:13px; }

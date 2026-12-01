@@ -9,7 +9,7 @@ import PriceSummary from './components/PriceSummary.jsx';
 import MarketPriceHistory from './components/MarketPriceHistory.jsx';
 import ProviderList from './components/ProviderList.jsx';
 import AgentChat from './components/AgentChat.jsx';
-import { clampAgentPanelWidth } from './utils/agentPanelWidth.js';
+import { agentPanelDefault, clampAgentPanelWidth } from './utils/agentPanelWidth.js';
 import FavoriteOfferingsPanel from './components/FavoriteOfferingsPanel.jsx';
 import FavoriteComparisonWorkspace from './components/FavoriteComparisonWorkspace.jsx';
 import FavoriteProductWorkspace from './components/FavoriteProductWorkspace.jsx';
@@ -46,10 +46,12 @@ export default function App() {
   const [opening, setOpening] = useState(false);
   // # 2026-11-20 | 채팅 열림을 화면과 공유해 넓은 화면에서만 패널 자리를 확보
   const [agentOpen, setAgentOpen] = useState(false);
+  const [costResultsOpen, setCostResultsOpen] = useState(() => window.location.hash === '#cost-calculator');
+  const [costPanelWidth, setCostPanelWidth] = useState(agentPanelDefault);
   const [agentPanelWidth, setAgentPanelWidth] = useState(360);
   const [agentResizing, setAgentResizing] = useState(false);
   useEffect(() => {
-    const fit = () => setAgentPanelWidth(width => clampAgentPanelWidth(width, window.innerWidth));
+    const fit = () => { setAgentPanelWidth(width => clampAgentPanelWidth(width, window.innerWidth));setCostPanelWidth(width => clampAgentPanelWidth(width, window.innerWidth)); };
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
   }, []);
@@ -86,7 +88,7 @@ export default function App() {
   }
   // 로그인은 공통 중앙 팝업에서만 한다. 성공하면 처음 요청한 도구로 이어간다.
   function enterTool(tool) {
-    setPendingTool(null); setAgentOpen(tool === 'agent'); setFavoritesOpen(tool === 'favorites');
+    setPendingTool(null); setAgentOpen(tool === 'agent'); setFavoritesOpen(tool === 'favorites'); setCostResultsOpen(tool === 'cost');
     if (tool === 'cost') selectWorkspace('cost');
     if (tool === 'picker') showProductPicker();
     if (tool === 'favorites') { setFavoriteDetail(null); selectWorkspace('comparison'); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })); }
@@ -198,7 +200,7 @@ export default function App() {
   }
 
   return (
-    <div className={`gpu-preview-shell${canUseTools && (agentOpen || favoritesOpen) ? ' is-agent-open' : ''}${agentResizing ? ' is-agent-resizing' : ''}`} style={{ '--agent-panel-width': agentOpen ? `${agentPanelWidth}px` : undefined }}>
+    <div className={`gpu-preview-shell${canUseTools && (agentOpen || favoritesOpen || (workspace === 'cost' && costResultsOpen)) ? ' is-agent-open' : ''}${agentResizing ? ' is-agent-resizing' : ''}`} style={{ '--agent-panel-width': agentOpen ? `${agentPanelWidth}px` : workspace === 'cost' && costResultsOpen ? `${costPanelWidth}px` : undefined }}>
       <GpuNavigation
         models={models}
         selectedGpu={selectedGpu}
@@ -248,7 +250,7 @@ export default function App() {
           {workspace === 'picker' && canUseTools && <ProviderList model={selectedGpu} filters={currentFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings} comparisonPicker comparisonItems={comparisonItems} onToggleProduct={toggleComparisonItem} onCompareProducts={showFavoriteComparison} onProductOpen={showFavoriteProduct} comparisonNotice={comparisonSelection.scope === recentScope ? comparisonSelection.message : ''} />}
         </div>
         <div className="workspace-panel" role="region" id="workspace-cost" aria-label="원가계산" hidden={workspace !== 'cost' || !canUseTools}>
-          <CostCalculatorWorkspace models={models} defaultModel={selectedGpu} />
+          <CostCalculatorWorkspace active={workspace === 'cost' && canUseTools} panelWidth={costPanelWidth} onPanelWidthChange={setCostPanelWidth} onResizeStateChange={setAgentResizing} models={models} defaultModel={selectedGpu} resultsOpen={costResultsOpen} onResultsOpenChange={value => { setCostResultsOpen(value); if (value) { setAgentOpen(false);setFavoritesOpen(false); } }} />
         </div>
         <div className="workspace-panel" role="region" id="workspace-comparison" aria-label={favoriteDetailItem ? '상품 상세' : '상품 비교'} hidden={workspace !== 'comparison' || !canUseTools}>
           {favoriteDetailItem ? <FavoriteProductWorkspace key={favoriteOfferingKey(favoriteDetailItem)} item={favoriteDetailItem} selected={comparisonItems.some(item => favoriteOfferingKey(item) === favoriteOfferingKey(favoriteDetailItem))} onToggleComparison={toggleComparisonItem} onCompare={showFavoriteComparison} notice={comparisonSelection.scope === recentScope ? comparisonSelection.message : ''} /> : <FavoriteComparisonWorkspace items={comparisonItems} recentItems={recentOfferings.items} onToggleRecent={toggleComparisonItem} onOpenRecent={showFavoriteProduct} recentStorageError={recentOfferings.storageError} notice={comparisonSelection.scope === recentScope ? comparisonSelection.message : ''} onRemove={toggleComparisonItem} onOpenFavorites={showProductPicker} />}

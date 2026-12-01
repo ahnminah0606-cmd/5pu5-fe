@@ -5,6 +5,8 @@ import { agentPanelMinimum, agentPanelDefault, agentPanelMaximum, clampAgentPane
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import AgentSuggestions from './AgentSuggestions.jsx';
+import { agentEntryQuestions, agentEntryQuestion, agentFollowupQuestions } from '../utils/agentQuestionCatalog.js';
+import { GPU_MODELS } from '../utils/gpuModels.js';
 import useAuthSession from '../hooks/useAuthSession.js';
 import { isAgentPreview } from '../services/agentApi.js';
 
@@ -18,6 +20,10 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
   const session = useAuthSession();
   const authorized = isAgentPreview || session.status === 'signed-in';
   const [input, setInput] = useState('');
+  const [entryIntent, setEntryIntent] = useState(null);
+  const entryChoices = useRef(null);
+  useEffect(() => { entryChoices.current?.querySelector('button')?.focus({preventScroll:true}); }, [entryIntent]);
+  useEffect(() => { setEntryIntent(null); }, [session.revision]);
   const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 600px)').matches);
   const dialog = useRef(null);
   const resizeGesture = useRef(null);
@@ -31,12 +37,7 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
   const launcher = useRef(null);
   const restoreFocus = useRef(false);
   const bottom = useRef(null);
-  // # 2026-11-10 | 추천 질문은 클릭 즉시 전송하고 대화에 답변 표시
-  const questions = [
-    `${model} 최저가 사업자는 어디인가요?`,
-    `${model} 1년·3년 약정 가격을 비교해 주세요.`,
-    `${model} 최근 가격은 어떻게 변했나요?`,
-  ];
+  // 목적과 모델을 고른 뒤 구체적인 첫 질문을 전송한다.
   // # 2026-11-10 | 선택 조건은 데모용. 실제 AI 서버에는 질문 본문만 전송
   const chat = useAgentChat({
     gpu_model: model,
@@ -133,17 +134,22 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
           {message.status === 'failed' && <small>답변 미완료</small>}
           {message.status === 'completed' && message.memoryResetReason && <small>이전 대화 기억이 초기화되어 새 대화로 답변했어요.</small>}
           {message.sources?.length > 0 && <ul>{message.sources.map((source, index) => <li key={`${source.url}-${index}`}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>{source.fetchedAt && <time> · {source.fetchedAt}</time>}</li>)}</ul>}
-          {message.role === 'assistant' && <AgentSuggestions message={message} latestId={chat.messages.at(-1)?.id} pending={chat.pending} onSelect={chat.send} />}
+          {message.role === 'assistant' && <AgentSuggestions message={message} latestId={chat.messages.at(-1)?.id} pending={chat.pending} fallbackQuestions={agentFollowupQuestions(model, chat.messages)} onSelect={chat.send} />}
         </div>)}
         <div ref={bottom} />
       </div>
       {chat.error && <p className="agent-chat-error" role="alert">{chat.error} <button type="button" onClick={chat.retry} disabled={chat.pending}>다시 시도</button></p>}
       {/* 입력창 가까이에서 고를 수 있게 하단에 둔다. 첫 질문을 보내면 숨겨 대화 공간을 확보한다. */}
       {!chat.messages.length && !chat.pending && <div className="agent-chat-faq">
-        <p>자주 묻는 질문</p>
-        <div className="agent-chat-faq-group">
-          {questions.map(question => <button key={question} type="button" disabled={chat.pending} onClick={() => { chat.send(question); }}><span>{question}</span><span aria-hidden="true">↗</span></button>)}
-        </div>
+        <p>{entryIntent ? '어떤 GPU를 보고 계세요?' : '어떤 가격이 궁금하세요?'}</p>
+        {entryIntent ? <>
+          <div ref={entryChoices} className="agent-entry-models" role="group" aria-label="GPU 모델 선택">
+            {GPU_MODELS.map(name => <button key={name} type="button" onClick={() => { const question = agentEntryQuestion(name, entryIntent); if (question) chat.send(question.prompt); }}>{name}</button>)}
+          </div>
+          <button type="button" className="agent-entry-back" onClick={() => setEntryIntent(null)}>다른 질문 고르기</button>
+        </> : <div ref={entryChoices} className="agent-chat-faq-group">
+          {agentEntryQuestions.map(question => <button key={question.id} type="button" onClick={() => setEntryIntent(question.id)}><span>{question.label}</span><span aria-hidden="true">↗</span></button>)}
+        </div>}
       </div>}
       <form className="agent-chat-form" onSubmit={async event => { event.preventDefault(); if (await chat.send(input)) setInput(''); }}>
         <div className="agent-chat-composer" data-state={chat.pending ? 'pending' : input.trim() ? 'ready' : 'empty'}>
