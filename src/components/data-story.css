@@ -78,3 +78,13 @@ html:has(#workspace-prices:not([hidden])):not([data-section-magnet]) { scroll-sn
   .data-story-headline > div { left: 50%; top: 50%; transform: translate(-50%, -50%) !important; }
   .data-story-intro .data-story-character { opacity: 1; animation: none !important; }
 }
+
+/* 데스크톱 자료 구역은 내용 높이를 사용해 장면 사이 빈 화면을 줄인다. */
+@media (min-width: 1024px) {
+  .data-story-intro { height: 180svh; }
+  .price-dashboard-content #workspace-prices > .gpu-section-stack > .gpu-content-section {
+    min-height: 0;
+    justify-content: flex-start;
+    padding-block: 56px 40px;
+  }
+}

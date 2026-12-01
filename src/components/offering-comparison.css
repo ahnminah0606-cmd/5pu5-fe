@@ -187,3 +187,12 @@
 .favorite-order-instructions summary { cursor:pointer;min-height:28px;display:flex;align-items:center;color:var(--theme-secondary); }
 .favorite-order-instructions summary::after { content:'+';margin-left:8px; }
 .favorite-order-instructions[open] summary::after { content:'−'; }
+
+/* 상세 데이터가 채워진 뒤에도 요약/사양의 위아래 기준선을 맞춘다. */
+.comparison-wide-detail-body { align-items:stretch; }
+.comparison-wide-detail-summary { align-self:stretch; }
+.comparison-wide-detail .provider-offering-fields { grid-auto-rows:minmax(44px,auto); }
+.comparison-wide-detail .provider-offering-fields > div:last-child:nth-child(odd) { grid-column:1/-1; }
+@container(min-width:881px) {
+  .comparison-wide-detail .provider-offering-fields > div:last-child:nth-child(odd) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}

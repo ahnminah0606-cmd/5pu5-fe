@@ -53,14 +53,7 @@ export default function GpuNavigation({ models = GPU_MODELS, selectedGpu, onGpuC
       <div className="gpu-navigation-actions">
         <ThemeToggle />
         {authEnabled && (session.status === 'signed-in' ? (
-          <details className="gpu-account-menu">
-            <summary className="gpu-account-button" aria-label={`${session.user?.display_name || '내 계정'} 계정 메뉴`}>
-              {session.user?.display_name || '내 계정'}
-            </summary>
-            <div className="gpu-account-popover">
-              <button type="button" onClick={() => session.logout()}>로그아웃</button>
-            </div>
-          </details>
+          <button type="button" className="gpu-account-button" onClick={() => session.logout()}>로그아웃</button>
         ) : (
           <button type="button" className="gpu-account-button" onClick={() => session.requireLogin()}
             disabled={session.status === 'checking' || session.status === 'loading'}>로그인</button>

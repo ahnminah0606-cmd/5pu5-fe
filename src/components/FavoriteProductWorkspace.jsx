@@ -12,7 +12,7 @@ export default function FavoriteProductWorkspace({ item, selected, onToggleCompa
   const state = usePriceData('offering', { gpu_model: item.model, offering_id: item.id });
   const data = state.status === 'success' ? state.data : null;
   return <section className="favorite-product-workspace" aria-labelledby="favorite-product-title">
-    <p className="favorite-product-eyebrow">즐겨찾기 상품 상세</p>
+    <p className="favorite-product-eyebrow">상품 상세</p>
     <div className="favorite-product-hero"><div className="favorite-product-logo"><ProviderLogo id={item.providerId} name={item.providerName}/></div><div>
       <p className="favorite-product-provider">{item.providerName}</p>
       <h1 id="favorite-product-title" tabIndex={-1}>{offeringName(item.name, item.model, item.gpu_count)}</h1>
@@ -25,6 +25,6 @@ export default function FavoriteProductWorkspace({ item, selected, onToggleCompa
       ['GPU 모델', item.model], ['GPU 수량¹', `${item.gpu_count}장`], ['메모리 / GPU 1장', data.memory_gb_per_gpu == null ? '미확인' : `${data.memory_gb_per_gpu}GB`],
       ['CPU', data.vcpu == null ? '미확인' : `${data.vcpu} vCPU`], ['RAM', data.ram_gb == null ? '미확인' : `${data.ram_gb}GB`],
       ['상품 전체 / 1시간 (USD)', money(data.node_price_usd_per_hour)], ['목록 상태', listingLabel(data.listing_status)], ['마지막 확인', lastCheckedLabel(data.fetched_at)?.replace('마지막 확인 ', '') || '미확인'],
-    ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p className="favorite-product-footnote">¹ GPU 수량은 즐겨찾기에 저장한 구성 기준이에요. 목록에서 내려간 상품은 마지막으로 확인된 정보일 수 있어요.</p></section>}
+    ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p className="favorite-product-footnote">¹ GPU 수량은 선택한 상품의 구성 기준이에요. 목록에서 내려간 상품은 마지막으로 확인된 정보일 수 있어요.</p></section>}
   </section>;
 }

@@ -35,8 +35,8 @@
 .favorite-comparison-table thead .provider-logo-image,.favorite-comparison-table thead .provider-logo-fallback { margin-bottom:20px;width:40px;height:40px; }
 .favorite-comparison-table thead th:first-child { vertical-align:bottom;padding-bottom:32px; }
 .favorite-comparison-price td { padding-block:28px 38px;font-size:32px; }
-.favorite-comparison-table tbody tr:nth-child(2)>*,.favorite-comparison-table tbody tr:nth-child(8)>* { border-top:1px solid var(--theme-line,#e5e7eb);padding-top:32px; }
-.favorite-comparison-table tbody tr:nth-child(7)>* { padding-bottom:32px; }
+.favorite-comparison-table tbody tr:nth-child(2)>*,.favorite-comparison-table tbody tr:nth-child(7)>* { border-top:1px solid var(--theme-line,#e5e7eb);padding-top:32px; }
+.favorite-comparison-table tbody tr:nth-child(6)>* { padding-bottom:32px; }
 .favorite-comparison-notes { border-top:1px solid var(--theme-line,#e5e7eb);padding-top:20px;margin-top:28px; }
 @media(max-width:700px) { .favorite-comparison-table thead strong {font-size:18px}.favorite-comparison-price td{font-size:26px}.favorite-comparison-table thead th {padding-inline:12px} }
 
@@ -49,7 +49,7 @@
 .favorite-comparison-table thead th { padding-top:40px;padding-bottom:36px; }
 .favorite-comparison-table tr>:first-child { width:160px;padding-inline:0 24px; }
 .favorite-comparison-table tbody tr:not(.favorite-comparison-price)>* { padding-block:20px;line-height:1.6; }
-.favorite-comparison-table tbody tr:nth-child(2)>*,.favorite-comparison-table tbody tr:nth-child(8)>* { padding-top:36px; }
+.favorite-comparison-table tbody tr:nth-child(2)>*,.favorite-comparison-table tbody tr:nth-child(7)>* { padding-top:36px; }
 .favorite-comparison-table tbody tr:nth-child(7)>*,.favorite-comparison-table tbody tr:last-child>* { padding-bottom:36px; }
 .favorite-comparison-notes { margin-top:8px;padding-top:24px; }
 @media(max-width:700px) {
@@ -97,10 +97,12 @@
 .favorite-side-product-tags { align-items:center;gap:8px;margin-top:10px; }
 .favorite-side-product-tags>span { padding:2px 8px;border-radius:999px;background:var(--theme-soft);color:var(--theme-secondary);font-size:12px;font-weight:500; }
 .favorite-side-product-tags>span[data-stock="in_stock"] { background:#e7f6ef;color:#16704b; }
-.favorite-side-product-tags>span:is([data-stock="preorder"],[data-stock="waitlist"]) { background:#fff1df;color:#ab5714; }
+.favorite-side-product-tags>span[data-stock="waitlist"] { background:#fff1df;color:#ab5714; }
 :root[data-theme="dark"] .favorite-side-product-tags>span[data-stock="in_stock"] { background:#1b3c31;color:#8ad7b3; }
-:root[data-theme="dark"] .favorite-side-product-tags>span:is([data-stock="preorder"],[data-stock="waitlist"]) { background:#443221;color:#efc28f; }
-.favorites-side-panel .favorite-side-product-footer .favorite-product-shortcut { display:grid;place-items:center;width:40px;min-height:40px;padding:8px;background:transparent;color:var(--history-on-demand); }
+:root[data-theme="dark"] .favorite-side-product-tags>span[data-stock="waitlist"] { background:#443221;color:#efc28f; }
+.favorites-side-panel .favorite-side-product-footer { justify-content:flex-end;text-align:right; }
+.favorite-side-product-facts,.favorite-side-product-tags { padding-right:40px; }
+.favorites-side-panel .favorite-selectable-product > .favorite-product-shortcut { position:absolute;right:10px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--history-on-demand); }
 .favorite-product-shortcut:hover { background:var(--theme-selected)!important; }
 .favorite-product-workspace { max-width:1000px;margin:auto;padding:64px 0 88px;color:var(--theme-text); }
 .favorite-product-eyebrow,.favorite-product-provider { color:var(--theme-secondary);font-size:15px;line-height:1.6; }
@@ -121,7 +123,7 @@
 .favorite-product-notice { color:var(--theme-secondary);font-size:14px;line-height:1.6; }
 .favorite-product-specifications { margin-top:64px;padding-top:32px;border-top:1px solid var(--theme-line); }
 .favorite-product-specifications h2 { font-size:22px;margin:0 0 24px; }
-.favorite-product-specifications dl { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;margin:0; }
+.favorite-product-specifications dl { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:112px;margin:0; }
 .favorite-product-specifications dl>div { display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding:20px 0; }
 .favorite-product-specifications dt { font-size:14px;color:var(--theme-secondary); }
 .favorite-product-specifications dd { margin:0;font-size:17px;text-align:right;overflow-wrap:anywhere; }
@@ -129,3 +131,124 @@
 @media(max-width:900px) { .favorite-product-hero { grid-template-columns:100px minmax(0,1fr);gap:24px; }.favorite-product-logo>img,.favorite-product-logo>.provider-logo-fallback { width:80px;height:80px; }.favorite-product-specifications dl{column-gap:24px} }
 @media(max-width:600px) { .favorite-product-workspace{padding-block:32px 48px}.favorite-product-eyebrow{margin-bottom:28px}.favorite-product-hero{grid-template-columns:minmax(0,1fr);gap:20px}.favorite-product-logo{justify-content:start}.favorite-product-workspace h1{font-size:28px}.favorite-product-price strong{font-size:38px}.favorite-product-specifications{margin-top:40px}.favorite-product-specifications dl{grid-template-columns:minmax(0,1fr)} }
 @media(prefers-reduced-motion:reduce) { .favorite-selectable-product{transition:none} }
+
+/* 최근 본 상품은 테두리 없이 비교표 아래에 둔다. */
+.favorite-comparison-workspace:has(.recent-offerings) .favorite-comparison-empty { min-height:280px;padding-block:48px; }
+.recent-offerings { margin-top:64px; }
+.recent-offerings h2 { margin:0;font-size:22px;font-weight:650;letter-spacing:-.025em; }
+.recent-offerings-note { margin:10px 0 0;font-size:14px;color:var(--theme-secondary);line-height:1.6; }
+.recent-offerings > ul { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px;list-style:none;margin:32px 0 0;padding:0; }
+.recent-offerings li { min-width:0;display:flex;flex-direction:column;align-items:flex-start; }
+.recent-offerings .provider-logo-image,.recent-offerings .provider-logo-fallback { width:48px;height:48px;margin:0 0 20px;border-radius:10px;object-fit:contain; }
+.recent-offerings li > strong { display:block;font-size:18px;line-height:1.5;overflow-wrap:anywhere; }
+.recent-offerings li > p { margin:6px 0 0;font-size:15px;line-height:1.6;overflow-wrap:anywhere; }
+.recent-offerings li > .recent-offering-contract { color:var(--theme-secondary);font-size:14px; }
+.recent-offering-price { margin-top:20px;display:flex;flex-direction:column;gap:6px; }
+.recent-offering-price b { color:var(--history-on-demand);font-size:26px;line-height:1.3;font-variant-numeric:tabular-nums; }
+.recent-offering-price small { font-size:12px;color:var(--theme-secondary);line-height:1.6; }
+.recent-offering-actions { display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:20px; }
+.recent-offering-actions button { border:0;border-radius:9px;min-height:42px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer; }
+.recent-offering-actions button:first-child { background:var(--history-on-demand);color:var(--theme-surface); }
+.recent-offering-actions button[aria-pressed="true"],.recent-offering-actions button+button { background:var(--theme-soft);color:var(--history-on-demand); }
+.recent-offering-actions button:focus-visible { outline:2px solid var(--history-on-demand);outline-offset:3px; }
+@media(max-width:700px) { .recent-offerings{margin-top:40px}.recent-offerings>ul{grid-template-columns:1fr;gap:36px}.recent-offerings h2{font-size:20px}.recent-offerings .provider-logo-image,.recent-offerings .provider-logo-fallback{margin-bottom:12px}.favorite-comparison-workspace:has(.recent-offerings) .favorite-comparison-empty{min-height:240px} }
+
+/* 비교에 담을 상품은 별도 본문에서 고른다. 가격 추이용 사업자 체크와 구분한다. */
+.product-picker-workspace { max-width:1000px;margin-inline:auto;padding:56px 0 80px; }
+.product-picker-workspace:focus { outline:none; }
+.product-picker-description { margin:16px 0;font-size:15px;line-height:1.7;color:var(--theme-secondary); }
+.is-product-picker .provider-section-heading { position:sticky;top:var(--dashboard-header-height,54px);z-index:5;background:var(--theme-surface);padding-block:16px; }
+.is-product-picker .provider-section-heading h2 { margin:0;font-size:30px;line-height:1.35; }
+.is-product-picker .provider-export-toolbar .product-picker-submit { min-height:44px;white-space:nowrap;background:#315efb;color:white;border:0;border-radius:10px;padding:10px 16px; }
+.is-product-picker .offering-comparison-grid { display:block; }
+.is-product-picker .comparison-selection-panel { border:0;background:transparent;box-shadow:none;padding:0;border-radius:0; }
+.is-product-picker .comparison-selection-scroll { overflow:visible;padding:0; }
+.is-product-picker .comparison-provider-list { padding:0; }
+.is-product-picker .comparison-provider-header { padding:0; }
+.is-product-picker .comparison-provider-toggle { min-height:96px;grid-template-columns:40px minmax(0,1fr) auto 20px;gap:20px;padding:22px 12px; }
+.is-product-picker .comparison-provider-toggle > img,.is-product-picker .comparison-provider-toggle > .provider-logo-fallback { width:40px;height:40px; }
+.is-product-picker .comparison-provider-caption strong { font-size:18px; }
+.is-product-picker .comparison-provider-caption small { font-size:13px;margin-top:6px; }
+.is-product-picker .comparison-provider-price { font-size:20px; }
+.is-product-picker .comparison-product-list { background:transparent; }
+.is-product-picker .comparison-product-detail { padding:20px 16px 20px 56px;min-height:108px; }
+.is-product-picker .comparison-product-info strong { font-size:16px; }
+.is-product-picker .comparison-product-info small { font-size:13px; }
+.is-product-picker .comparison-product-price { font-size:20px; }
+@media(max-width:600px) {
+ .product-picker-workspace{padding-block:32px 48px}
+ .is-product-picker .provider-section-heading{align-items:flex-start;gap:12px}
+ .is-product-picker .provider-section-heading h2{font-size:23px}
+ .is-product-picker .provider-export-toolbar .product-picker-submit{font-size:13px;padding:10px}
+ .is-product-picker .comparison-provider-toggle{grid-template-columns:32px minmax(0,1fr) auto 12px;gap:10px;padding-inline:0}
+ .is-product-picker .comparison-provider-toggle>img,.is-product-picker .comparison-provider-toggle>.provider-logo-fallback{width:32px;height:32px}
+ .is-product-picker .comparison-provider-caption strong{font-size:16px}
+ .is-product-picker .comparison-product-price{font-size:17px}
+ .is-product-picker .comparison-product-detail{padding-left:48px;padding-right:8px;gap:8px}
+}
+
+/* 상품 고르기도 즐겨찾기와 동일한 요약 카드를 사용한다. */
+.favorite-product-card .favorite-side-product-heading strong,.favorite-product-card .favorite-side-product-heading > div > span { color:var(--history-on-demand); }
+.favorite-product-card .favorite-side-product-footer { justify-content:flex-end;text-align:right; }
+.favorite-product-card.favorite-selectable-product > .favorite-product-shortcut { position:absolute;right:10px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--history-on-demand); }
+.favorite-product-card .provider-favorite-button[aria-pressed="false"] { color:var(--theme-muted); }
+.favorite-product-card .favorite-side-product-heading > .provider-favorite-button { flex-shrink:0;width:36px;min-height:44px; }
+.favorite-product-card .favorite-side-product-heading > .provider-logo-fallback { margin:0;font-size:16px;border-radius:8px; }
+.is-product-picker .comparison-product-list { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:8px 0 24px;background:transparent; }
+.is-product-picker .picker-product-item { min-width:0; }
+.is-product-picker .favorite-product-card { margin:0;height:100%;min-height:0;box-sizing:border-box;padding:20px 16px 12px;border:1px solid var(--theme-line,#e5e7eb);border-radius:12px; }
+.is-product-picker .favorite-product-card[data-comparison-selected="true"] { background:var(--theme-soft);border-color:var(--history-on-demand); }
+.is-product-picker .favorite-side-product-heading { align-items:flex-start; }
+.is-product-picker .favorite-side-product-heading strong { font-size:15px; }
+.is-product-picker .picker-product-name { display:block;border:0;background:transparent;padding:0;color:var(--theme-text);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer; }
+.is-product-picker .picker-product-name:focus-visible { outline:2px solid var(--history-on-demand);outline-offset:4px; }
+.is-product-picker .favorite-side-product-heading > div > span { font-size:13px;color:var(--theme-text); }
+.is-product-picker .favorite-side-product-facts,.is-product-picker .favorite-side-product-tags { margin-left:0;padding-right:0; }
+.is-product-picker .favorite-side-product-footer { margin-top:20px;font-size:20px;color:var(--theme-text); }
+.is-product-picker .favorite-side-product-footer > span { color:var(--theme-text); }
+.is-product-picker .provider-favorite-button { font-size:22px; }
+@media(min-width:701px) and (max-width:960px) { .is-product-picker .comparison-product-list{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media(max-width:700px) { .is-product-picker .comparison-product-list{grid-template-columns:minmax(0,1fr);gap:16px}.is-product-picker .favorite-product-card{min-height:0} }
+
+/* 확인용: 사업자 안에서 실제 상품 조건을 선택하고 저장한다. */
+.provider-config-picker { padding:16px 16px 18px;margin:4px 0 20px;border-top:1px solid var(--theme-line);border-bottom:1px solid var(--theme-line); }
+.provider-config-controls { display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap; }
+.provider-config-controls > label { flex:1 1 140px;display:flex;flex-direction:column;gap:10px;min-width:0;color:var(--theme-secondary);font-size:13px; }
+.provider-config-controls select { appearance:none;width:100%;min-height:44px;border:1px solid var(--theme-line);border-radius:8px;padding:10px 32px 10px 12px;font:inherit;font-size:14px;color:var(--theme-text);background-color:var(--theme-surface);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23868b94' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center; }
+.provider-config-controls select:focus-visible,.provider-config-picker button:focus-visible { outline:2px solid var(--history-on-demand);outline-offset:3px; }
+.provider-config-save { margin-left:auto;flex:0 0 170px;text-align:right; }
+.provider-config-save strong { display:block;font-size:20px;color:var(--theme-text); }
+.provider-config-save small { display:block;margin:4px 0 10px;font-size:11px;color:var(--theme-secondary); }
+.provider-config-save button { padding:10px 18px;min-height:40px;border:0;border-radius:8px;background:var(--history-on-demand);color:white;font:inherit;font-size:14px;font-weight:600;cursor:pointer; }
+.provider-config-save button[aria-pressed="true"] { background:var(--theme-soft);color:var(--theme-text); }
+.provider-config-save button:disabled { opacity:.5;cursor:not-allowed; }
+.provider-config-summary { margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:16px;color:var(--theme-secondary);font-size:13px; }
+.provider-config-summary > div { display:flex;gap:16px;flex-shrink:0; }
+.provider-config-summary button { border:0;background:transparent;padding:4px 0;color:var(--theme-text);font:inherit;cursor:pointer; }
+.provider-config-summary button[aria-pressed="true"] { color:var(--history-on-demand); }
+.provider-config-empty { padding:16px;color:var(--theme-secondary); }
+@media(max-width:700px) { .provider-config-picker{padding-inline:0}.provider-config-controls > label{flex-basis:calc(50% - 16px)}.provider-config-save{flex:1 1 100%;display:flex;align-items:center;gap:8px;text-align:left;flex-wrap:wrap}.provider-config-save small{margin:0;flex:1}.provider-config-save button{margin-left:auto}.provider-config-summary{align-items:flex-start;flex-direction:column;gap:12px} }
+
+/* 계약은 가격보다 먼저 읽히게 하며, 확인된 조건이 다를 때만 강조한다. */
+.favorite-comparison-table thead .favorite-comparison-contract { display:inline-block;margin-top:14px;padding:6px 10px;border-radius:6px;font-size:14px;line-height:1.5;color:var(--theme-secondary,#767982); }
+.favorite-comparison-table thead .favorite-comparison-contract[data-different="true"] { color:#8a5b25;background:#fbf3e8; }
+.favorite-comparison-table thead .favorite-contract-difference { margin:0;font-size:13px;color:#8a5b25; }
+:root[data-theme="dark"] .favorite-comparison-table thead .favorite-comparison-contract[data-different="true"] { color:#e9bd87;background:#362c21; }
+:root[data-theme="dark"] .favorite-comparison-table thead .favorite-contract-difference { color:#e9bd87; }
+
+/* 예약 판매는 작은 연노랑 표식과 짙은 글씨로 구분한다. */
+.favorite-side-product-tags>span[data-stock="preorder"] { padding:0 4px;border-radius:2px;background:transparent;color:#514200;font-size:12px;line-height:20px;font-weight:500; }
+:root[data-theme="dark"] .favorite-side-product-tags>span[data-stock="preorder"] { background:transparent;color:#514200; }
+
+.favorite-comparison-empty h2 { margin:0 0 28px; }
+
+.favorites-side-panel .favorite-comparison-launch > button { padding:4px 0 4px 8px;min-height:32px;background:transparent;color:var(--theme-text,#111318);border-radius:0;box-shadow:none; }
+.favorites-side-panel .favorite-comparison-launch > button strong { margin:0;font-weight:500; }
+
+.provider-config-summary .provider-config-favorite { color:var(--theme-secondary);font-size:13px; }
+.provider-config-save .provider-config-compare[aria-pressed="true"] { color:var(--history-on-demand);background:var(--theme-soft); }
+
+.favorite-side-product-tags:has(>span[data-stock="preorder"]) { align-items:baseline; }
+
+.favorite-side-product-tags>span[data-stock="preorder"] { position:relative;isolation:isolate; }
+.favorite-side-product-tags>span[data-stock="preorder"]::before { content:"";position:absolute;inset:-2px 0 2px;z-index:-1;border-radius:2px;background:#fffceb; }

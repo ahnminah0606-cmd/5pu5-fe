@@ -19,7 +19,7 @@ const notices = {
   },
   report: {
     title: '오류 제보',
-    paragraphs: ['오류 제보 접수 채널은 준비 중입니다. 현재 이 화면에서 제보가 전송되지는 않습니다.', '오류를 발견하면 GPU 모델, 사업자, 리전·계약 조건, 표시된 가격, 확인 시각과 화면 캡처를 기록해 주세요. 접수 채널이 정해지면 이곳에 연결하겠습니다.'],
+    paragraphs: ['GPU 모델, 사업자, 리전·계약 조건, 표시된 가격, 확인 시각과 화면 캡처를 함께 보내 주시면 확인에 도움이 됩니다.'],
   },
 };
 
@@ -78,7 +78,7 @@ export default function Footer({ models = GPU_MODELS, onAbout, onGpuChange }) {
           <p>{apiMode ? '가격과 상품 정보는 공개된 자료를 바탕으로 제공합니다. 각 사업자의 가격 수집 출처는 가격 비교 목록의 ‘출처’ 링크에서 확인할 수 있습니다.' : '현재 표시된 가격은 시연용 자료입니다. 실제 이용 요금은 각 사업자에서 확인해 주세요.'}</p>
           <p>가격은 USD 기준 GPU 1장·1시간 단위로 비교합니다. 계약 조건과 갱신 시점에 따라 실제 청구 금액이 달라질 수 있습니다.</p>
           {apiMode && noticeOpen && <CollectionStatus />}
-        </> : notices[notice].paragraphs.map(text => <p key={text}>{text}</p>)}
+        </> : notice === 'report' ? <><p>오류를 발견하셨다면 <a href="mailto:5PU5@gmail.com">5PU5@gmail.com</a>으로 보내 주세요.</p>{notices.report.paragraphs.map(text => <p key={text}>{text}</p>)}</> : notices[notice].paragraphs.map(text => <p key={text}>{text}</p>)}
         {/* # 2026-11-09 | 그래프 출처·라이선스는 데이터 출처 안내에 모아 표시 */}
         {notice === 'source' && !apiMode && <p>B300·H100·H200 가격 추이: <a href={history.source} target="_blank" rel="noreferrer">GetDeploying, GPU rental price history</a> · <a href={history.license} target="_blank" rel="noreferrer">CC BY 4.0</a> · 기준 {history.snapshotDate}. 원본 주간 이력에서 계약 유형과 기간을 선택해 표시합니다. 회사별 가격은 GetDeploying과 GPU Finder에서 확인한 일부 공개 표본입니다.</p>}
       </dialog>

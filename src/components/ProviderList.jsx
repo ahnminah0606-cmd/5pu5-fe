@@ -20,7 +20,7 @@ const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['re
 // # 2026-11-17 | 공개 배포에서는 내보내기를 중단. 기존 코드는 개발 환경에서 유지
 const exportEnabled = import.meta.env?.DEV === true;
 
-export default function ProviderList({ model, filters, filterMetadataState, favoriteOfferings, distributionSelection, onClearDistribution }) {
+export default function ProviderList({ model, filters, filterMetadataState, favoriteOfferings, distributionSelection, onClearDistribution, onOfferingView, comparisonPicker = false, comparisonItems = [], onToggleProduct, onCompareProducts, onProductOpen, comparisonNotice }) {
   // # 2026-11-13 | 필터 적용 때 계약 탭 동기화. 이후 목록 탭은 독립적으로 선택 가능
   const selectionKey = JSON.stringify([model, filters.filterRevision, filters.comparisonBillingType]);
   const [tabSelection, setTabSelection] = useState(null);
@@ -51,10 +51,12 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
     if (detailTrigger.current?.isConnected) detailTrigger.current.focus({ preventScroll: true });
   }
   function showDetails(provider, configuration, trigger) {
+    if (comparisonPicker && onProductOpen) { onProductOpen(favoriteOffering(model, provider, configuration)); return; }
     if (activeDetail?.configuration.id === configuration.id && activeDetail?.provider.id === provider.id) {
       closeDetails();
       return;
     }
+    onOfferingView?.(favoriteOffering(model, provider, configuration));
     detailTrigger.current = trigger;
     setDetailSelection({ conditionKey: detailConditionKey, provider, configuration });
   }
@@ -126,11 +128,14 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
     catch { setExportError('다운로드하지 못했어요. 다시 시도해 주세요.'); }
     finally { setExporting(false); }
   }
-  return <div className={`provider-ranking${activeDetail ? ' has-detail' : ''}`}>
+  const productKeys = new Set(comparisonItems.map(favoriteOfferingKey));
+  return <div className={`provider-ranking${comparisonPicker ? ' is-product-picker' : ''}${activeDetail ? ' has-detail' : ''}`}>
     {/* # 2026-11-13 | 제목·엑셀 버튼을 같은 행에 배치해 음수 여백 없이 수직 중앙 정렬 */}
-    <div className="provider-section-heading"><h2 id="comparison-guide-title">가격 비교</h2>
+    <div className="provider-section-heading"><h2 id={comparisonPicker ? `${detailPanelId}-picker-title` : 'comparison-guide-title'}>{comparisonPicker ? '비교 상품 고르기' : '가격 비교'}</h2>
     <div className="provider-export-toolbar">
-      <Button variant="outline" onClick={exportExcel} disabled={!exportEnabled || exporting || state.status !== 'success' || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드'}</Button></div></div>
+      {comparisonPicker ? <button type="button" className="product-picker-submit" onClick={onCompareProducts}>선택 상품 비교 {comparisonItems.length}/3</button> : <Button variant="outline" onClick={exportExcel} disabled={!exportEnabled || exporting || state.status !== 'success' || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드'}</Button>}</div></div>
+    {comparisonPicker && <p className="product-picker-description">사업자를 펼쳐 조건을 고른 뒤 비교에 담아 주세요. 상품은 최대 3개까지 비교할 수 있어요.</p>}
+    {comparisonPicker && comparisonNotice && <p className="favorite-product-notice" role="status">{comparisonNotice}</p>}
     {/* # 2026-11-13 | 계약 탭별 전체 응답 집계. 조회 중에는 이전 개수 표시하지 않음 */}
     <p className="provider-result-count" role="status" aria-live="polite">{state.status === 'success' ? `사업자 ${counts.providers}곳 · 조회된 상품 구성 ${counts.configurations}개` : state.status === 'loading' ? '조회 결과 확인 중…' : '조회 결과를 확인하지 못했어요'}</p>
     {distributionSelection && <div className="provider-distribution-filter">
@@ -154,14 +159,14 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
           <PriceDataState state={state} empty={!ordered.length}>
             <ul className="comparison-provider-list">
               {ordered.map(provider => <ProviderComparisonGroup key={`${model}:${provider.id || provider.name}`} provider={provider} model={model} billingType={selectedTab} hideUnknown={hideUnknown}
-                selectedKeys={selectedKeys} detailSelection={activeDetail} detailPanelId={activeDetail ? detailPanelId : undefined} onShowDetails={showDetails}
+                selectedKeys={comparisonPicker ? productKeys : selectedKeys} onToggleProduct={comparisonPicker ? onToggleProduct : undefined} detailSelection={activeDetail} detailPanelId={activeDetail ? detailPanelId : undefined} onShowDetails={showDetails}
                 onToggleGroup={offerings => setSelections(current => toggleProviderComparison(current, offerings))} favoriteOfferings={favoriteOfferings} />)}
             </ul>
           </PriceDataState>
         </CardContent>
       </Card>
-      <OfferingComparisonHistory model={model} selections={selected} selectionCount={selectedCompanies.length} providers={state.status === 'success' ? providers : []} query={query} ready={metadataReady && state.status === 'success'}
-        onClear={() => setSelections(current => current.filter(item => item.model !== model))} />
+      {!comparisonPicker && <OfferingComparisonHistory model={model} selections={selected} selectionCount={selectedCompanies.length} providers={state.status === 'success' ? providers : []} query={query} ready={metadataReady && state.status === 'success'}
+        onClear={() => setSelections(current => current.filter(item => item.model !== model))} />}
     </div>
     {activeDetail && <OfferingDetails key={`${model}:${activeDetail.configuration.id}`} model={model} configuration={activeDetail.configuration}
       provider={activeDetail.provider} wide panelId={detailPanelId} onClose={closeDetails} />}

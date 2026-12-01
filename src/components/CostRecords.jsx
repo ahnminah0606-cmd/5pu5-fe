@@ -1,9 +1,10 @@
+import { costFxSourceLabel } from '../utils/costFx.js';
 import CostWarnings from './CostWarnings.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { costAmount, strategyLabels } from './CostCalculationResult.jsx';
 const billFields = [['facility_krw', '상면·전력·냉각'], ['network_krw', '네트워크'], ['operations_krw', '운영·부가서비스'], ['usage_krw', '종량·초과 요금'], ['billing_hours', '월 시간']];
 const valueText = (value, key) => value == null ? '미기재' : `${costAmount(value)}${key === 'billing_hours' ? '시간' : '원'}`;
-export default function CostRecords({ api, revision }) {
+export default function CostRecords({ api, revision, onRestore }) {
   const [page, setPage] = useState(0), [refresh, setRefresh] = useState(0), [list, setList] = useState({ status: 'loading' });
   const [detail, setDetail] = useState(null), [action, setAction] = useState(''), [error, setError] = useState(''), [deleteId, setDeleteId] = useState(null);
   const actionRequest = useRef(null);
@@ -54,8 +55,10 @@ export default function CostRecords({ api, revision }) {
     </>}
     {action === 'detail' && <p role="status">상세를 불러오는 중…</p>}{error && <p role="alert" className="cost-field-error">{error}</p>}
     {detail && <section className="cost-record-detail" aria-label="원가 기록 상세"><div className="cost-card-heading"><h3>{detail.label}</h3><button type="button" onClick={() => setDetail(null)} aria-label="원가 기록 상세 닫기">×</button></div>
+      {onRestore && <button type="button" className="cost-primary-button" onClick={() => onRestore(detail)}>입력값·결과 불러오기</button>}
       <p>{detail.input.gpu_model} · {detail.input.gpu_count}장 · 시간당 원가 {costAmount(detail.result.cost_per_gpu_hour_krw)}원 · 선택 전략 {strategyLabels[detail.selected_strategy] || '선택 없음'}</p>
       <p>권장 판매가 {costAmount(detail.result.recommended_price_krw)}원 · 선택 판매가 {costAmount(detail.selected_price_krw)}원 / GPU 1장 / 1시간</p>
+      {costFxSourceLabel(detail.fx_source,detail.fx_base_date) && <p className="cost-card-note">환율 출처: {costFxSourceLabel(detail.fx_source,detail.fx_base_date)}</p>}
       <CostWarnings warnings={detail.result.warnings} />
       <dl className="cost-example-assumptions">{[['GPU 1장 취득가', `${costAmount(detail.input.unit_price_krw)}원`], ['내용연수', `${detail.input.useful_life_months}개월`], ['서비스 가용률', `${costAmount(detail.input.availability_rate * 100)}%`], ['유상가동률', `${costAmount(detail.input.paid_utilization_rate * 100)}%`], ['목표 매출총이익률', `${costAmount(detail.input.target_margin_rate * 100)}%`], ['환율', `${costAmount(detail.input.fx_krw_per_usd)}원/USD`]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       <div className="cost-record-table-wrap"><table><caption>청구서 원본과 최종 계산 입력</caption><thead><tr><th scope="col">항목</th><th scope="col">엑셀 원본</th><th scope="col">최종 입력</th></tr></thead><tbody>
