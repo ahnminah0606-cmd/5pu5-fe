@@ -88,11 +88,3 @@ html:has(#workspace-prices:not([hidden])):not([data-section-magnet]) { scroll-sn
     padding-block: 56px 40px;
   }
 }
-
-/* 2026-12-03 | 데스크톱 가격 요약·그래프의 여백과 흐름을 유지하고 표시 위치만 24px 위로 이동 */
-@media (min-width: 761px) {
-  .price-dashboard-content #workspace-prices > .gpu-section-stack > #price-history.gpu-content-section {
-    position: relative;
-    top: -24px;
-  }
-}

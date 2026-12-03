@@ -1,3 +1,10 @@
+// 화면 상단 고정 내비게이션을 제외한 영역의 중앙에 콘텐츠를 맞춘다.
+export function centeredSectionScroll(top, height, viewportHeight, header) {
+  const available = viewportHeight - header;
+  const inset = Math.max(16, (available - height) / 2);
+  return Math.max(0, top - header - inset);
+}
+
 // # 2026-11-25 | 자료 장면 근처에서 손을 떼면 짧은 스프링으로 정렬한다.
 // 소개 전환도 이 컨트롤러만 처리한다. 진행 방향 뒤의 정지점으로 되끌지 않는다.
 export function sectionSnapTarget(targets, from, direction, viewportHeight, introExitReached = false) {
@@ -45,6 +52,14 @@ export function createSectionMagnet(workspace) {
       const detail = section.querySelector('.provider-ranking.has-detail');
       if (detail && detail.getBoundingClientRect().height > innerHeight - header - 24) return [];
       const element = detail || section;
+      if (section.id === 'price-history' && innerWidth > 760) {
+        const boxes = [...section.children].map(child => child.getBoundingClientRect()).filter(box => box.width > 0 && box.height > 0);
+        if (boxes.length) {
+          const top = Math.min(...boxes.map(box => box.top));
+          const bottom = Math.max(...boxes.map(box => box.bottom));
+          return [centeredSectionScroll(window.scrollY + top, bottom - top, innerHeight, header)];
+        }
+      }
       return [window.scrollY + element.getBoundingClientRect().top - offset];
     });
     const from = window.scrollY;
