@@ -1321,3 +1321,6 @@ html {
 
 .app-startup { min-height: 60vh; display: grid; place-content: center; gap: 16px; padding: 24px; color: var(--theme-text); text-align: center; }
 .app-startup button { padding: 10px 16px; border: 1px solid var(--theme-line); border-radius: 6px; background: var(--theme-soft); color: inherit; cursor: pointer; }
+
+/* 모델 필터가 열렸을 때는 계산 결과·Agent 사이드 패널보다 앞에 표시 */
+.gpu-preview-shell > .gpu-navigation:has(.gpu-hover-panel){z-index:90}
