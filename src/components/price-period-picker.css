@@ -1,0 +1,2 @@
+.gpu-preview-shell .price-dashboard-content .price-period-picker[data-slot="toggle-group"][data-spacing="0"]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:216px;max-width:100%;gap:4px;padding:3px;box-sizing:border-box}
+.gpu-preview-shell .price-dashboard-content .price-period-picker[data-slot="toggle-group"][data-spacing="0"]>button[data-slot="toggle-group-item"]{width:100%;min-width:0;margin:0;padding-inline:6px;box-sizing:border-box;justify-content:center}

@@ -3,6 +3,8 @@ import './account-menu.css';
 
 // 탈퇴 API 계약이 확정되기 전에는 삭제 요청을 보내지 않는다.
 export default function AccountMenu({ session, preview = false }) {
+  const name = session?.user?.display_name?.trim() || session?.user?.email?.trim() || '';
+  const initial = Array.from(name)[0]?.toLocaleUpperCase();
   const [menuOpen, setMenuOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -27,7 +29,7 @@ export default function AccountMenu({ session, preview = false }) {
     <div className="account-menu" ref={menu} onKeyDown={event => {
       if (event.key === 'Escape') { setMenuOpen(false); trigger.current?.focus(); }
     }}>
-      <button ref={trigger} className="gpu-account-button" type="button" aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(value => !value)}>계정</button>
+      <button ref={trigger} className="gpu-account-button gpu-profile-button" type="button" aria-label="계정 메뉴" title={name || '계정 메뉴'} aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(value => !value)}>{initial ? <span aria-hidden="true">{initial}</span> : <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>}</button>
       {menuOpen && <div className="account-menu-popover" id={menuId}>
         {!preview && <p>{session.user?.display_name || session.user?.email || '내 계정'}</p>}
         {preview && <a href="/previews/auth/">로그인·회원가입</a>}
