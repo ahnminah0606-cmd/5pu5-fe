@@ -1,3 +1,4 @@
+import { configurationPrice } from './priceCurrency.js';
 // # 2026-11-16 | 개별 상품의 현재 단가와 PRICE-002 상품별 주간 관측을 구분
 import { favoriteOfferingKey } from './favoriteOfferings.js';
 import { offeringName } from './offeringName.js';
@@ -40,13 +41,13 @@ export function favoriteGraphOffers(providers, favorites, model, hues, { term = 
     const id = favoriteOfferingKey({ model, id: row.id });
     const key = billingKeys[row.billing_type];
     if (!saved.has(id) || !validFavoriteHue(hues[id]) || visible[key] === false
-      || !Number.isFinite(row.normalized_price_usd_per_gpu_hour)
+      || !Number.isFinite(configurationPrice(row))
       || (row.billing_type === 'reserved' && term !== null && row.contract_months !== term)) return [];
     const catalogLogo = logoCatalog.find(item => item.name.toLowerCase() === provider.name.toLowerCase())?.logo;
     return [{ id, offeringId: row.id, providerId: provider.id || providerOptions.find(item => item.name.toLowerCase() === provider.name.toLowerCase())?.id || null,
       providerName: provider.name, logo: provider.logo || catalogLogo || null, productName: offeringName(row.name, model),
       model, gpuCount: row.gpu_count, memory: row.memory_gb_per_gpu, billingType: row.billing_type,
-      contractMonths: row.contract_months ?? null, key, price: row.normalized_price_usd_per_gpu_hour,
+      contractMonths: row.contract_months ?? null, key, price: configurationPrice(row),
       color: `hsl(${hues[id]} 68% var(--favorite-graph-lightness, 46%))` }];
   }));
 }

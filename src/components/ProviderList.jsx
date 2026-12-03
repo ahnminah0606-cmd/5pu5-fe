@@ -1,10 +1,17 @@
+import './provider-search.css';
+import ProviderListFilter from './ProviderListFilter.jsx';
+import { configurationPrice, displayPrice } from '../utils/priceCurrency.js';
+import StockIndicator from './StockIndicator.jsx';
+import { configurationMatchesQuery, sortProviders, listFilterCount } from '../utils/providerListControls.js';
 import FavoriteSyncNotice from './FavoriteSyncNotice.jsx';
 // # 2026-11-10 | 사업자 가격순 목록과 10개씩 더보기 표시
 import usePriceData from '../hooks/usePriceData.js';
-import { priceDataMode, providerPriceQuery } from '../services/priceApi.js';
+import { priceDataMode, providerPriceQuery, getPriceData } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
-import { downloadProviderWorkbook } from '../services/exportProviders.js';
+import { downloadMarketReport } from '../services/exportMarketReport.js';
+import { useChartCurrency } from './ChartCurrencyToggle.jsx';
+import { historyCadence } from '../utils/historyCadence.js';
 import { providerCounts } from '../utils/providerCounts.js';
 import ProviderComparisonGroup from './ProviderComparisonGroup.jsx';
 import OfferingComparisonHistory from './OfferingComparisonHistory.jsx';
@@ -17,28 +24,38 @@ import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.jsx';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card.jsx';
 
 const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'], ['custom', 'Custom']];
-// # 2026-11-17 | 공개 배포에서는 내보내기를 중단. 기존 코드는 개발 환경에서 유지
-const exportEnabled = import.meta.env?.DEV === true;
 
 export default function ProviderList({ model, filters, filterMetadataState, favoriteOfferings, distributionSelection, onClearDistribution, onOfferingView, comparisonPicker = false, comparisonItems = [], onToggleProduct, onCompareProducts, onProductOpen, comparisonNotice }) {
+  const display = useChartCurrency();
+  const listScope = JSON.stringify([model, { ...filters,currency:undefined,price:undefined,ranges:undefined }]);
+  const [listSelection, setListSelection] = useState(null);
+  const listFilters = listSelection?.scope === listScope ? { ...filters, ...listSelection.filters,currency:display.currency,ranges:filters.ranges,price:listSelection.filters.currency === display.currency ? listSelection.filters.price : filters.price } : filters;
+  const [sortOrder, setSortOrder] = useState('price-asc');
   // # 2026-11-13 | 필터 적용 때 계약 탭 동기화. 이후 목록 탭은 독립적으로 선택 가능
   const selectionKey = JSON.stringify([model, filters.filterRevision, filters.comparisonBillingType]);
   const [tabSelection, setTabSelection] = useState(null);
   const selectedTab = tabSelection?.key === selectionKey ? tabSelection.tab : filters.comparisonBillingType || 'all';
-  const setSelectedTab = tab => setTabSelection({ key: selectionKey, tab });
+  const setSelectedTab = tab => {
+    setTabSelection({ key: selectionKey, tab });
+    if (!['all', 'reserved'].includes(tab)) setListSelection(current => current?.scope === listScope
+      ? { ...current, filters: { ...current.filters, contractMonths: 'all' } } : current);
+  };
   const [stockSelection, setStockSelection] = useState({ key: '', hidden: false });
+  const [providerSearch, setProviderSearch] = useState('');
+  const normalizeName = value => value.normalize('NFKC').replace(/\s+/gu, '').toLocaleLowerCase('en-US');
+  const searchTerm = normalizeName(providerSearch);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
   // 임시 비교 상태는 모델별로 유지하며 localStorage 즐겨찾기에는 쓰지 않는다.
   const [selections, setSelections] = useState([]);
   const selectedCompanies = comparisonCompanies(selections.filter(item => item.model === model));
   const companyKeys = new Set(selectedCompanies.map(comparisonCompanyKey));
-  const conditionKey = JSON.stringify([model, filters, selectedTab]);
+  const conditionKey = JSON.stringify([model, listFilters, selectedTab]);
   // # 2026-11-24 | C안: 상세는 내부 스크롤 목록 밖, 두 비교 열 아래의 전체 폭에 표시한다.
   const detailPanelId = useId();
   const [detailSelection, setDetailSelection] = useState(null);
   const detailTrigger = useRef(null);
-  const detailConditionKey = JSON.stringify([conditionKey, stockSelection]);
+  const detailConditionKey = JSON.stringify([conditionKey, stockSelection, searchTerm]);
   const activeDetail = detailSelection?.conditionKey === detailConditionKey ? detailSelection : null;
   const activeDetailId = activeDetail?.configuration.id;
   useEffect(() => {
@@ -63,11 +80,11 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
   const knownStatuses = ['In stock', 'Out of stock', 'Pre-order', 'Waitlist'];
   // 전체 응답은 재고 선택지의 표시 여부만 판단한다. 숨김 결과가 비어도 토글을 유지한다.
   const metadataReady = filterMetadataState.status === 'success';
-  const allPriceState = usePriceData('providers', providerPriceQuery(model, filters, selectedTab, false), { enabled: metadataReady });
+  const allPriceState = usePriceData('providers', providerPriceQuery(model, listFilters, selectedTab, false), { enabled: metadataReady });
   const hasStockData = allPriceState.status === 'success'
     && (allPriceState.data || []).some(provider => knownStatuses.includes(provider.status));
   const hideUnknown = hasStockData && stockSelection.key === conditionKey && stockSelection.hidden;
-  const query = providerPriceQuery(model, filters, selectedTab, hideUnknown);
+  const query = { ...providerPriceQuery(model, listFilters, selectedTab, hideUnknown), currency:display.currency };
   // 재고 미확인 상품 제외 후 회사 시작가·구성 개수는 PRICE-003의 동일 응답을 사용한다.
   const knownPriceState = usePriceData('providers', query, { enabled: metadataReady && hideUnknown });
   const priceState = hideUnknown ? knownPriceState : allPriceState;
@@ -79,11 +96,12 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
   const providers = responseProviders.flatMap(provider => {
     const configurations = (provider.configurations || []).filter(row => (selectedTab === 'all' || row.billing_type === selectedTab)
       && (!hideUnknown || row.availability !== 'unknown')
+      && configurationMatchesQuery(row, query)
       && (row.billing_type !== 'reserved' || query.contract_months == null || row.contract_months === query.contract_months));
     if (!configurations.length) return [];
     const prices = {};
     for (const row of configurations) {
-      const price = row.normalized_price_usd_per_gpu_hour;
+      const price = configurationPrice(row, display.currency);
       if (Number.isFinite(price)) prices[row.billing_type] = Math.min(prices[row.billing_type] ?? Infinity, price);
       else if (!(row.billing_type in prices)) prices[row.billing_type] = null;
     }
@@ -101,30 +119,35 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
       : quote ? { type: quote[0], price: null } : { type: null, price: undefined };
   };
   // 서버가 상품 단위로 필터링한 뒤 반환한 대표 가격으로 정렬한다.
-  const ordered = [...providers].sort((a, b) => {
-    const first = offerFor(a).price;
-    const second = offerFor(b).price;
-    return (Number.isFinite(first) ? first : Infinity) - (Number.isFinite(second) ? second : Infinity)
-      || a.name.localeCompare(b.name);
-  });
+  const ordered = sortProviders(providers, sortOrder, provider => offerFor(provider).price);
+  const visibleProviders = ordered.filter(provider => normalizeName(provider.name).includes(searchTerm));
   const counts = providerCounts(ordered);
   const status = { 'In stock': '재고 있음', 'Out of stock': '품절', 'Pre-order': '예약 판매', 'Not reported': '재고 미확인', 'Waitlist': '대기' };
   async function exportExcel() {
-    if (!exportEnabled || exporting || state.status !== 'success' || !ordered.length) return;
+    if (exporting || display.currency !== 'USD' || state.status !== 'success' || !ordered.length) return;
     setExporting(true);
     setExportError('');
-    let exportRank = 0;
-    let lastPrice;
-    const rows = ordered.map((provider, index) => {
-      const { price, type } = offerFor(provider);
-      if (Number.isFinite(price) && price !== lastPrice) exportRank = index + 1;
-      lastPrice = price;
-      return { rank: Number.isFinite(price) ? exportRank : null, company: provider.name,
-        billing: tabs.find(([key]) => key === type)?.[1] || '', price: Number.isFinite(price) ? price : null,
-        priceStatus: Number.isFinite(price) ? '공개 시작 가격' : price === null ? '견적 문의' : '해당 요금 없음',
-        stock: status[provider.status] || '재고 미확인', source: provider.sourceUrl, checkedAt: provider.checkedAt || '' };
-    });
-    try { await downloadProviderWorkbook({ model, tab: selectedTab, hideUnknown, rows, query, favoritesOnly: false }); }
+    try {
+      const cadence = historyCadence(priceDataMode);
+      const reportQuery = distributionSelection ? { ...query,
+        price_min: Math.max(query.price_min ?? -Infinity, distributionSelection.range[0]),
+        price_max: Math.min(query.price_max ?? Infinity, distributionSelection.range[1]),
+      } : query;
+      const types = selectedTab === 'all' ? ['on_demand', 'spot', 'reserved'] : [selectedTab];
+      const requests = types.flatMap(type => type === 'reserved' && query.contract_months == null && filters.contractOptions?.length
+        ? filters.contractOptions.map(months => ({ type, months }))
+        : [{ type, months: type === 'reserved' ? query.contract_months : null }]);
+      const groups = await Promise.all(requests.map(async ({ type, months }) => {
+        const groupQuery = { ...reportQuery, billing_type: type, contract_months: months };
+        const [summary, history] = type === 'custom' ? [{ min: null, median: null, max: null }, { rows: [] }] : await Promise.all([
+          getPriceData('summary', groupQuery),
+          getPriceData('history', { ...groupQuery, period_months: 3, interval: cadence.interval, tz: cadence.timeZone, statistic: 'median' }),
+        ]);
+        return { type, months, summary, history, providers: ordered };
+      }));
+      await downloadMarketReport({ model, groups, mode: priceDataMode, query: reportQuery, hideUnknown,
+        currency: 'USD', factor: 1, periodMonths: 3, cadence, currentProviders: ordered });
+    }
     catch { setExportError('다운로드하지 못했어요. 다시 시도해 주세요.'); }
     finally { setExporting(false); }
   }
@@ -133,7 +156,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
     {/* # 2026-11-13 | 제목·엑셀 버튼을 같은 행에 배치해 음수 여백 없이 수직 중앙 정렬 */}
     <div className="provider-section-heading"><h2 id={comparisonPicker ? `${detailPanelId}-picker-title` : 'comparison-guide-title'}>{comparisonPicker ? '비교 상품 고르기' : '가격 비교'}</h2>
     <div className="provider-export-toolbar">
-      {comparisonPicker ? <button type="button" className="product-picker-submit" onClick={onCompareProducts}>선택 상품 비교 {comparisonItems.length}/3</button> : <Button variant="outline" onClick={exportExcel} disabled={!exportEnabled || exporting || state.status !== 'success' || !ordered.length}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드'}</Button>}</div></div>
+      {comparisonPicker ? <button type="button" className="product-picker-submit" onClick={onCompareProducts}>선택 상품 비교 {comparisonItems.length}/3</button> : <button type="button" className="provider-excel-download" onClick={exportExcel} disabled={exporting || state.status !== 'success' || !ordered.length || display.currency !== 'USD'} title={display.currency === 'USD' ? '현재 조건의 달러 가격 데이터 · 추이 최근 3개월' : '엑셀은 달러 보기에서 다운로드할 수 있어요'}>{exporting ? '다운로드 준비 중…' : '엑셀 다운로드'}</button>}</div></div>
     {comparisonPicker && <p className="product-picker-description">사업자를 펼쳐 조건을 고른 뒤 비교에 담아 주세요. 상품은 최대 3개까지 비교할 수 있어요.</p>}
     {comparisonPicker && comparisonNotice && <p className="favorite-product-notice" role="status">{comparisonNotice}</p>}
     {/* # 2026-11-13 | 계약 탭별 전체 응답 집계. 조회 중에는 이전 개수 표시하지 않음 */}
@@ -149,21 +172,52 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
       onValueChange={values => { if (values[0]) setSelectedTab(values[0]); }}>
       {tabs.map(([key, label]) => <ToggleGroupItem key={key} value={key}>{label}</ToggleGroupItem>)}
     </ToggleGroup>
+      <div className="provider-search-actions">
+        <div className="provider-search-field">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+          <input type="search" aria-label="사업자명 검색" placeholder="사업자명 검색" value={providerSearch} onChange={event => setProviderSearch(event.target.value)} />
+          {providerSearch && <button type="button" aria-label="사업자 검색 지우기" onClick={() => setProviderSearch('')}>×</button>}
+        </div>
       {hasStockData && <Button variant="ghost" className="provider-stock-toggle" aria-pressed={hideUnknown}
         onClick={() => setStockSelection({ key: conditionKey, hidden: !hideUnknown })}>재고 미확인 숨기기</Button>}
+      </div>
+    </div>
+    {searchTerm && state.status === 'success' && <p className="provider-search-count" role="status" aria-live="polite">검색 결과 {visibleProviders.length}곳</p>}
+    <div className="provider-list-tools">
+      <div className="provider-list-tool-buttons">
+        <ProviderListFilter key={listScope} model={model} filters={listFilters} metadata={filterMetadataState.data} billingType={selectedTab}
+          disabled={!metadataReady} onApply={values => {
+            if (values.contractMonths && values.contractMonths !== 'all') setSelectedTab('reserved');
+            setListSelection({ scope: listScope, filters: values });
+          }} />
+        <div className="provider-sort-control">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M7 4v16m-3-3 3 3 3-3M14 6h6m-6 6h4m-4 6h2"/></svg>
+          <select aria-label="사업자 정렬" value={sortOrder} onChange={event => setSortOrder(event.target.value)}>
+            <option value="price-asc">가격 낮은순</option><option value="price-desc">가격 높은순</option><option value="name">사업자명순</option>
+          </select>
+        </div>
+        {listSelection?.scope === listScope && listFilterCount(listFilters, filterMetadataState.data?.ranges) > 0 && <button type="button" className="provider-list-filter-clear" onClick={() => setListSelection(null)}>필터 해제</button>}
+      </div>
+      <div className="provider-stock-legend" aria-label="재고 상태 안내">
+          <span><StockIndicator value="in_stock" />재고 있음</span>
+          <span><StockIndicator value="preorder" />예약 판매·대기</span>
+          <span><StockIndicator value="out_of_stock" />품절</span>
+          <span><StockIndicator value="unknown" />미확인</span>
+        </div>
     </div>
     <div className="offering-comparison-grid">
       <Card as="section" className="comparison-selection-panel" aria-label="사업자별 상품">
         <CardHeader className="sr-only"><CardTitle>사업자별 상품</CardTitle></CardHeader>
         <CardContent className="comparison-selection-scroll" tabIndex={0} role="region" aria-label="사업자 상품 목록">
           <PriceDataState state={state} empty={!ordered.length}>
-            <ul className="comparison-provider-list">
-              {ordered.map(provider => <ProviderComparisonGroup key={`${model}:${provider.id || provider.name}`} provider={provider} model={model} billingType={selectedTab} hideUnknown={hideUnknown}
+            {searchTerm && !visibleProviders.length ? <div className="provider-search-empty" role="status"><strong>검색한 사업자가 없어요</strong><p>다른 이름으로 검색하거나 계약 조건을 확인해 주세요.</p><button type="button" onClick={() => setProviderSearch('')}>검색 지우기</button></div> : <ul className="comparison-provider-list">
+              {visibleProviders.map(provider => <ProviderComparisonGroup key={`${model}:${provider.id || provider.name}`} provider={provider} model={model} billingType={selectedTab} hideUnknown={hideUnknown}
                 selectedKeys={comparisonPicker ? productKeys : selectedKeys} onToggleProduct={comparisonPicker ? onToggleProduct : undefined} detailSelection={activeDetail} detailPanelId={activeDetail ? detailPanelId : undefined} onShowDetails={showDetails}
                 onToggleGroup={offerings => setSelections(current => toggleProviderComparison(current, offerings))} favoriteOfferings={favoriteOfferings} />)}
-            </ul>
+            </ul>}
           </PriceDataState>
         </CardContent>
+
       </Card>
       {!comparisonPicker && <OfferingComparisonHistory model={model} selections={selected} selectionCount={selectedCompanies.length} providers={state.status === 'success' ? providers : []} query={query} ready={metadataReady && state.status === 'success'}
         onClear={() => setSelections(current => current.filter(item => item.model !== model))} />}

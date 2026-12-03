@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import GpuFilterPanel from './GpuFilterPanel.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import AccountMenu from './AccountMenu.jsx';
 import { GPU_MODELS } from '../utils/gpuModels.js';
 import useAuthSession from '../hooks/useAuthSession.js';
 import { authEnabled } from '../services/authSession.js';
@@ -53,7 +54,7 @@ export default function GpuNavigation({ models = GPU_MODELS, selectedGpu, onGpuC
       <div className="gpu-navigation-actions">
         <ThemeToggle />
         {authEnabled && (session.status === 'signed-in' ? (
-          <button type="button" className="gpu-account-button" onClick={() => session.logout()}>로그아웃</button>
+          <AccountMenu session={session} />
         ) : (
           <button type="button" className="gpu-account-button" onClick={() => session.requireLogin()}
             disabled={session.status === 'checking' || session.status === 'loading'}>로그인</button>

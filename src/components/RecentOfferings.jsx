@@ -9,7 +9,7 @@ export default function RecentOfferings({ items, selected, onToggle, onOpen, sto
   if (!items.length) return null;
   return <section className="recent-offerings" aria-labelledby="recent-offerings-title">
     <h2 id="recent-offerings-title">최근 본 상품</h2>
-    <p className="recent-offerings-note">이 브라우저에서 최근 상세를 확인한 상품이에요.</p>
+    <p className="recent-offerings-note">최근 상세를 확인한 상품이에요.</p>
     <ul>{items.map(item => {
       const key = favoriteOfferingKey(item);
       const result = state.results.find(value => value.model === item.model && value.offeringId === item.id);

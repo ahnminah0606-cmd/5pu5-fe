@@ -1,3 +1,4 @@
+import { priceCurrency } from '../utils/priceCurrency.js';
 // # 2026-11-09 | 가격 데이터 진입점. 데모/API 전환, 요청 취소·시간제한·응답 검증 담당
 import { localProviderLogo } from '../utils/providerLogo.js';
 import { normalizeCollectionStatus } from '../utils/collectionStatus.js';
@@ -12,7 +13,7 @@ import { createDefaultFilters } from '../utils/filterDefaults.js';
 import { GPU_MODELS } from '../utils/gpuModels.js';
 import { selectedReservedTerm, validContractMonths } from '../utils/contractTerms.js';
 
-const resources = { summary: 'summary', history: 'history', providers: 'providers', offering: 'offerings', filters: 'filters', models: 'models', changes: 'changes', collectionStatus: 'collection-status' };
+const resources = { summary: 'summary', history: 'history', providers: 'providers', offering: 'offerings', filters: 'filters', models: 'models', changes: 'changes', publicationStatus: 'publication-status', collectionStatus: 'collection-status' };
 const price = value => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
 const count = value => Number.isInteger(value) && value >= 0;
 const safeUrl = value => {
@@ -32,6 +33,7 @@ export function normalizePriceResponse(resource, data) {
       || new Set(data.map(row => row.model_name)).size !== data.length) return invalid();
     return data.map(row => ({ gpu_model_id: row.gpu_model_id, model_name: row.model_name }));
   }
+  priceCurrency(data);
   if (resource === 'filters') {
     const text = value => typeof value === 'string' && value.trim().length > 0;
     const list = (items, key, label, nullableLabel = false) => Array.isArray(items) && items.every(item => item && text(item[key])
@@ -51,6 +53,20 @@ export function normalizePriceResponse(resource, data) {
     return { ...data, empty: !data.providers.length && !data.regions.length && !data.billing_types.length
       && Object.values(data.ranges).every(value => value === null) };
   }
+  if (resource === 'publicationStatus') {
+    if (typeof data.gpu_model !== 'string' || !count(data.tracked_provider_count) || !count(data.published_provider_count)
+      || data.published_provider_count > data.tracked_provider_count || !Array.isArray(data.providers)
+      || data.providers.length !== data.tracked_provider_count) return invalid();
+    const ids = new Set();
+    const providers = data.providers.map(row => {
+      if (!row || typeof row.id !== 'string' || ids.has(row.id) || typeof row.name !== 'string'
+        || !['published','quote_only','not_published'].includes(row.status) || !price(row.first_price)) return invalid();
+      ids.add(row.id);
+      for (const key of ['first_published_at', 'last_checked_at']) if (row[key] != null && !Number.isFinite(Date.parse(row[key]))) return invalid();
+      return { ...row, source_url: safeUrl(row.source_url) };
+    });
+    return { ...data, providers, currency: priceCurrency(data) };
+  }
   // # 2026-11-11 | PRICE-004 확정 계약: 사양·가격만 검증. GPU 수량은 003에서 제공
   if (resource === 'offering') {
     if (typeof data.id !== 'string' || !data.id.trim() || (data.name !== null && typeof data.name !== 'string')
@@ -62,7 +78,12 @@ export function normalizePriceResponse(resource, data) {
       || !(data.listing_status == null || ['listed', 'delisted'].includes(data.listing_status))
       || !(data.fetched_at == null || (typeof data.fetched_at === 'string'
         && /^\d{4}-\d{2}-\d{2}T.*(?:Z|\+00:00)$/.test(data.fetched_at) && Number.isFinite(Date.parse(data.fetched_at))))) return invalid();
-    return { id: data.id, name: data.name, billing_type: data.billing_type, contract_months: data.contract_months,
+    if (data.currency === 'KRW' && (!Object.hasOwn(data, 'normalized_price_per_gpu_hour') || !Object.hasOwn(data, 'node_price_per_hour'))) return invalid();
+    for (const key of ['normalized_price_per_gpu_hour','node_price_per_hour']) if (Object.hasOwn(data,key) && !price(data[key])) return invalid();
+    return { ...(data.currency ? { currency:data.currency } : {}),
+      ...(Object.hasOwn(data,'normalized_price_per_gpu_hour') ? { normalized_price_per_gpu_hour:data.normalized_price_per_gpu_hour, node_price_per_hour:data.node_price_per_hour } : {}),
+      ...(data.price_check ? { price_check:{ ...data.price_check, source_url:safeUrl(data.price_check.source_url) } } : {}),
+      ...(Array.isArray(data.evidence) ? { evidence:data.evidence.filter(row => row && typeof row.field === 'string').map(row => ({ ...row, source:row.source ? { ...row.source,url:safeUrl(row.source.url) } : null })) } : {}), id: data.id, name: data.name, billing_type: data.billing_type, contract_months: data.contract_months,
       memory_gb_per_gpu: data.memory_gb_per_gpu, vcpu: data.vcpu, ram_gb: data.ram_gb,
       normalized_price_usd_per_gpu_hour: data.normalized_price_usd_per_gpu_hour,
       node_price_usd_per_hour: data.node_price_usd_per_hour, availability: data.availability,
@@ -72,18 +93,23 @@ export function normalizePriceResponse(resource, data) {
     const values = [data.min_price, data.median_price, data.max_price];
     const p25 = data.p25_price ?? null, p75 = data.p75_price ?? null;
     if (![p25, p75].every(price)) return invalid();
-    if (!values.every(price) || data.unit !== 'USD/GPU-hour') return invalid();
+    if (!values.every(price) || !['USD/GPU-hour', 'KRW/GPU-hour'].includes(data.unit)) return invalid();
     const complete = values.every(value => value !== null);
     if ((!complete && values.some(value => value !== null)) || (complete && !(values[0] <= values[1] && values[1] <= values[2]))) return invalid();
     if (complete && (p25 !== null && (p25 < values[0] || p25 > values[1]) || p75 !== null && (p75 < values[1] || p75 > values[2]))) return invalid();
     if (!complete && (p25 !== null || p75 !== null)) return invalid();
-    return { min: values[0], p25, median: values[1], p75, max: values[2], unit: data.unit, empty: !complete };
+    if (data.snapshot_date != null && !/^\d{4}-\d{2}-\d{2}$/.test(data.snapshot_date)) return invalid();
+    for (const key of ['sample_count','provider_count']) if (data[key] != null && !count(data[key])) return invalid();
+    if (data.previous != null && (!data.previous || ![data.previous.min_price,data.previous.median_price,data.previous.max_price].every(price)
+      || !/^\d{4}-\d{2}-\d{2}$/.test(data.previous.snapshot_date))) return invalid();
+    return { min: values[0], p25, median: values[1], p75, max: values[2], unit: data.unit, empty: !complete,
+      ...Object.fromEntries(['currency','snapshot_date','previous','sample_count','provider_count'].filter(key => Object.hasOwn(data,key)).map(key => [key,data[key]])) };
   }
   // # 2026-11-13 | PRICE-007 서버 변경 이력만 사용. 0원 기준 변동률 null과 상품명 null을 보존
   if (resource === 'changes') {
     const text = value => typeof value === 'string' && value.trim().length > 0;
     const finite = value => typeof value === 'number' && Number.isFinite(value);
-    if (data.unit !== 'USD/GPU-hour' || !Array.isArray(data.changes)) return invalid();
+    if (!['USD/GPU-hour', 'KRW/GPU-hour'].includes(data.unit) || !Array.isArray(data.changes)) return invalid();
     const seen = new Set();
     for (const row of data.changes) {
       if (!row || !text(row.changed_at) || !Number.isFinite(Date.parse(row.changed_at))
@@ -91,16 +117,16 @@ export function normalizePriceResponse(resource, data) {
         || !text(row.provider?.id) || !text(row.provider?.name)
         || !['on_demand', 'spot', 'reserved'].includes(row.billing_type)
         || !(row.contract_months === null || validContractMonths(row.contract_months))
-        || ![row.previous_price, row.current_price].every(value => value !== null && price(value))
-        || !finite(row.change_amount) || !(row.change_pct === null || finite(row.change_pct))) return invalid();
+        || ![row.previous_price, row.current_price].every(value => data.currency === 'KRW' ? price(value) : value !== null && price(value))
+        || !(data.currency === 'KRW' && row.change_amount === null || finite(row.change_amount)) || !(row.change_pct === null || finite(row.change_pct))) return invalid();
       const key = JSON.stringify([row.offering_id, row.changed_at]);
       if (seen.has(key)) return invalid();
       seen.add(key);
     }
-    return { unit: data.unit, changes: [...data.changes].sort((a, b) => Date.parse(b.changed_at) - Date.parse(a.changed_at)) };
+    return { ...(data.currency ? { currency:data.currency } : {}), unit: data.unit, changes: [...data.changes].sort((a, b) => Date.parse(b.changed_at) - Date.parse(a.changed_at)) };
   }
   if (resource === 'history') {
-    if (data.unit !== 'USD/GPU-hour' || !Array.isArray(data.rows)) return invalid();
+    if (!['USD/GPU-hour', 'KRW/GPU-hour'].includes(data.unit) || !Array.isArray(data.rows)) return invalid();
     const types = { on_demand: 'ON_DEMAND', spot: 'SPOT', reserved: 'RESERVATION' };
     const rows = data.rows.map(row => {
       if (!row || !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || !Number.isFinite(Date.parse(row.date)) || !types[row.billing_type]
@@ -114,10 +140,10 @@ export function normalizePriceResponse(resource, data) {
     }).filter(Boolean);
     const ids = rows.map(row => `${row.date}:${row.billing_type}:${row.reservation_months}`);
     if (new Set(ids).size !== ids.length) return invalid();
-    return { rows, snapshotDate: data.snapshot_date || null };
+    return { rows, snapshotDate: data.snapshot_date || null, ...(data.currency ? { currency:data.currency } : {}) };
   }
   if (resource === 'providers') {
-    if (data.unit !== 'USD/GPU-hour' || !Array.isArray(data.providers)) return invalid();
+    if (!['USD/GPU-hour', 'KRW/GPU-hour'].includes(data.unit) || !Array.isArray(data.providers)) return invalid();
     const statuses = { in_stock: 'In stock', out_of_stock: 'Out of stock', preorder: 'Pre-order', waitlist: 'Waitlist', unknown: 'Not reported' };
     const seen = new Set();
     return data.providers.map(row => {
@@ -139,9 +165,11 @@ export function normalizePriceResponse(resource, data) {
           || (config.contract_months != null && !validContractMonths(config.contract_months))
           || (config.availability !== undefined && !Object.hasOwn(statuses, config.availability))
           || ![config.memory_gb_per_gpu, config.vcpu, config.ram_gb].every(value => value == null || (Number.isFinite(value) && value >= 0))) return invalid();
+        if (data.currency === 'KRW' && (!Object.hasOwn(config,'normalized_price_per_gpu_hour') || !Object.hasOwn(config,'node_price_per_hour'))) return invalid();
+        for (const key of ['normalized_price_per_gpu_hour','node_price_per_hour']) if (Object.hasOwn(config,key) && !price(config[key])) return invalid();
         configIds.add(config.id);
       });
-      return { id: row.id, name: row.name, prices: row.prices, configurations,
+      return { id: row.id, name: row.name, prices: row.prices, ...(data.currency ? { currency:data.currency } : {}), configurations: data.currency ? configurations.map(config => ({ ...config,currency:data.currency })) : configurations,
         logo: safeUrl(row.logo_url) || localProviderLogo(row.id, row.name), sourceUrl: safeUrl(row.source_url),
         checkedAt: row.fetched_at || null, status: statuses[row.availability] || 'Not reported' };
     });
@@ -151,6 +179,22 @@ export function normalizePriceResponse(resource, data) {
 
 // # 2026-11-09 | 데모는 기존 고정값을 반환. API 오류 시 대체값으로 사용하지 않음
 function demoResponse(resource, query) {
+  if (query.currency === 'KRW' && !['models','collectionStatus','publicationStatus'].includes(resource)) {
+    const usd = demoResponse(resource, { ...query, currency:'USD' });
+    if (resource === 'filters') return { ...usd,currency:'KRW',ranges:{ ...usd.ranges,price:null } };
+    if (resource === 'summary') return { ...usd,currency:'KRW',unit:'KRW/GPU-hour',min:null,p25:null,median:null,p75:null,max:null,empty:true };
+    if (resource === 'history') return { ...usd,currency:'KRW',rows:[] };
+    if (resource === 'changes') return { currency:'KRW',unit:'KRW/GPU-hour',changes:[] };
+    if (resource === 'providers') return usd.map(provider => ({ ...provider,currency:'KRW',prices:Object.fromEntries(Object.keys(provider.prices).map(key => [key,null])),
+      configurations:provider.configurations.map(row => ({ ...row,currency:'KRW',normalized_price_per_gpu_hour:null,node_price_per_hour:null })) }));
+  }
+  if (resource === 'publicationStatus') {
+    const providers = (providersByModel[query.gpu_model] || []).map(provider => {
+      const prices = Object.values(provider.prices).filter(Number.isFinite);
+      return { id:provider.id || provider.name,name:provider.name,status:prices.length ? 'published' : 'quote_only',first_price:null,first_published_at:null,last_checked_at:null,source_url:providerSourceUrls[provider.name] || null };
+    });
+    return { gpu_model:query.gpu_model,currency:query.currency || 'USD',tracked_provider_count:providers.length,published_provider_count:providers.filter(row => row.status === 'published').length,providers };
+  }
   // # 2026-11-13 | 데모에서 실제 수집 성공 시각을 만들어내지 않음
   if (resource === 'collectionStatus') return { last_data_at: null, last_success_at: null, last_run_at: null, last_run_status: null, daily: [], sources: [] };
   // # 2026-11-13 | 관측 근거 없는 상품 변경 이력은 데모로 생성하지 않음
@@ -224,7 +268,8 @@ export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = global
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
     try {
       const params = new URLSearchParams();
-      if (!['offering', 'models'].includes(resource)) Object.entries(query).forEach(([key, value]) => { if (value !== null && value !== undefined) params.set(key, String(value)); });
+      if (resource === 'offering' && query.currency) params.set('currency', query.currency);
+      if (!['offering', 'models'].includes(resource)) Object.entries(resource === 'publicationStatus' ? {gpu_model:query.gpu_model,currency:query.currency} : resource === 'collectionStatus' ? Object.fromEntries(Object.entries(query).filter(([key]) => key !== 'currency')) : query).forEach(([key, value]) => { if (value !== null && value !== undefined) params.set(key, String(value)); });
       const path = resource === 'offering' ? `offerings/${encodeURIComponent(query.offering_id)}` : resources[resource];
       // # 2026-11-13 | OPS-002는 /prices 하위가 아닌 /ops. 같은 API 서버와 개발 프록시 경로 유지
       const endpoint = resource === 'collectionStatus'
@@ -237,6 +282,7 @@ export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = global
         if (resource === 'providers') return [];
         if (resource === 'history') return { rows: [], snapshotDate: null };
       }
+      if (!['models','collectionStatus'].includes(resource) && query.currency && !Array.isArray(data) && priceCurrency(data) !== query.currency.toUpperCase()) throw new Error('요청한 통화의 가격 응답이 아니에요. 다시 시도해 주세요.');
       const result = normalizePriceResponse(resource, data);
       if (resource === 'filters' && result.gpu_model.toLowerCase() !== query.gpu_model.toLowerCase()) return invalid();
       if (resource === 'offering' && result.id !== query.offering_id) return invalid();
@@ -272,8 +318,8 @@ export function priceFilterQuery(model, filters = {}) {
   const boundary = (key, index) => filters.ranges ? filters.ranges[names[key]]?.[index === 0 ? 'min' : 'max'] : defaults[key][index];
   const changed = (key, index) => (!filters.ranges || filters.ranges[names[key]] != null)
     && filters[key]?.[index] != null && filters[key][index] !== boundary(key, index)
-    ? filters[key][index] : undefined;
-  return { gpu_model: model, region: filters.region || 'all', provider: filters.provider || 'all',
+    ? (key === 'price' && filters.currency === 'KRW' ? (index === 0 ? Math.floor(filters[key][index]) : Math.ceil(filters[key][index])) : filters[key][index]) : undefined;
+  return { gpu_model: model, ...(filters.currency ? { currency:filters.currency } : {}), region: filters.region || 'all', provider: filters.provider || 'all',
     gpu_count_min: changed('gpuCount', 0), gpu_count_max: changed('gpuCount', 1),
     price_min: changed('price', 0), price_max: changed('price', 1),
     memory_gb_min: model === 'H100' ? (filters.ranges ? changed('memory', 0) : Math.max(80, Math.min(94, filters.memory?.[0] ?? 80))) : null,

@@ -32,3 +32,12 @@
   .price-distribution-heading h3 { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) { .price-distribution-bar { transition: none; } }
+
+/* 통화별 가격 구간이 한 줄/두 줄이어도 막대 영역과 기준선은 같은 높이로 유지한다. */
+.price-chart-grid .price-distribution-label {
+  box-sizing: border-box;
+  flex: 0 0 40px;
+  height: 40px;
+  min-height: 40px;
+  line-height: 1.4;
+}

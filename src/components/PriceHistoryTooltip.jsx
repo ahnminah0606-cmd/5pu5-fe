@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { lastCheckedLabel } from '../utils/favoriteListingStatus.js';
 import { contractTermLabel } from '../utils/contractTerms.js';
 import { historyLineDash } from '../utils/historyLineStyle.js';
+import { formatChartPrice } from '../utils/chartCurrency.js';
 const billing = { on_demand: 'On-Demand', spot: 'Spot', reserved: 'Reserved', custom: 'Custom' };
 const billingKeys = { on_demand: 'ON_DEMAND', spot: 'SPOT', reserved: 'RESERVATION', custom: 'CUSTOM' };
 function SeriesMark({ line }) {
@@ -12,7 +13,8 @@ function SeriesMark({ line }) {
     <circle cx="14" cy="6" r="3" fill="currentColor" />
   </svg>;
 }
-export default function PriceHistoryTooltip({ position, anchor, offer, row, date, interval = 'weekly', timeZone = 'UTC', marketRows = [] }) {
+export default function PriceHistoryTooltip({ currency = 'USD', position, anchor, offer, row, date, interval = 'weekly', timeZone = 'UTC', marketRows = [] }) {
+  const format = value => formatChartPrice(value, currency);
   const root = useRef(null);
   const [size, setSize] = useState({ width: 280, height: 160 });
   const [brokenLogo, setBrokenLogo] = useState(false);
@@ -52,15 +54,15 @@ export default function PriceHistoryTooltip({ position, anchor, offer, row, date
         : <>{offer.gpuCount}장{offer.memory == null ? '' : ` · ${offer.memory}GB/장`} · {billing[offer.billingType]}{offer.contractMonths ? ` · ${contractTermLabel(offer.contractMonths)}` : ''}</>}</div>
       <div className="price-history-hover-price"><span>{offer.aggregate === 'provider'
         ? row ? `${row.date} 중앙값` : '현재 중앙값'
-        : row ? `${row.date} ${interval === 'daily' ? '일별' : '주간'} 단가` : '현재 단가'}</span><strong>${(row?.median_price ?? offer.price).toFixed(2)}</strong></div>
-      <small>USD / GPU 1장 / 1시간</small>
+        : row ? `${row.date} ${interval === 'daily' ? '일별' : '주간'} 단가` : '현재 단가'}</span><strong>{format(row?.median_price ?? offer.price)}</strong></div>
+      <small>{currency} / GPU 1장 / 1시간</small>
       {row && <small>{timeZone === 'Asia/Seoul' ? '한국 날짜 기준' : 'UTC 기준'}</small>}
       {offer.listingStatus === 'delisted' && <small>목록에서 내려감{offer.fetchedAt ? ` · ${lastCheckedLabel(offer.fetchedAt)}` : ''}</small>}
     </> : <>
-      <strong>{date} 시장 가격</strong>
+      <strong>{date} 시장 가격</strong><small>{currency} / GPU 1장 / 1시간</small>
       <small>{interval === 'daily' ? '일별' : '주간'} 중앙값 · {timeZone === 'Asia/Seoul' ? '한국 날짜 기준' : 'UTC 기준'}</small>
       <table><thead><tr><th>구분</th><th>중앙값</th><th>가격 범위</th><th>사업자</th><th>상품</th></tr></thead>
-        <tbody>{marketRows.map(line => <tr key={line.id}><th><SeriesMark line={line} />{line.label}</th><td>${line.row.median_price.toFixed(2)}</td><td>${line.row.min_price.toFixed(2)}–${line.row.max_price.toFixed(2)}</td><td>{line.row.provider_count ?? '—'}</td><td>{line.row.offering_count ?? '—'}</td></tr>)}</tbody>
+        <tbody>{marketRows.map(line => <tr key={line.id}><th><SeriesMark line={line} />{line.label}</th><td>{format(line.row.median_price)}</td><td>{format(line.row.min_price)}–{format(line.row.max_price)}</td><td>{line.row.provider_count ?? '—'}</td><td>{line.row.offering_count ?? '—'}</td></tr>)}</tbody>
       </table>
     </>}
   </div>, document.body);

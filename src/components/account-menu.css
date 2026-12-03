@@ -1,0 +1,24 @@
+.account-menu { position:relative;order:1; }
+.account-menu-popover { position:absolute;right:0;top:calc(100% + 10px);z-index:100;width:180px;padding:8px;border:1px solid var(--theme-line);border-radius:12px;background:var(--theme-surface);box-shadow:0 8px 24px #00000014; }
+.account-menu-popover p { margin:0 8px 6px;padding:8px 0;border-bottom:1px solid var(--theme-line);color:var(--theme-secondary);font-size:12px;overflow-wrap:anywhere; }
+.account-menu-popover :is(button,a) { display:block;width:100%;padding:10px 12px;border:0;border-radius:7px;background:transparent;color:var(--theme-text);text-align:left;font:inherit;font-size:14px;cursor:pointer;box-sizing:border-box;text-decoration:none; }
+.account-menu-popover :is(button,a):hover { background:var(--theme-soft); }
+.account-menu-popover .account-withdraw-link { color:#b33d3d; }
+.account-withdraw-dialog { box-sizing:border-box;width:min(384px,calc(100vw - 32px));max-height:calc(100svh - 48px);overflow:auto;margin:auto;padding:28px;border:1px solid var(--theme-line);border-radius:14px;background:var(--theme-surface);color:var(--theme-text);font:inherit;box-shadow:0 24px 80px #0002; }
+.account-withdraw-dialog::backdrop { background:#11182766;backdrop-filter:blur(5px); }
+.account-withdraw-dialog header { display:flex;align-items:center;justify-content:space-between; }
+.account-withdraw-dialog header img { object-fit:contain; }
+.account-withdraw-dialog header button { width:32px;height:32px;border:0;border-radius:6px;background:transparent;color:var(--theme-secondary);font-size:25px;cursor:pointer; }
+.account-withdraw-dialog h2 { margin:0;font-size:21px;line-height:1.4; }
+.account-withdraw-dialog p { margin:16px 0 0;color:var(--theme-secondary);font-size:14px;line-height:1.8; }
+.account-withdraw-dialog .account-withdraw-notice { margin:10px 0 0;font-size:12px;line-height:1.7;color:var(--theme-muted); }
+.account-withdraw-notice strong { display:block;margin-bottom:6px;font-size:14px; }
+.account-withdraw-check { display:flex;align-items:center;gap:9px;margin-top:24px;font-size:13px;cursor:pointer; }
+.account-withdraw-check input { width:16px;height:16px;margin:0;accent-color:var(--theme-text); }
+.account-withdraw-actions { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:24px; }
+.account-withdraw-actions button { min-height:40px;padding:9px 16px;border:1px solid var(--theme-line);border-radius:8px;background:var(--theme-surface);color:var(--theme-text);font:inherit;font-size:14px;cursor:pointer; }
+.account-withdraw-actions .account-withdraw-confirm { background:var(--theme-text);color:var(--theme-surface);border-color:var(--theme-text); }
+.account-withdraw-actions:has(>button:only-child) { grid-template-columns:1fr; }
+.account-withdraw-actions button:disabled { opacity:.4;cursor:default; }
+.account-menu button:focus-visible,.account-withdraw-dialog :is(button,input):focus-visible { outline:2px solid #3165f5;outline-offset:3px; }
+:root[data-theme="dark"] .account-withdraw-dialog header img { filter:invert(1); }

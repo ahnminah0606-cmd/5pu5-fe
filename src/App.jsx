@@ -1,5 +1,6 @@
 // # 2026-11-05 | GPU 선택 상태와 양쪽 여백·스크롤 인덱스를 구성하는 메인 화면
 import { useEffect, useRef, useState } from 'react';
+import { ChartCurrencyProvider, useChartCurrency } from './components/ChartCurrencyToggle.jsx';
 import GpuNavigation from './components/GpuNavigation.jsx';
 import Landing from './components/Landing.jsx';
 import Footer from './components/Footer.jsx';
@@ -9,6 +10,7 @@ import PriceSummary from './components/PriceSummary.jsx';
 import MarketPriceHistory from './components/MarketPriceHistory.jsx';
 import ProviderList from './components/ProviderList.jsx';
 import AgentChat from './components/AgentChat.jsx';
+import SelectionAgentMenu from './components/SelectionAgentMenu.jsx';
 import { agentPanelDefault, clampAgentPanelWidth } from './utils/agentPanelWidth.js';
 import FavoriteOfferingsPanel from './components/FavoriteOfferingsPanel.jsx';
 import FavoriteComparisonWorkspace from './components/FavoriteComparisonWorkspace.jsx';
@@ -34,6 +36,11 @@ const sections = [
 ];
 
 export default function App() {
+  return <ChartCurrencyProvider><DashboardApp /></ChartCurrencyProvider>;
+}
+
+function DashboardApp() {
+  const display = useChartCurrency();
   // # 2026-11-16 | 즐겨찾기 상태를 공통으로 보관해 모델·계약 전환 시에도 상품 선택 유지
   const savedOfferings = useFavoriteOfferings();
   const session = useAuthSession();
@@ -46,6 +53,7 @@ export default function App() {
   const [opening, setOpening] = useState(false);
   // # 2026-11-20 | 채팅 열림을 화면과 공유해 넓은 화면에서만 패널 자리를 확보
   const [agentOpen, setAgentOpen] = useState(false);
+  const [selectionRequest, setSelectionRequest] = useState(null);
   const [costResultsOpen, setCostResultsOpen] = useState(() => window.location.hash === '#cost-calculator');
   const [costPanelWidth, setCostPanelWidth] = useState(agentPanelDefault);
   const [agentPanelWidth, setAgentPanelWidth] = useState(360);
@@ -120,15 +128,16 @@ export default function App() {
   const [filtersByModel, setFiltersByModel] = useState({});
   // # 2026-11-13 | 조회 전 005 약정 목록 확인. 메타데이터 오류는 가격 영역에서 재시도
   const filterMetadataState = usePriceData('filters', { gpu_model: selectedGpu });
-  const storedFilters = filtersByModel[selectedGpu] || createDefaultFilters();
+  const savedFilters = filtersByModel[selectedGpu] || createDefaultFilters();
+  const storedFilters = savedFilters.currency === display.currency || (!savedFilters.currency && display.currency === 'USD') ? savedFilters : { ...savedFilters, price:null, ranges:{ ...savedFilters.ranges,price:null } };
   const modelFilters = filterMetadataState.data ? filtersFromMetadata(filterMetadataState.data, storedFilters) : null;
   // # 2026-11-13 | 패널을 열지 않은 첫 조회도 서버 전체 범위를 기본으로 사용
-  const currentFilters = { ...storedFilters,
+  const currentFilters = { ...storedFilters,currency:display.currency,
     ...(modelFilters ? { gpuCount: modelFilters.gpuCount, price: modelFilters.price, memory: modelFilters.memory, ranges: modelFilters.ranges } : {}),
     contractOptions: reservedTermOptions(filterMetadataState.data) };
   // # 2026-11-20 | 분포 선택은 아래 비교 목록에만 적용해 전체 분포와 요약을 보존
   const [distributionSelection, setDistributionSelection] = useState(null);
-  const distributionKey = JSON.stringify([selectedGpu, currentFilters]);
+  const distributionKey = JSON.stringify([selectedGpu, currentFilters, display.currency]);
   const selectedDistribution = distributionSelection?.key === distributionKey ? distributionSelection : null;
   const comparisonFilters = selectedDistribution ? { ...currentFilters,
     price: selectedDistribution.range, billingType: selectedDistribution.billingType,
@@ -143,7 +152,7 @@ export default function App() {
     setFiltersByModel(current => {
       const previous = current[model] || createDefaultFilters();
       const summaryBillingType = previous.billingType === 'all' ? previous.summaryBillingType || 'on_demand' : previous.billingType;
-      return { ...current, [model]: { ...previous, ...filters, summaryBillingType,
+      return { ...current, [model]: { ...previous, ...filters, currency:display.currency, summaryBillingType,
         comparisonBillingType: filters.billingType, filterRevision: (previous.filterRevision || 0) + 1 } };
     });
   }
@@ -154,6 +163,13 @@ export default function App() {
     setWorkspace('prices');
     window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#price-history`);
     window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function askAboutSelection(text) {
+    const page = !dashboard ? '5PUS 서비스 소개' : workspace === 'cost' ? '원가 계산' : workspace === 'picker' || workspace === 'comparison' ? '상품 비교' : 'GPU 시장 가격';
+    setSelectionRequest({ id: crypto.randomUUID(), prompt: `선택한 화면을 설명해 주세요.\n\n${page} · ${selectedGpu} · ${display.currency}\n\n${text}` });
+    if (!dashboard) showDashboard();
+    requestTool('agent');
   }
 
   function showLanding() {
@@ -263,7 +279,8 @@ export default function App() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }} />
       </div>
-      <AgentChat panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen && canUseTools} onOpenChange={value => { if (value) requestTool('agent'); else { setAgentOpen(false); setPendingTool(null); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
+      {workspace === 'prices' && <SelectionAgentMenu onAsk={askAboutSelection} />}
+      <AgentChat selectionRequest={selectionRequest} onSelectionConsumed={() => setSelectionRequest(null)} panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen && canUseTools} onOpenChange={value => { if (value) requestTool('agent'); else { setAgentOpen(false); setPendingTool(null); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
         onHomeSelect={() => { setPendingTool(null); setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('prices'); }}
         comparisonSelected={workspace === 'comparison' || workspace === 'picker'} costSelected={workspace === 'cost'} onCostSelect={() => requestTool('cost')}
         favoritesOpen={favoritesOpen && canUseTools} favoriteCount={savedOfferings.favorites.length} onFavoritesToggle={() => { if (favoritesOpen && canUseTools) { setFavoritesOpen(false); setFavoriteDetail(null); } else requestTool('favorites'); }} />

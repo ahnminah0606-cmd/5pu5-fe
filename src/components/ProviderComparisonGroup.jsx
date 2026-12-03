@@ -1,4 +1,5 @@
 // 회사별 상품 체크는 임시 비교용이고, 별은 기존 즐겨찾기 저장용이다.
+import { configurationPrice, displayPrice } from '../utils/priceCurrency.js';
 import { useId, useState } from 'react';
 import ProviderLogo from './ProviderLogo.jsx';
 import StockIndicator from './StockIndicator.jsx';
@@ -12,9 +13,14 @@ const money = value => Number.isFinite(value) ? `$${value.toFixed(2)}` : '견적
 
 export default function ProviderComparisonGroup({ provider, model, billingType, hideUnknown, selectedKeys, onToggleGroup, favoriteOfferings, detailSelection, detailPanelId, onShowDetails, onToggleProduct }) {
   const id = useId();
+  const currency = provider.currency || 'USD';
+  const money = value => displayPrice(value, currency);
   const [open, setOpen] = useState(false);
+  const checked = (provider.configurations || []).map(row => row.price_check).find(check => ['verified','conflicting'].includes(check?.status) && /^https?:\/\//.test(check.source_url || ''));
   const rows = (provider.configurations || []).filter(row => (billingType === 'all' || row.billing_type === billingType) && (!hideUnknown || row.availability !== 'unknown'));
-  const prices = rows.map(row => row.normalized_price_usd_per_gpu_hour).filter(Number.isFinite);
+  const prices = rows.map(row => configurationPrice(row, currency)).filter(Number.isFinite);
+  const starting = rows.filter(row => Number.isFinite(configurationPrice(row, currency))).sort((a,b) => configurationPrice(a,currency)-configurationPrice(b,currency))[0];
+  const startingTerms = starting ? [...new Set(rows.filter(row => configurationPrice(row,currency) === configurationPrice(starting,currency)).map(row => row.billing_type === 'reserved' && row.contract_months ? `${contractTermLabel(row.contract_months)} 약정` : types[row.billing_type]))] : [];
   const selected = rows.filter(row => selectedKeys.has(favoriteOfferingKey({ model, id: row.id }))).length;
   return <li className="comparison-provider">
     <div className="comparison-provider-header">
@@ -25,8 +31,10 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
     <button type="button" className="comparison-provider-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
       <ProviderLogo id={provider.id} name={provider.name} logo={provider.logo} />
       <span className="comparison-provider-caption"><strong>{provider.name}</strong><small>{rows.length}개 상품</small></span>
-      <strong className="comparison-provider-price">{prices.length ? `${money(Math.min(...prices))}~` : '견적 문의'}</strong>
-      <span aria-hidden="true">{open ? '⌃' : '⌄'}</span>
+      <span className="comparison-provider-starting"><strong className="comparison-provider-price">{prices.length ? `${money(Math.min(...prices))}~` : currency === 'KRW' ? '원화 없음' : '견적 문의'}</strong>
+        {billingType === 'all' && startingTerms.length > 0 && <small title={startingTerms.join(' · ')}>{startingTerms.length === 1 ? startingTerms[0] : '복수 계약 최저가'}</small>}
+      </span>
+      <span className="comparison-provider-chevron" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><path d={open ? 'm3 7.5 3-3 3 3' : 'm3 4.5 3 3 3-3'} /></svg></span>
     </button>
     </div>
     <div id={id} hidden={!open}>{open && <>
@@ -43,13 +51,14 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
               aria-expanded={detailSelection?.configuration.id === row.id && detailSelection?.provider.id === provider.id}
               aria-controls={detailPanelId} onClick={event => onShowDetails(provider, row, event.currentTarget)}>
               <span className="comparison-product-info"><strong>{offeringName(row.name, model, row.gpu_count)}</strong><small>{row.gpu_count}장 · {row.memory_gb_per_gpu == null ? '메모리 미확인' : `${row.memory_gb_per_gpu}GB/장`}</small>
-                <small>{types[row.billing_type]}{row.contract_months ? ` · ${contractTermLabel(row.contract_months)}` : ''}</small></span>
-              <span className="comparison-product-price">{money(row.normalized_price_usd_per_gpu_hour)}<StockIndicator value={row.availability} /></span>
+                </span>
+              <span className="comparison-product-contract" title={row.billing_type === 'reserved' ? 'Reserved' : undefined}>{row.billing_type === 'reserved' && row.contract_months ? `${contractTermLabel(row.contract_months)} 약정` : types[row.billing_type]}</span>
+              <span className="comparison-product-price">{money(configurationPrice(row, currency))}<StockIndicator value={row.availability} /></span>
             </button>
           </li>;
         })}
       </ul>}
-      {provider.sourceUrl && <a className="comparison-provider-source" href={provider.sourceUrl} target="_blank" rel="noreferrer">{provider.name} 가격 수집 출처 ↗</a>}
+      {(checked?.source_url || provider.sourceUrl) && <a className="comparison-provider-source" href={checked?.source_url || provider.sourceUrl} target="_blank" rel="noreferrer">{provider.name} {checked?.status === 'verified' ? '공식 가격 확인' : checked?.status === 'conflicting' ? '가격 차이 확인' : '가격 수집 출처'}</a>}
     </>}</div>
   </li>;
 }

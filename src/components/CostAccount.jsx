@@ -8,7 +8,7 @@ export default function CostAccount({ session, context = '계산·기록 저장'
   if (session.status === 'restore-error') return <div className="cost-account cost-card"><p role="alert">{session.error}</p><button type="button" onClick={session.retry}>로그인 상태 다시 확인</button><button type="button" onClick={() => { session.logout(); session.requireLogin(); }}>다시 로그인</button></div>;
   if (session.status === 'signed-in') return <div className="cost-account cost-card cost-account-signed-in"><span>{session.user.display_name || session.user.email}님으로 로그인됨</span><button type="button" onClick={session.logout}>로그아웃</button></div>;
   return <section className={`cost-account cost-card${dialogMode ? ' cost-account-dialog' : ''}`} aria-label={dialogMode ? '계정 로그인과 회원가입' : '원가계산 로그인'}>
-    <div className={dialogMode ? 'auth-form-intro' : undefined}><strong>{dialogMode ? registering ? '처음 오셨나요?' : '만나서 반가워요' : registering ? '회원가입' : `${context}을 위해 로그인해 주세요.`}</strong><p>{dialogMode ? registering ? '계정을 만들고 5PUS를 시작해 보세요.' : '로그인하고 원가 계산과 채팅을 이용해 보세요.' : '로그인은 이 탭에서 유지되며 8시간 뒤 만료됩니다.'}</p></div>
+    <div className={dialogMode ? 'auth-form-intro' : undefined}><strong>{dialogMode ? registering ? '처음 오셨나요?' : '만나서 반가워요' : registering ? '회원가입' : `${context}을 위해 로그인해 주세요.`}</strong><p>{dialogMode ? registering ? '계정을 만들고 5PUS를 시작해 보세요.' : '로그인하고 5PU5를 이용해보세요' : '로그인은 이 탭에서 유지되며 8시간 뒤 만료됩니다.'}</p></div>
     {dialogMode && session.signupAvailable !== false && <div className="auth-mode-tabs" role="group" aria-label="로그인 또는 회원가입">
       <button type="button" aria-pressed={!registering} disabled={session.status === 'loading'} onClick={() => { setRegistering(false); setPassword(''); }}>로그인</button>
       <button type="button" aria-pressed={registering} disabled={session.status === 'loading'} onClick={() => { setRegistering(true); setPassword(''); }}>회원가입</button>
@@ -23,7 +23,6 @@ export default function CostAccount({ session, context = '계산·기록 저장'
       <button type="submit" disabled={session.status === 'loading'}>{session.status === 'loading' ? '처리 중…' : registering ? '가입하기' : '로그인'}</button>
     </form>
     {!dialogMode && session.signupAvailable !== false && <button type="button" className="auth-mode-switch" disabled={session.status === 'loading'} onClick={() => { setRegistering(value => !value); setPassword(''); }}>{registering ? '로그인으로 돌아가기' : '회원가입'}</button>}
-    {dialogMode && <p className="auth-session-note">로그인은 이 탭에서 유지되며 8시간 뒤 만료돼요.</p>}
     {session.signupAvailable === false && <p className="cost-card-note">지금은 가입을 받지 않아요. 기존 계정으로 로그인해 주세요.</p>}
     {session.notice && <p role="status">{session.notice}</p>}
     {session.error && <p role="alert" className="cost-field-error">{session.error}</p>}

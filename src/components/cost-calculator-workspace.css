@@ -40,6 +40,11 @@
 .cost-invoice-file-hint { font-size: 13px; color: var(--theme-secondary); line-height: 1.6; }
 .cost-invoice-placeholder:disabled { cursor: wait; }
 .cost-invoice-help { margin: 10px 0 24px; font-size: 13px; color: var(--theme-secondary); line-height: 1.6; }
+.cost-invoice-dropzone { margin: 0 0 24px; padding: 14px; border: 1px dashed var(--theme-line); border-radius: 8px; background: var(--theme-surface); transition: border-color .15s, background-color .15s; }
+.cost-invoice-dropzone .cost-invoice-help { margin: 10px 0 0; }
+.cost-invoice-dropzone.is-dragging { border-color: var(--cost-action); background: var(--theme-soft); outline: 1px solid var(--cost-action); }
+.cost-invoice-dropzone.is-dragging .cost-invoice-help { color: var(--theme-text); }
+.cost-invoice-dropzone[aria-busy="true"] { opacity: .7; }
 .cost-invoice-feedback { margin: -8px 0 24px; font-size: 13px; color: var(--theme-secondary); line-height: 1.7; overflow-wrap: anywhere; }
 .cost-invoice-feedback p { margin: 0; }
 .cost-invoice-feedback details { margin-top: 8px; }

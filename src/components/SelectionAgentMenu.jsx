@@ -1,0 +1,121 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import './selection-agent-menu.css';
+import { chartCaptureText } from '../utils/chartCapture.js';
+
+const bounds = (a,b) => ({ left:Math.min(a.x,b.x),top:Math.min(a.y,b.y),width:Math.abs(a.x-b.x),height:Math.abs(a.y-b.y) });
+const intersects = (a,b) => a.width>0 && a.height>0 && a.left<b.left+b.width && a.right>b.left && a.top<b.top+b.height && a.bottom>b.top;
+function regionText(area) {
+  const root=document.getElementById('workspace-prices');
+  if(!root)return '';
+  const chartLines=[];
+  root.querySelectorAll('[data-agent-chart]').forEach(chart=>{
+    const box=chart.getBoundingClientRect();
+    if(!intersects(box,area)||chart.closest('[hidden],[inert]'))return;
+    try { const data=JSON.parse(chart.dataset.agentChart);chartLines.push(chartCaptureText(data,{from:Math.max(0,(area.left-box.left)/box.width),to:Math.min(1,(area.left+area.width-box.left)/box.width)})); } catch { /* Leave other selected content available. */ }
+  });
+  const lines=[];
+  const named=new Set();
+  let lastGroup=null;
+  const append=(group,text)=>{
+    if(group===lastGroup)lines[lines.length-1]+=` ${text}`;
+    else {lines.push(text);lastGroup=group;}
+  };
+  const groupFor=element=>{
+    const semantic=element.closest('tr,h1,h2,h3,h4,p,li,dt,dd,legend');
+    if(semantic)return semantic;
+    for(let current=element;current&&current!==root;current=current.parentElement){
+      if(['block','flex','grid','inline-flex','inline-grid','table-cell'].includes(getComputedStyle(current).display))return current;
+    }
+    return element;
+  };
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  let node;
+  while((node=walker.nextNode())) {
+    if(!node.textContent.trim()||node.parentElement?.closest('script,style,textarea,input,select,[data-agent-chart],[hidden],[aria-hidden="true"],[inert]'))continue;
+    const range=document.createRange();range.selectNodeContents(node);
+    if(![...range.getClientRects()].some(box=>intersects(box,area)))continue;
+    const labelled=node.parentElement.closest('strong[aria-label]');
+    if(labelled){if(!named.has(labelled)){named.add(labelled);append(labelled,labelled.getAttribute('aria-label'));}}
+    else append(groupFor(node.parentElement),node.textContent.trim().replace(/\s+/g,' '));
+    if(lines.join('\n').length>2400)break;
+  }
+  const content=(chartLines.length?chartLines:lines).join('\n');
+  if(content.length<=3000)return content;
+  const complete=content.slice(0,2920);
+  return complete.slice(0,complete.lastIndexOf('\n'))+'\n[선택 내용이 길어 일부만 전달했습니다. 더 작은 영역으로 나누어 질문해 주세요.]';
+}
+export default function SelectionAgentMenu({ onAsk }) {
+  const [menu,setMenu]=useState(null);
+  const [selecting,setSelecting]=useState(false);
+  const [area,setArea]=useState(null);
+  const [text,setText]=useState('');
+  const gesture=useRef(null);
+  const areaRef=useRef(null);
+  const textRef=useRef('');
+  const panel=useRef(null);
+  const cancel=()=>{
+    setMenu(null);setSelecting(false);setArea(null);gesture.current=null;areaRef.current=null;textRef.current='';
+    document.body.classList.remove('agent-region-selecting');
+  };
+  useEffect(()=>{
+    const interactive='input,textarea,select,button,a,[contenteditable],[role="button"],[role="slider"],[role="combobox"],.agent-chat,.selection-agent-menu,header,nav,[role="banner"]';
+    const down=event=>{
+      if(event.button!==0||event.pointerType==='touch')return;
+      const target=event.target instanceof Element?event.target:event.target?.parentElement;
+      if(panel.current?.contains(target))return;
+      if(!target?.closest('.gpu-preview-shell')||target.closest(interactive)){cancel();return;}
+      cancel();event.preventDefault();
+      gesture.current={x:event.clientX,y:event.clientY,active:false};
+      target.setPointerCapture?.(event.pointerId);
+    };
+    const move=event=>{
+      const start=gesture.current;if(!start)return;
+      if(!start.active&&Math.hypot(event.clientX-start.x,event.clientY-start.y)<6)return;
+      event.preventDefault();event.stopPropagation();
+      if(!start.active){start.active=true;setSelecting(true);document.body.classList.add('agent-region-selecting');window.getSelection()?.removeAllRanges();}
+      const next=bounds(start,{x:Math.max(0,Math.min(innerWidth,event.clientX)),y:Math.max(0,Math.min(innerHeight,event.clientY))});
+      areaRef.current=next;setArea(next);
+    };
+    const up=event=>{
+      const start=gesture.current;if(!start||event.button!==0)return;
+      gesture.current=null;setSelecting(false);document.body.classList.remove('agent-region-selecting');
+      const next=bounds(start,{x:Math.max(0,Math.min(innerWidth,event.clientX)),y:Math.max(0,Math.min(innerHeight,event.clientY))});
+      if(!start.active||next.width<12||next.height<12){setArea(null);areaRef.current=null;return;}
+      areaRef.current=next;setArea(next);const content=regionText(next);textRef.current=content;setText(content);
+    };
+    const show=event=>{
+      const selected=areaRef.current;if(!selected)return;
+      const x=event.clientX,y=event.clientY;
+      if(x<selected.left||x>selected.left+selected.width||y<selected.top||y>selected.top+selected.height)return;
+      event.preventDefault();setMenu({x,y});
+    };
+    const escape=event=>{if(event.key==='Escape'&&(areaRef.current||gesture.current)){event.preventDefault();event.stopPropagation();cancel();}};
+    const dismiss=()=>{if(areaRef.current||gesture.current)cancel();};
+    document.addEventListener('pointerdown',down,true);document.addEventListener('pointermove',move,{capture:true,passive:false});document.addEventListener('pointerup',up,true);
+    document.addEventListener('pointercancel',dismiss,true);document.addEventListener('contextmenu',show);document.addEventListener('keydown',escape,true);
+    window.addEventListener('scroll',dismiss,true);window.addEventListener('resize',dismiss);window.addEventListener('blur',dismiss);
+    return ()=>{
+      document.removeEventListener('pointerdown',down,true);document.removeEventListener('pointermove',move,true);document.removeEventListener('pointerup',up,true);
+      document.removeEventListener('pointercancel',dismiss,true);document.removeEventListener('contextmenu',show);document.removeEventListener('keydown',escape,true);
+      window.removeEventListener('scroll',dismiss,true);window.removeEventListener('resize',dismiss);window.removeEventListener('blur',dismiss);document.body.classList.remove('agent-region-selecting');
+    };
+  },[]);
+  useLayoutEffect(()=>{
+    if(!menu||!panel.current)return;
+    const box=panel.current.getBoundingClientRect();
+    panel.current.style.left=`${Math.max(8,Math.min(menu.x,innerWidth-box.width-8))}px`;
+    panel.current.style.top=`${Math.max(8,Math.min(menu.y,innerHeight-box.height-8))}px`;
+    panel.current.querySelector('button')?.focus({preventScroll:true});
+  },[menu]);
+  return <>
+    {area&&<div className="agent-region-overlay has-area" aria-label="선택한 질문 영역">
+      <div className="agent-region-box" style={{left:area.left,top:area.top,width:area.width,height:area.height}}><i/><i/><i/><i/>
+        {!selecting&&!menu&&<span className="agent-region-rightclick-hint">우클릭해 오냥스에게 물어보세요</span>}
+      </div>
+    </div>}
+    {menu&&<div ref={panel} className="selection-agent-menu" role="menu" aria-label="오냥스에게 물어보기" style={{left:menu.x,top:menu.y}}>
+      <button type="button" role="menuitem" disabled={!text} onClick={()=>{const selected=textRef.current;cancel();onAsk(selected);}}><img className="selection-agent-mascot" src="/assets/story/mascot.svg" width="22" height="22" alt="" draggable="false"/><span>오냥스에게 물어보기</span></button>
+      {!text&&<small>텍스트가 있는 영역을 선택해 주세요.</small>}
+    </div>}
+  </>;
+}

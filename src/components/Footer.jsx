@@ -76,7 +76,7 @@ export default function Footer({ models = GPU_MODELS, onAbout, onGpuChange }) {
         {/* # 2026-11-13 | 실제 API 연결과 데모 안내를 구분. 기존 안내 창 배치·스타일 유지 */}
         {notice === 'source' ? <>
           <p>{apiMode ? '가격과 상품 정보는 공개된 자료를 바탕으로 제공합니다. 각 사업자의 가격 수집 출처는 가격 비교 목록의 ‘출처’ 링크에서 확인할 수 있습니다.' : '현재 표시된 가격은 시연용 자료입니다. 실제 이용 요금은 각 사업자에서 확인해 주세요.'}</p>
-          <p>가격은 USD 기준 GPU 1장·1시간 단위로 비교합니다. 계약 조건과 갱신 시점에 따라 실제 청구 금액이 달라질 수 있습니다.</p>
+          <p>대시보드 가격은 선택한 통화의 GPU 1장·1시간 단위입니다. 원화는 수집 당시 저장된 값이며, 상품 상세·즐겨찾기·엑셀은 달러 기준입니다. 계약 조건과 갱신 시점에 따라 실제 청구 금액이 달라질 수 있습니다.</p>
           {apiMode && noticeOpen && <CollectionStatus />}
         </> : notice === 'report' ? <><p>오류를 발견하셨다면 <a href="mailto:5PU5@gmail.com">5PU5@gmail.com</a>으로 보내 주세요.</p>{notices.report.paragraphs.map(text => <p key={text}>{text}</p>)}</> : notices[notice].paragraphs.map(text => <p key={text}>{text}</p>)}
         {/* # 2026-11-09 | 그래프 출처·라이선스는 데이터 출처 안내에 모아 표시 */}
