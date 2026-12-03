@@ -331,4 +331,4 @@
 }
 .cost-workspace .cost-input-wrap > input { font-family:'Cost Input Digits','SUIT Variable','Apple SD Gothic Neo',system-ui,sans-serif; }
 
-.cost-fx-basis-note{position:relative;top:-2px}
+.cost-fx-basis-note{position:relative;top:-2px;left:2px}
