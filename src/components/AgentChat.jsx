@@ -4,6 +4,7 @@ import useAgentChat from '../hooks/useAgentChat.js';
 import { agentPanelMinimum, agentPanelDefault, agentPanelMaximum, clampAgentPanelWidth, draggedAgentPanelWidth } from '../utils/agentPanelWidth.js';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { remarkAgentSupportingDetails } from '../utils/agentSupportingDetails.js';
 import AgentSuggestions from './AgentSuggestions.jsx';
 import { agentEntryQuestions, agentEntryQuestion, agentFollowupQuestions } from '../utils/agentQuestionCatalog.js';
 import { GPU_MODELS } from '../utils/gpuModels.js';
@@ -12,14 +13,17 @@ import { isAgentPreview } from '../services/agentApi.js';
 
 // # 2026-11-11 | 답변만 마크다운 표시. HTML은 실행하지 않고 표는 말풍선 안에서 가로 스크롤
 const answerComponents = {
+  details: ({ children }) => <details className="agent-supporting-details">{children}</details>,
   a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
   table: ({ children }) => <div className="agent-answer-table" tabIndex={0} role="region" aria-label="답변 표"><table>{children}</table></div>,
 };
 
-export default function AgentChat({ model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, onHomeSelect, onCostSelect, costSelected = false, comparisonSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
+export default function AgentChat({ selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, onHomeSelect, onCostSelect, costSelected = false, comparisonSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
   const session = useAuthSession();
   const authorized = isAgentPreview || session.status === 'signed-in';
   const [input, setInput] = useState('');
+  const [selectionNotice, setSelectionNotice] = useState('');
+  const consumedSelection = useRef(null);
   const [entryIntent, setEntryIntent] = useState(null);
   const entryChoices = useRef(null);
   useEffect(() => { entryChoices.current?.querySelector('button')?.focus({preventScroll:true}); }, [entryIntent]);
@@ -49,6 +53,14 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
     memory_gb_range: model === 'H100' && Array.isArray(filters.memory) ? filters.memory.map(value => Math.max(80, Math.min(94, value))) : null,
     price_usd_per_gpu_hour_range: filters.price,
   }, isAgentPreview ? 'preview' : session.revision);
+  useEffect(() => {
+    if (!open || !authorized || chat.pending || !selectionRequest || consumedSelection.current === selectionRequest.id) return;
+    consumedSelection.current = selectionRequest.id;
+    const next = [input.trim(), selectionRequest.prompt].filter(Boolean).join('\n\n');
+    if (next.length <= 4000) { setInput(next);setSelectionNotice('');setEntryIntent(null);requestAnimationFrame(() => field.current?.focus({preventScroll:true})); }
+    else setSelectionNotice('입력한 질문이 길어 선택한 내용을 추가하지 못했어요. 질문을 줄인 뒤 다시 선택해 주세요.');
+    onSelectionConsumed?.();
+  }, [open, authorized, chat.pending, selectionRequest, onSelectionConsumed, input]);
   useEffect(() => { if (!authorized) setInput(''); }, [authorized]);
   // # 2026-11-20 | 모바일 전체 화면과 데스크톱 사이드 패널을 동일한 대화 상태로 전환
   useEffect(() => {
@@ -126,15 +138,15 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
       {!authorized ? <div className="agent-chat-faq"><p>{session.status === 'checking' ? '로그인 상태를 확인하고 있어요…' : '채팅을 이용하려면 로그인해 주세요.'}</p><button type="button" onClick={session.requireLogin}>로그인</button></div> : <>
       <div className="agent-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
         {chat.messages.map(message => <div key={message.id} className={`agent-message agent-message-${message.role}`}>
+          {message.role === 'assistant' && <img className="agent-answer-mascot" src="/assets/story/mascot.svg" width="28" height="28" alt="오냥스" draggable="false" />}
           {message.role === 'assistant' && message.status === 'streaming' && !message.content && chat.stage !== '질문을 보내고 있어요…' && <div className="agent-typing" role="status" aria-label={chat.stage || '답변 준비 중'}><span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" /></div>}
           {message.content && (message.role === 'assistant'
-            ? <div className="agent-answer"><ReactMarkdown remarkPlugins={[remarkGfm]} components={answerComponents} skipHtml>{message.content}</ReactMarkdown></div>
+            ? <div className="agent-answer"><ReactMarkdown remarkPlugins={[remarkGfm, remarkAgentSupportingDetails]} components={answerComponents} skipHtml>{message.content}</ReactMarkdown></div>
             : <p>{message.content}</p>)}
           {message.status === 'cancelled' && <small>{message.presentationOnly ? '답변 표시 중단' : '답변 생성 중단'}{message.content ? ' · 일부 답변' : ''}</small>}
           {message.status === 'failed' && <small>답변 미완료</small>}
           {message.status === 'completed' && message.memoryResetReason && <small>이전 대화 기억이 초기화되어 새 대화로 답변했어요.</small>}
           {message.sources?.length > 0 && <ul>{message.sources.map((source, index) => <li key={`${source.url}-${index}`}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>{source.fetchedAt && <time> · {source.fetchedAt}</time>}</li>)}</ul>}
-          {message.role === 'assistant' && <AgentSuggestions message={message} latestId={chat.messages.at(-1)?.id} pending={chat.pending} fallbackQuestions={agentFollowupQuestions(model, chat.messages)} onSelect={chat.send} />}
         </div>)}
         <div ref={bottom} />
       </div>
@@ -151,6 +163,8 @@ export default function AgentChat({ model, filters, open, onOpenChange, favorite
           {agentEntryQuestions.map(question => <button key={question.id} type="button" onClick={() => setEntryIntent(question.id)}><span>{question.label}</span><span aria-hidden="true">↗</span></button>)}
         </div>}
       </div>}
+      {chat.messages.at(-1)?.role === 'assistant' && <AgentSuggestions key={chat.messages.at(-1).id} message={chat.messages.at(-1)} latestId={chat.messages.at(-1).id} pending={chat.pending} fallbackQuestions={agentFollowupQuestions(model, chat.messages)} onSelect={chat.send} />}
+      {selectionNotice && <p className="agent-selection-notice" role="status">{selectionNotice}</p>}
       <form className="agent-chat-form" onSubmit={async event => { event.preventDefault(); if (await chat.send(input)) setInput(''); }}>
         <div className="agent-chat-composer" data-state={chat.pending ? 'pending' : input.trim() ? 'ready' : 'empty'}>
         <textarea ref={field} value={input} onChange={event => setInput(event.target.value)} onKeyDown={event => {

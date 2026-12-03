@@ -1,3 +1,4 @@
+import OfferingEvidence from './OfferingEvidence.jsx';
 // # 2026-11-09 | 회사별 상세 상품 펼치기. GPU 수량과 1장당 메모리를 구분해 선택
 import { useEffect, useId, useState } from 'react';
 import usePriceData from '../hooks/usePriceData.js';
@@ -103,7 +104,7 @@ export function OfferingDetails({ model, configuration, panelId, onClose, resolv
     ? { ...state, error: '이 상품을 찾을 수 없어요. 상품 목록을 다시 확인해 주세요.' } : state;
   return <section id={panelId} className={`provider-offering-panel${wide ? ' comparison-wide-detail' : ''}`} tabIndex={wide ? -1 : undefined}
     aria-label={`${offeringName(configuration.name, model, configuration.gpu_count)} 상세 정보`}>
-    <div className="provider-offering-heading"><strong>상품 상세</strong>
+    <div className="provider-offering-heading"><strong>상품 상세 <small className="usd-scope-label">달러 기준</small></strong>
       <div className="comparison-detail-actions">
         {wide && data && provider?.sourceUrl && <a className="comparison-detail-source" href={provider.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${provider.name} 출처 (새 창)`}>출처</a>}
         <button type="button" className={wide ? 'comparison-detail-close' : undefined} aria-label={wide ? '상품 상세 닫기' : undefined} onClick={onClose}>
@@ -136,6 +137,7 @@ export function OfferingDetails({ model, configuration, panelId, onClose, resolv
           ['상품 전체 · 1시간 (USD)', money(data.node_price_usd_per_hour)], ['재고', <StockIndicator value={data.availability} />],
         ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl></div>}
+      {data && <OfferingEvidence rows={data.evidence} />}
     </PriceDataState>
   </section>;
 }

@@ -101,7 +101,7 @@
   border: 0; border-radius: 20px; background: transparent; color: var(--theme-text);
   font-size: 14px; line-height: 24px; box-sizing: border-box; opacity: 1;
 }
-.gpu-preview-shell .agent-chat-composer textarea::placeholder { color: var(--theme-muted); }
+.gpu-preview-shell .agent-chat-composer textarea::placeholder { color: color-mix(in srgb, var(--theme-muted) 65%, transparent); opacity: 1; }
 .gpu-preview-shell .agent-chat-composer textarea:focus-visible { outline: none; }
 .gpu-preview-shell .agent-chat-composer button {
   position: absolute; right: 10px; bottom: 11px; display: grid; place-items: center;
@@ -230,3 +230,55 @@
 .agent-chat-faq .agent-entry-models button { margin:0;padding:12px 8px;border:1px solid var(--theme-line);border-radius:8px;background:var(--theme-surface);text-align:center;font-size:14px;line-height:1.5; }
 .agent-chat-faq .agent-entry-models button:hover { background:var(--theme-soft); }
 .agent-chat-faq .agent-entry-back { width:auto;margin:10px 0 0;padding:6px 0;border:0;background:transparent;color:var(--theme-secondary);font-size:13px; }
+
+/* 사용자 질문은 회색 말풍선, Agent 답변은 배경 없는 본문으로 읽는다. */
+.agent-chat .agent-chat-messages { padding:20px 18px 12px;scroll-padding-block:20px; }
+.agent-chat .agent-chat-messages > .agent-message:nth-last-child(2) { margin-bottom:0; }
+.agent-chat .agent-message { font-size:14px;line-height:1.8; }
+.agent-chat .agent-message-user { width:fit-content;max-width:88%;margin:0 0 28px auto; }
+.agent-chat .agent-message-user > p { padding:10px 15px;border-radius:20px;background:var(--theme-soft);color:var(--theme-text);font-weight:400;line-height:1.65; }
+.agent-chat .agent-message-assistant { width:100%;max-width:100%;margin:0 0 32px; }
+.agent-chat .agent-answer { width:100%;padding:0;border:0;border-radius:0;background:transparent;color:var(--theme-text);line-height:1.8; }
+.agent-chat .agent-answer p { padding:0;border-radius:0;background:transparent;white-space:normal; }
+.agent-chat .agent-answer > * { margin-bottom:16px; }
+.agent-chat .agent-answer > p:not(:last-child) { margin-bottom:16px; }
+.agent-chat .agent-answer > :last-child { margin-bottom:0; }
+.agent-chat .agent-answer :is(h1,h2,h3,h4,h5,h6) { margin:24px 0 12px;font-size:15px;line-height:1.6;font-weight:600; }
+.agent-chat .agent-answer > :first-child { margin-top:0; }
+.agent-chat .agent-answer strong { font-weight:600; }
+.agent-chat .agent-answer :is(ul,ol) { padding-left:22px;margin:12px 0 18px; }
+.agent-chat .agent-answer li + li { margin-top:8px; }
+.agent-chat .agent-answer blockquote { margin:18px 0;padding:2px 0 2px 14px;border-left:3px solid var(--theme-line);color:var(--theme-secondary); }
+.agent-chat .agent-answer a { color:var(--history-on-demand);text-decoration:underline;text-underline-offset:3px; }
+.agent-chat .agent-answer code { padding:2px 5px;border-radius:4px;background:var(--theme-soft); }
+.agent-chat .agent-answer pre { padding:14px;border-radius:10px;background:var(--theme-soft); }
+.agent-chat .agent-answer pre code { padding:0;background:transparent; }
+.agent-chat .agent-answer-table { margin:18px 0;overscroll-behavior-inline:contain; }
+.agent-chat .agent-answer table { font-size:13px;line-height:1.65;background:transparent; }
+.agent-chat .agent-answer :is(th,td) { padding:12px 10px;vertical-align:top;border-bottom:1px solid var(--theme-line); }
+.agent-chat .agent-answer th { font-weight:600; }
+.agent-chat .agent-answer hr { margin:24px 0; }
+.agent-chat .agent-message-assistant > ul { padding-top:12px;font-size:12px;line-height:1.7; }
+.agent-chat .agent-related-questions { margin-top:22px; }
+.agent-chat .agent-related-questions button { font-size:13px;line-height:1.65; }
+.agent-chat .agent-typing { padding-left:0; }
+
+/* 근거·한계는 하나의 기본 접힘 영역에서 확인한다. */
+.agent-chat .agent-answer .agent-supporting-details { margin:24px 0 0;color:var(--theme-secondary);font-size:12px;line-height:1.75; }
+.agent-chat .agent-supporting-details > summary { width:fit-content;padding:6px 0;cursor:pointer;font-size:13px;font-weight:400;color:var(--theme-secondary); }
+.agent-chat .agent-supporting-details > summary:focus-visible { outline:2px solid var(--history-on-demand);outline-offset:4px;border-radius:3px; }
+.agent-chat .agent-supporting-details[open] > summary { margin-bottom:12px; }
+.agent-chat .agent-supporting-details :is(h1,h2,h3,h4,h5,h6) { margin:16px 0 8px;font-size:12px;line-height:1.75;color:var(--theme-secondary); }
+.agent-chat .agent-supporting-details :is(ul,ol) { margin:8px 0 14px;padding-left:18px; }
+.agent-chat .agent-supporting-details a { color:inherit; }
+
+.agent-chat .agent-related-questions .agent-other-model-toggle { width:fit-content;margin-top:10px;padding:5px 0;border:0;background:transparent;color:var(--theme-secondary);font-size:12px; }
+.agent-chat .agent-followup-models { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:4px; }
+.agent-chat .agent-followup-models button { margin:0;text-align:center;justify-content:center; }
+
+.agent-chat .agent-message-assistant { position:relative;padding-left:38px;box-sizing:border-box; }
+.agent-chat .agent-answer-mascot { position:absolute;left:0;top:1px;width:28px;height:28px;object-fit:contain;pointer-events:none; }
+:root[data-theme="dark"] .agent-chat .agent-answer-mascot { filter:invert(1); }
+
+.agent-chat > .agent-related-questions { flex-shrink:0;width:100%;box-sizing:border-box;margin:0;padding:8px 12px 6px;max-height:45%;overflow-y:auto; }
+.agent-chat > .agent-related-questions > button:not(.agent-other-model-toggle) { width:100%; }

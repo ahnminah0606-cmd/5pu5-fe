@@ -1,0 +1,13 @@
+.chart-currency-toggle { display: inline-flex; flex-shrink: 0; align-items: center; padding: 3px; gap: 2px; border-radius: 8px; background: var(--theme-soft); }
+.chart-currency-toggle button { min-width: 55px; height: 30px; padding: 4px 10px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--theme-secondary); font: inherit; font-size: 12px; line-height: 20px; white-space: nowrap; cursor: pointer; }
+.chart-currency-toggle button[aria-pressed="true"] { background: var(--theme-surface); border-color: var(--theme-line); color: var(--theme-text); box-shadow: 0 1px 2px #00000006; }
+.chart-currency-toggle button:disabled { opacity: .45; cursor: not-allowed; }
+.chart-currency-toggle button:focus-visible { outline: 2px solid var(--theme-blue); outline-offset: 2px; }
+.chart-unit-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.chart-unit-controls .market-history-unit { margin: 0; }
+.comparison-chart-caption .chart-currency-toggle { margin-left: auto; }
+
+.price-overview-footer:has(.chart-currency-toggle) { flex-direction: column; align-items: flex-end; gap: 9px; }
+.stored-krw-notice { margin: 20px 0; color: var(--theme-text); font-size: 16px; }
+.stored-krw-notice span { display: block; margin-top: 8px; color: var(--theme-secondary); font-size: 13px; line-height: 1.6; }
+

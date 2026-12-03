@@ -7,6 +7,7 @@ import { applyInitialFx, costDraftWithFxFallback } from '../utils/costFx.js';
 import useCostSession, { costApiEnabled } from '../hooks/useCostSession.js';
 import { costCalculateRequest, costSaveRequest } from '../utils/costRequest.js';
 import CostCalculationResult from './CostCalculationResult.jsx';
+import GroupedNumberInput from './GroupedNumberInput.jsx';
 import CostRecords from './CostRecords.jsx';
 import { restoreCostRecord, costBillForSave } from '../utils/costHistory.js';
 import { costErrorFeedback } from '../utils/costErrors.js';
@@ -19,9 +20,9 @@ const formatNumber = value => new Intl.NumberFormat('ko-KR').format(value);
 function CostNumberField({ id, label, unit, value, onChange, disabled, min = 0, max, step = 'any', error, onBlur, provenance, placeholder, info, warnings = [], isExample = provenance?.badge === '예시값' }) {
   return <label className="cost-field" htmlFor={id}>
     <span className="cost-field-heading"><span id={`${id}-label`}>{label}</span>{info && <small id={`${id}-info`} className="cost-field-meta">{info}</small>}{provenance && <small id={`${id}-provenance`} className={provenance.changed ? 'cost-field-badge cost-field-badge-modified' : 'cost-provenance-accessible'}>{provenance.badge}</small>}</span>
-    <span className="cost-input-wrap"><input id={id} className={isExample ? 'cost-example-value' : undefined} type="number" min={min} max={max} step={step} inputMode={step === 1 ? 'numeric' : 'decimal'}
+    <span className="cost-input-wrap"><GroupedNumberInput id={id} className={isExample ? 'cost-example-value' : undefined} min={min} max={max} step={step} inputMode={step === 1 ? 'numeric' : 'decimal'}
       value={isExample ? '' : value} placeholder={isExample ? String(value ?? '') : placeholder} disabled={disabled} onBlur={onBlur} onWheel={event => event.currentTarget.blur()} aria-labelledby={`${id}-label ${id}-unit`} aria-invalid={error ? true : undefined} aria-describedby={[info ? `${id}-info` : '', warnings.length ? `${id}-warnings` : '', error ? `${id}-error` : '', provenance ? `${id}-provenance` : '', provenance && (provenance.changed || provenance.source) ? `${id}-origin` : ''].filter(Boolean).join(' ') || undefined}
-      onChange={event => onChange(event.target.value)} /><span id={`${id}-unit`}>{unit}</span></span>
+      onChange={onChange} /><span id={`${id}-unit`}>{unit}</span></span>
     {provenance && (provenance.changed || provenance.source) && <small id={`${id}-origin`} className="cost-field-origin">
       {provenance.changed && <>원본 {formatNumber(provenance.original)}{unit}{provenance.source ? ' · ' : ''}</>}
       {provenance.source && <>출처: {provenance.source}</>}
@@ -36,6 +37,8 @@ export default function CostCalculatorWorkspace({ active = true, models, default
   const [draft, setDraft] = useState(createCostDraft);
   const [presetKeys, setPresetKeys] = useState(() => new Set());
   const [showHistory, setShowHistory] = useState(false), [restored, setRestored] = useState(null), [historyError, setHistoryError] = useState('');
+  const [invoiceDragging, setInvoiceDragging] = useState(false);
+  const invoiceDragDepth = useRef(0);
   const resultsButton = useRef(null), resultPanel = useRef(null), resizeGesture = useRef(null);
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
   useEffect(() => {const fit = () => setViewportWidth(window.innerWidth);window.addEventListener('resize',fit);return () => window.removeEventListener('resize',fit);}, []);
@@ -134,6 +137,7 @@ export default function CostCalculatorWorkspace({ active = true, models, default
 
   }
   function reset() {
+    invoiceDragDepth.current=0;setInvoiceDragging(false);
     fxProtected.current = true;setFxInfo(null);
     onResultsOpenChange(false);
     setRestored(null);setHistoryError('');
@@ -149,7 +153,20 @@ export default function CostCalculatorWorkspace({ active = true, models, default
   async function importInvoice(event) {
     const file = event.target.files?.[0];
     event.target.value = ''; // 같은 파일도 수정 후 다시 선택할 수 있다.
-    if (!file) return;
+    await readInvoiceFile(file);
+  }
+  function isFileDrag(event) {return Array.from(event.dataTransfer.types || []).includes('Files');}
+  function dropInvoice(event) {
+    if(!isFileDrag(event))return;
+    event.preventDefault();event.stopPropagation();
+    invoiceDragDepth.current=0;setInvoiceDragging(false);
+    if(reading)return;
+    const files=Array.from(event.dataTransfer.files || []);
+    if(files.length!==1){setInvoice({status:'error',message:'엑셀 파일을 한 개씩 놓아 주세요.'});return;}
+    void readInvoiceFile(files[0]);
+  }
+  async function readInvoiceFile(file) {
+    if (!file || reading) return;
     const request = ++readId.current;
     setInvoice({ status: 'loading' });
     try {
@@ -187,6 +204,7 @@ export default function CostCalculatorWorkspace({ active = true, models, default
       <div className="cost-heading-actions"><button ref={resultsButton} type="button" className="cost-heading-button" aria-expanded={resultsOpen} aria-controls={`${id}-results`} onClick={() => onResultsOpenChange(!resultsOpen)}>결과 보기</button><button ref={historyButton} type="button" className="cost-heading-button" aria-expanded={showHistory} aria-controls={`${id}-history`} onClick={() => setShowHistory(value => !value)}>불러오기</button><button type="button" className="cost-heading-button" onClick={reset}>입력 초기화</button></div>
     </header>
     <p className="cost-preset-note">회색 숫자는 입력 예시예요. 실제 비용·환율·운영 조건을 입력해 주세요.</p>
+    <p className="cost-card-note">원가 환율은 당일 은행 고시 기준이며 직접 수정할 수 있어요. 대시보드는 수집 전날까지의 고시 환율을 사용하므로 값이 다를 수 있습니다.</p>
     <dialog ref={historyDialog} id={`${id}-history`} className="cost-history-dialog" aria-labelledby={`${id}-history-title`} onCancel={() => setShowHistory(false)} onClose={() => {setShowHistory(false);historyButton.current?.focus({preventScroll:true});}}>
       {showHistory && <>
       <div className="cost-history-heading"><h2 id={`${id}-history-title`}>계산 히스토리</h2><button type="button" className="cost-text-button" onClick={() => {setShowHistory(false);historyButton.current?.focus();}}>닫기</button></div>
@@ -201,15 +219,20 @@ export default function CostCalculatorWorkspace({ active = true, models, default
           <div className="cost-card-heading"><h2 id={`${id}-invoice-title`}>월 운영비</h2><span>원 / 월</span></div>
           {/* # 2026-11-24 | 파일은 브라우저에서만 읽는다. 서버 분석과 계산 API는 담당 팀의 연동 이후 연결한다. */}
           <input ref={fileInput} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={importInvoice} aria-label="청구서 엑셀 파일" />
+          <div className={`cost-invoice-dropzone${invoiceDragging ? ' is-dragging' : ''}`} role="group" aria-label="청구서 엑셀 파일 놓기" aria-busy={reading}
+            onDragEnter={event=>{if(!isFileDrag(event))return;event.preventDefault();invoiceDragDepth.current++;if(!reading)setInvoiceDragging(true);}}
+            onDragOver={event=>{if(!isFileDrag(event))return;event.preventDefault();event.dataTransfer.dropEffect=reading?'none':'copy';}}
+            onDragLeave={event=>{event.preventDefault();invoiceDragDepth.current=Math.max(0,invoiceDragDepth.current-1);if(!invoiceDragDepth.current)setInvoiceDragging(false);}}
+            onDrop={dropInvoice}>
           <div className="cost-invoice-picker">
             <button type="button" className="cost-invoice-placeholder" onClick={() => fileInput.current.click()} disabled={reading} aria-label="청구서 엑셀 가져오기" aria-describedby={`${id}-invoice-help`}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M7 3h7l4 4v14H6V3h1Zm7 0v5h5M9 12h6m-6 4h6" /></svg>
               <span>{reading ? '읽는 중…' : '엑셀 불러오기'}</span>
             </button>
 
-            <span className="cost-invoice-file-hint">지원 양식: IDC 상세청구서 1종 · .xlsx · 최대 5MB</span>
           </div>
-          <p className="cost-invoice-help" id={`${id}-invoice-help`}>파일은 브라우저에서만 읽습니다.</p>
+          <p className="cost-invoice-help" id={`${id}-invoice-help`}>{invoiceDragging ? '여기에 놓으면 엑셀을 불러옵니다.' : '파일을 이곳에 끌어다 놓아도 돼요. 브라우저에서만 읽습니다.'}</p>
+          </div>
           {invoice.status === 'loading' && <p className="cost-invoice-feedback" role="status">금액 확인 중</p>}
           {invoice.status === 'error' && <p className="cost-invoice-feedback cost-invoice-error" role="alert">{invoice.message} 기존 입력값은 유지했어요.</p>}
           {invoice.status === 'success' && <div className="cost-invoice-feedback" role="status">
@@ -247,7 +270,7 @@ export default function CostCalculatorWorkspace({ active = true, models, default
                 </SelectGroup></SelectContent>
               </Select>
             </div>
-            {operatingFields.map(({ key, ...field }) => <CostNumberField key={key} {...field} placeholder={costExampleValues[key]} info={key === 'exchangeRate' ? fxInfo?.label : undefined} warnings={key === 'exchangeRate' ? fxInfo?.warnings : undefined} isExample={presetKeys.has(key)} id={`${id}-${key}`} value={draft[key]} error={errors[key]} onChange={value => update(key, value)} />)}
+            {operatingFields.map(({ key, ...field }) => <CostNumberField key={key} {...field} placeholder={costExampleValues[key]} info={key === 'exchangeRate' ? <>{fxInfo?.label}{fx.status === 'error' && <button type="button" className="fx-retry-button" onClick={fx.retry}>환율 다시 불러오기</button>}</> : undefined} warnings={key === 'exchangeRate' ? fxInfo?.warnings : undefined} isExample={presetKeys.has(key)} id={`${id}-${key}`} value={draft[key]} error={errors[key]} onChange={value => update(key, value)} />)}
           </div>
           <p className="cost-card-note">새로고침하면 입력값이 초기화됩니다.</p>
           <div className="cost-submit-row"><button type="button" className={costApiEnabled && session.status === 'signed-in' ? 'cost-primary-button' : ''}

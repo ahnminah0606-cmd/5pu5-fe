@@ -27,6 +27,6 @@ test('원가 탭을 처음 열 때만 요청하고 StrictMode·탭 왕복은 같
 test('닫힌 탭의 늦은 응답은 반영하지 않고 다시 열면 같은 응답을 읽는다',async()=>{
  hooks.reset();api.reset();render(true);render(false);api.ok({fx_krw_per_usd:1440});await settle();assert.equal(render(false).data,null);render(true);await settle();assert.equal(render(true).data.fx_krw_per_usd,1440);assert.equal(api.calls,1);
 });
-test('실패는 데이터 없이 끝나고 탭 왕복으로 요청을 반복하지 않는다',async()=>{
- hooks.reset();api.reset();render(true);api.fail();await settle();assert.deepEqual(render(true),{status:'error',data:null});render(false);render(true);await settle();assert.equal(api.calls,1);
+test('실패는 데이터 없이 끝나고 명시적 재시도는 새 요청을 만든다',async()=>{
+ hooks.reset();api.reset();render(true);api.fail();await settle();const failed=render(true);assert.equal(failed.status,'error');assert.equal(failed.data,null);assert.equal(api.calls,1);failed.retry();render(true);await settle();assert.equal(api.calls,2);
 });

@@ -1,0 +1,41 @@
+import { formatChartPrice } from './chartCurrency.js';
+
+function selectRows(rows, limit) {
+  if(rows.length<=limit)return rows;
+  const chosen=new Set([0,rows.length-1]);
+  const valid=rows.map((r,i)=>({i,value:r.median_price})).filter(r=>Number.isFinite(r.value));
+  if(valid.length){chosen.add(valid.reduce((a,b)=>a.value<b.value?a:b).i);chosen.add(valid.reduce((a,b)=>a.value>b.value?a:b).i);}
+  for(let i=0;chosen.size<limit&&i<limit*2;i++)chosen.add(Math.round(i*(rows.length-1)/(limit*2-1)));
+  return [...chosen].sort((a,b)=>a-b).slice(0,limit).map(i=>rows[i]);
+}
+export function chartCaptureText(data, { from=0, to=1 }={}) {
+  const format=value=>Number.isFinite(value)?formatChartPrice(value,data.currency):'미제공';
+  const lines=[data.title,`단위: ${data.currency} / GPU 1장 / 1시간`];
+  if(data.type==='distribution') {
+    lines.push('가격대별 상품 구성 수');
+    const bins=data.bins.filter((bin,i)=> (i+1)/data.bins.length>=from && i/data.bins.length<=to);
+    lines.push(...bins.map(bin=>`${bin.label}: ${bin.count}개`));
+    return lines.join('\n');
+  }
+  lines.push(`${data.interval==='daily'?'일별':'주간'} 관측 · ${data.timeZone} · 조회 ${data.months}개월`);
+  if(from>0||to<1)lines.push('선택한 가로 범위의 관측값(계약 유형별)');
+  const series=data.series.slice(0,6);
+  if(data.series.length>series.length)lines.push(`계열 ${data.series.length}개 중 ${series.length}개 표시`);
+  for(const line of series) {
+    const rows=line.rows.filter(row=>row.x>=from-0.00001&&row.x<=to+0.00001);
+    if(!rows.length)continue;
+    lines.push('',line.label.replace(/^시장 · /,''));
+    const values=rows.filter(row=>Number.isFinite(row.median_price));
+    if(values.length) {
+      const low=values.reduce((a,b)=>a.median_price<b.median_price?a:b),high=values.reduce((a,b)=>a.median_price>b.median_price?a:b);
+      lines.push(`최저 ${format(low.median_price)}(${low.date}), 최고 ${format(high.median_price)}(${high.date})`);
+    }
+    const sampled=selectRows(rows,8);
+    if(sampled.length<rows.length)lines.push(`관측 ${rows.length}개 중 ${sampled.length}개 발췌(처음·마지막·최저·최고 포함)`);
+    lines.push(sampled.map(row=>`${row.date}: ${format(row.median_price)}`).join('  /  '));
+  }
+  const offers=(data.currentOffers||[]).filter(offer=>offer.x>=from&&offer.x<=to);
+  if(offers.length)lines.push('현재 단가(추이 관측과 구분)',...offers.slice(0,6).map(offer=>`${offer.label}: ${format(offer.price)}`));
+  if(!series.some(line=>line.rows.some(row=>row.x>=from&&row.x<=to))&&!offers.length)lines.push('선택 범위에 관측값 없음');
+  return lines.join('\n');
+}

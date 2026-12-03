@@ -1,3 +1,4 @@
+import { configurationPrice } from './priceCurrency.js';
 // # 2026-11-20 | PRICE-003의 상품 단가를 구간별로 셈. PRICE-001의 시장 통계는 재계산하지 않음
 export function distributionPrices(providers, query, { demo = false } = {}) {
   const seen = new Set();
@@ -6,7 +7,7 @@ export function distributionPrices(providers, query, { demo = false } = {}) {
   for (const provider of providers || []) {
     if (query.provider && query.provider !== 'all' && provider.id !== query.provider) continue;
     for (const item of provider.configurations || []) {
-      const price = item.normalized_price_usd_per_gpu_hour;
+      const price = configurationPrice(item);
       if (!item.id || seen.has(item.id) || !Number.isFinite(price) || price < 0
         || item.billing_type !== query.billing_type
         || (!demo && !['valid', 'VALID', 'confirmed'].includes(item.price_status))
@@ -60,13 +61,13 @@ export function demoDistributionProviders(providers, selection) {
     const configurations = (provider.configurations || []).filter(item =>
       (selection.billingType === 'all' || item.billing_type === selection.billingType)
       && (item.billing_type !== 'reserved' || selection.contractMonths == null || item.contract_months === selection.contractMonths)
-      && Number.isFinite(item.normalized_price_usd_per_gpu_hour)
-      && item.normalized_price_usd_per_gpu_hour >= selection.range[0]
-      && item.normalized_price_usd_per_gpu_hour <= selection.range[1]);
+      && Number.isFinite(configurationPrice(item))
+      && configurationPrice(item) >= selection.range[0]
+      && configurationPrice(item) <= selection.range[1]);
     if (!configurations.length) return [];
     const prices = {};
     for (const item of configurations) {
-      prices[item.billing_type] = Math.min(prices[item.billing_type] ?? Infinity, item.normalized_price_usd_per_gpu_hour);
+      prices[item.billing_type] = Math.min(prices[item.billing_type] ?? Infinity, configurationPrice(item));
     }
     return [{ ...provider, configurations, prices }];
   });

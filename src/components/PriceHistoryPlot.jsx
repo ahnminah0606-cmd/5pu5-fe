@@ -1,9 +1,9 @@
 // # 2026-11-16 | 시장 선과 상품의 주간 관측·현재 단가를 구분. 툴팁은 화면 위에 띄워 정렬 유지
 import { useEffect, useId, useRef, useState } from 'react';
+import { chartPriceSeries, chartPriceOffer, formatChartPrice, chartDisplayCeiling } from '../utils/chartCurrency.js';
 import { historyPlotWindow } from '../utils/historyPeriod.js';
 import PriceHistoryTooltip from './PriceHistoryTooltip.jsx';
 import { historyLabelPositions } from '../utils/historyLabels.js';
-import { historyScaleCeiling } from '../utils/historyScale.js';
 import { historyPath } from '../utils/historyCadence.js';
 import { historyPlotLayout } from '../utils/historyPlotLayout.js';
 import { historyLineDash } from '../utils/historyLineStyle.js';
@@ -20,11 +20,19 @@ function HistorySeriesReveal({ entered, width, height, children }) {
   </g>;
 }
 
-export default function PriceHistoryPlot({ series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, independentReveal = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
+export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 1, series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, independentReveal = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
+  const format = value => formatChartPrice(value, currency);
+  const rawAxisWindow = historyPlotWindow(axisSeries, snapshotDate, months, interval);
+  const rawAxisOffers = axisCurrentOffers;
+  series = chartPriceSeries(series, conversionFactor);
+  axisSeries = chartPriceSeries(axisSeries, conversionFactor);
+  currentOffers = currentOffers.map(offer => chartPriceOffer(offer, conversionFactor));
+  axisCurrentOffers = axisCurrentOffers.map(offer => chartPriceOffer(offer, conversionFactor));
   const [entered, setEntered] = useState(false);
   const [hoverDate, setHoverDate] = useState(null);
   const [tooltip, setTooltip] = useState(null);
   const [size, setSize] = useState({ width: 760, height: 0, stacked: false });
+  useEffect(() => { setTooltip(null); setHoverDate(null); }, [currency]);
   const root = useRef(null);
   const clipId = useId().replace(/:/g, '');
   const plotWindow = historyPlotWindow(axisSeries, snapshotDate, months, interval);
@@ -61,12 +69,15 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
     return () => observer.disconnect();
   }, [hasRows]);
   // 선을 전부 숨겨도 전체 표본으로 계산한 눈금·날짜·높이는 유지한다.
-  if (!keepEmptyFrame && !hasRows && !axisRows.length && !axisCurrentOffers.length) return <div className="price-data-state">표시할 가격 이력이 없어요. 계약 유형이나 즐겨찾기 표시를 확인해 주세요.</div>;
+  if (currency === 'KRW' && conversionFactor === null) return <div className="price-data-state" role="status">원화 미제공 · 수집 당시 저장된 원화 값이 없어 추이를 표시하지 않습니다.</div>;
+  if (!keepEmptyFrame && !hasRows && !axisRows.length && !axisCurrentOffers.length) return <div className="price-data-state">{currency === 'KRW' ? '원화 없음 · 수집 당시 저장된 원화 이력이 없어요.' : '표시할 가격 이력이 없어요. 계약 유형이나 즐겨찾기 표시를 확인해 주세요.'}</div>;
   // 나란히 배치할 때도 SVG 좌표·포인터·클립 영역을 함께 줄여 글자와 선을 왜곡하지 않는다.
-  const { plot, viewWidth, viewHeight, fontScale, dateTicks, priceTicks } = historyPlotLayout(size.width, size.stacked, compact, size.height);
+  const { plot: basePlot, viewWidth, viewHeight, fontScale, dateTicks, priceTicks } = historyPlotLayout(size.width, size.stacked, compact, size.height);
+  const inset = 30 * fontScale;
+  const plot = { ...basePlot, left: basePlot.left + inset, width: basePlot.width - inset };
   const plotBottom = plot.top + plot.height;
   const plotRight = plot.left + plot.width;
-  const ceiling = keepEmptyFrame && !axisRows.length && !axisCurrentOffers.length ? 10 : historyScaleCeiling(axisRows, axisCurrentOffers);
+  const ceiling = keepEmptyFrame && !axisRows.length && !axisCurrentOffers.length ? 10 * conversionFactor : chartDisplayCeiling(rawAxisWindow.rows, rawAxisOffers, conversionFactor);
   const x = date => plot.left + (timestamp(date) - start) / Math.max(1, end - start) * plot.width;
   const y = value => plot.top + plot.height * (1 - value / ceiling);
   const currentX = offer => viewWidth - 10 - currentOffers.filter(item => item.price === offer.price).findIndex(item => item.id === offer.id) % 3 * 8;
@@ -94,7 +105,7 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
   const anchorFor = row => x(row.date) > plotRight - 90 ? 'end' : x(row.date) < plot.left + 80 ? 'start' : 'middle';
   const labelId = (line, label, row) => JSON.stringify([line.id, label, row.date]);
   const labelPositions = historyLabelPositions(market.flatMap(line => extrema(line).map(({ row, label, offset }) => ({
-    id: labelId(line, label, row), text: `${label} $${row.median_price.toFixed(2)}`, x: x(row.date), y: y(row.median_price) + offset, anchor: anchorFor(row),
+    id: labelId(line, label, row), text: `${label} ${format(row.median_price)}`, x: x(row.date), y: y(row.median_price) + offset, anchor: anchorFor(row),
   }))), { scale: fontScale * 1.2, bottom: Math.min(plotBottom + 22, viewHeight - 40) });
   const renderLayer = lines => <>
     {lines.map(line => <g key={line.id} data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
@@ -106,8 +117,8 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
         const points = extrema(line);
         return <g key={line.id} className="market-history-extrema" data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
           {points.map(({ row, label, offset }) => <g key={`${label}:${row.date}`}>
-            <circle cx={x(row.date)} cy={y(row.median_price)} r={line.favorite ? '3' : '4'} fill={line.color} stroke="#fff" strokeWidth="2" />
-            {!line.favorite && <text x={x(row.date)} y={labelPositions.get(labelId(line, label, row)) ?? y(row.median_price) + offset} textAnchor={anchorFor(row)} style={{ fill: line.color }}>{label} ${row.median_price.toFixed(2)}</text>}
+            <circle cx={x(row.date)} cy={y(row.median_price)} r={line.favorite ? '3' : '4'} fill={line.color} stroke="#fff" strokeWidth="2"><title>{line.label} · {label} {format(row.median_price)}</title></circle>
+
           </g>)}
         </g>;
       })}
@@ -118,7 +129,18 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
     '--history-axis-font-size': `${13 * fontScale}px`, '--history-extrema-font-size': `${12 * fontScale}px`,
     '--history-current-font-size': `${12 * fontScale}px`,
   }}>
-    <svg className="market-history-svg" viewBox={`0 0 ${viewWidth} ${viewHeight}`} role={currentOffers.length ? 'group' : 'img'} aria-label={description}
+    <svg className="market-history-svg" viewBox={`0 0 ${viewWidth} ${viewHeight}`} data-agent-chart={JSON.stringify({ type:'history',title:description,currency,interval,timeZone,months,
+      series:filtered.map(line=>({label:line.label,rows:line.rows.map(row=>({date:row.date,median_price:row.median_price,x:x(row.date)/viewWidth}))})),
+      currentOffers:currentOffers.map(offer=>({label:offer.aggregate==='provider'?`${offer.providerName} 현재 중앙값`:`${offer.providerName} ${offer.productName}`,price:offer.price,x:currentX(offer)/viewWidth})) })} role={currentOffers.length ? 'group' : 'img'} aria-label={description} aria-description="좌우 방향키로 날짜 탐색" tabIndex={marketDates.length ? 0 : undefined}
+      onKeyDown={event => {
+        if (!['ArrowLeft','ArrowRight','Home','End','Escape'].includes(event.key) || !marketDates.length) return;
+        event.preventDefault();
+        if (event.key === 'Escape') { setHoverDate(null);setTooltip(null);return; }
+        const index = Math.max(0,marketDates.indexOf(hoverDate));
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? marketDates.length-1 : Math.max(0,Math.min(marketDates.length-1,index+(event.key === 'ArrowRight' ? 1 : -1)));
+        const date = marketDates[next],bounds = event.currentTarget.getBoundingClientRect();
+        setHoverDate(date);setTooltip({ date,position:{ x:bounds.left + (x(date)/viewWidth)*bounds.width,y:bounds.top + bounds.height/2 } });
+      }} onBlur={() => {setHoverDate(null);setTooltip(null);}}
       onPointerMove={event => {
         const bounds = event.currentTarget.getBoundingClientRect();
         const px = (event.clientX - bounds.left) / bounds.width * viewWidth;
@@ -142,7 +164,7 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
       </defs>
       {priceTicks.map(tick => <g key={tick}>
         <line x1={plot.left} x2={plotRight} y1={y(ceiling * tick / 4)} y2={y(ceiling * tick / 4)} stroke="#e9e9ed" strokeDasharray="3 5" />
-        <text className="history-axis-label" x={plot.left - 14 * fontScale} y={y(ceiling * tick / 4) + 4 * fontScale} textAnchor="end">${(ceiling * tick / 4).toFixed(1)}</text>
+        <text className="history-axis-label" x={plot.left - 14 * fontScale} y={y(ceiling * tick / 4) + 4 * fontScale} textAnchor="end">{formatChartPrice(ceiling * tick / 4, currency, true)}</text>
       </g>)}
       {dateTicks.map(tick => <text className="history-axis-label" key={tick} x={plot.left + plot.width * tick / 4} y={viewHeight - 20} textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(start + (end - start) * tick / 4)}</text>)}
       <g data-history-layer="market" clipPath={`url(#${clipId})`}>{renderLayer(market)}</g>
@@ -153,7 +175,7 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
         <text x={viewWidth - 10} y="12" textAnchor="end" className="favorite-current-label">현재가</text>
         {currentOffers.map(offer => {
           const point = <g key={offer.id} className="favorite-current-point" data-favorite-key={offer.id} role="button" tabIndex="0"
-          aria-label={offer.aggregate === 'provider' ? `${offer.providerName} 현재 중앙값 $${offer.price.toFixed(2)}` : `${offer.providerName} ${offer.productName} ${offer.gpuCount}장 현재 단가 $${offer.price.toFixed(2)}`}
+          aria-label={offer.aggregate === 'provider' ? `${offer.providerName} 현재 중앙값 ${format(offer.price)}` : `${offer.providerName} ${offer.productName} ${offer.gpuCount}장 현재 단가 ${format(offer.price)}`}
           onFocus={event => showOffer(offer, null, focusPosition(event), event.currentTarget)} onBlur={() => setTooltip(null)}
           onPointerDown={event => showOffer(offer, null, { x: event.clientX, y: event.clientY })}
           onKeyDown={event => { if (event.key === 'Escape') setTooltip(null); if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showOffer(offer, null, focusPosition(event), event.currentTarget); } }}>
@@ -167,6 +189,6 @@ export default function PriceHistoryPlot({ series, snapshotDate, months, descrip
     </svg>
     {/* 선택 전 안내만 겹쳐 표시해 기존 그래프 높이·축 위치를 유지한다. */}
     {emptyMessage && !hasRows && <p className="history-empty-message" role="status" style={{ left: `${(plot.left + plot.width / 2) / viewWidth * 100}%`, top: `${(plot.top + plot.height / 2) / viewHeight * 100}%` }}><span>{emptyMessage}</span></p>}
-    {tooltip && (!tooltip.offer || (currentOffers.some(offer => offer.id === tooltip.offer.id) || favorites.some(line => line.offer.id === tooltip.offer.id))) && (tooltip.offer || focused.length > 0) && <PriceHistoryTooltip key={tooltip.offer?.id || 'market'} {...tooltip} interval={interval} timeZone={timeZone} marketRows={focused} />}
+    {tooltip && (!tooltip.offer || (currentOffers.some(offer => offer.id === tooltip.offer.id) || favorites.some(line => line.offer.id === tooltip.offer.id))) && (tooltip.offer || focused.length > 0) && <PriceHistoryTooltip currency={currency} key={tooltip.offer?.id || 'market'} {...tooltip} interval={interval} timeZone={timeZone} marketRows={focused} />}
   </div>;
 }

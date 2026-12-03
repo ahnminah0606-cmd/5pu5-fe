@@ -6,13 +6,13 @@
 .auth-dialog h2 { margin:0;font-size:14px;line-height:1.5;color:var(--theme-secondary);font-weight:500; }
 .auth-dialog>header>button { display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--theme-secondary);font-size:26px;line-height:1;cursor:pointer; }
 .auth-dialog>header>button:hover { background:var(--theme-soft); }
-.auth-dialog .cost-account { margin:28px 0 0;padding:0;border:0;background:transparent; }
+.auth-dialog .cost-account { margin:24px 0 0;padding:0;border:0;background:transparent; }
 .auth-dialog .auth-form-intro>strong { display:block;font-size:25px;font-weight:650;line-height:1.4;letter-spacing:-.025em; }
 .auth-dialog .auth-form-intro>p { margin:10px 0 0;color:var(--theme-secondary);font-size:14px;line-height:1.7; }
-.auth-dialog .auth-mode-tabs { display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:24px;padding:4px;border-radius:12px;background:var(--theme-soft); }
+.auth-dialog .auth-mode-tabs { display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:20px;padding:4px;border-radius:12px;background:var(--theme-soft); }
 .auth-dialog .auth-mode-tabs>button { min-height:40px;padding:8px 12px;border:0;border-radius:9px;background:transparent;color:var(--theme-secondary);font:inherit;font-size:14px;font-weight:600;cursor:pointer; }
 .auth-dialog .auth-mode-tabs>button[aria-pressed="true"] { background:var(--theme-surface);color:var(--theme-text);box-shadow:0 1px 5px #10182710; }
-.auth-dialog .cost-account form { display:grid;gap:18px;margin-top:24px; }
+.auth-dialog .cost-account form { display:grid;gap:16px;margin-top:20px; }
 .auth-dialog .cost-account form label { display:grid;gap:8px;font-size:14px;font-weight:500;line-height:1.5;color:var(--theme-text); }
 .auth-dialog .cost-account input { width:100%;min-width:0;min-height:52px;padding:14px 16px;box-sizing:border-box;border:1px solid var(--theme-line);border-radius:12px;background:var(--theme-soft);color:var(--theme-text);font:inherit;font-size:16px;font-weight:400;line-height:1.4;transition:border-color 140ms ease,box-shadow 140ms ease; }
 .auth-dialog .cost-account input::placeholder { color:var(--theme-muted);font-size:14px;opacity:1; }
@@ -20,7 +20,6 @@
 .auth-dialog .cost-account form>button { min-height:50px;margin-top:6px;padding:13px 20px;border:0;border-radius:12px;background:#3165f5;color:#fff;font:inherit;font-size:16px;font-weight:650;line-height:1.5;cursor:pointer;transition:background-color 140ms ease; }
 .auth-dialog .cost-account form>button:hover:not(:disabled) { background:#2455db; }
 .auth-dialog .cost-account button:disabled { opacity:.55;cursor:default; }
-.auth-dialog .cost-account .auth-session-note { margin-top:20px;color:var(--theme-muted);font-size:12px;line-height:1.7;text-align:center; }
 .auth-dialog .cost-account [role="alert"] { margin-top:16px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,#d72845 7%,var(--theme-panel));color:var(--theme-negative,#b42332);font-size:13px;line-height:1.6; }
 .auth-dialog .cost-account [role="status"] { margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--theme-soft);font-size:13px;line-height:1.6; }
 .auth-dialog button:focus-visible { outline:2px solid #3165f5;outline-offset:3px; }

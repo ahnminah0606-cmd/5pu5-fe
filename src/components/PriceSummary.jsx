@@ -1,3 +1,6 @@
+import PricePublicationStatus from './PricePublicationStatus.jsx';
+import { priceChange } from '../utils/summaryPresentation.js';
+import './price-improvements.css';
 // # 2026-11-13 | PRICE-001 서버 집계 원본을 유지하고 화면에서만 두 자리로 표시
 import { useEffect, useRef, useState } from 'react';
 import usePriceData from '../hooks/usePriceData.js';
@@ -5,6 +8,8 @@ import { priceDataMode, priceFilterQuery } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
 import { selectedReservedTerm, contractTermLabel } from '../utils/contractTerms.js';
 import PriceDistribution from './PriceDistribution.jsx';
+import ChartCurrencyToggle, { useChartCurrency } from './ChartCurrencyToggle.jsx';
+import { formatChartPrice } from '../utils/chartCurrency.js';
 import './price-summary-overview.css';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.jsx';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card.jsx';
@@ -14,10 +19,11 @@ const billingTypes = [
 ];
 
 export default function PriceSummary({ model, filters, billingType, contractMonths, onBillingTypeChange, filterMetadataState, onSelectPriceRange, historyPanel, selectedPriceRange }) {
+  const display = useChartCurrency();
   const terms = filters.contractOptions || [];
   const selectedMonths = selectedReservedTerm(terms, contractMonths, true);
   const query = {
-    ...priceFilterQuery(model, filters), billing_type: billingType,
+    ...priceFilterQuery(model, filters), currency:display.currency, billing_type: billingType,
     contract_months: billingType === 'reserved' ? selectedMonths : null,
   };
   const priceState = usePriceData('summary', query, { enabled: filterMetadataState.status === 'success' });
@@ -53,13 +59,25 @@ export default function PriceSummary({ model, filters, billingType, contractMont
     <PriceDataState state={state}>
     {/* # 2026-11-11 | 조건별 새 데이터에만 애니메이션을 다시 시작. 계산에는 최종 원본 가격 사용 */}
     <div className="price-overview-values">
-    <AnimatedPriceValues key={JSON.stringify([query, values])} values={values} />
+    {display.currency === 'KRW' && !display.storedKrwAvailable
+      ? <p className="stored-krw-notice" role="status">원화 미제공<span>현재 가격 응답에 수집 원화가 제공되지 않았어요. 현재 환율로 대신 계산하지 않습니다.</span></p>
+      : <AnimatedPriceValues key={JSON.stringify([query, values])} values={values} currency={display.currency} factor={display.factor} />}
     <div className="price-overview-footer">
-      <span className="price-summary-unit">USD / GPU 1장 / 1시간</span>
+      <ChartCurrencyToggle {...display} label="가격 표시 통화" /><span className="price-summary-unit">{display.currency} / GPU 1장 / 1시간</span>
     </div>
-    {summary?.empty && <p className="price-overview-empty" role="status">선택한 조건으로 집계할 {billingLabel} 가격이 없어요. 다른 계약 유형이나 필터를 선택해 주세요.</p>}
+    {summary?.empty && <p className="price-overview-empty" role="status">{display.currency === 'KRW' ? '원화 없음 · 수집 당시 저장된 원화 가격이 없어요.' : `선택한 조건으로 집계할 ${billingLabel} 가격이 없어요. 다른 계약 유형이나 필터를 선택해 주세요.`}</p>}
     </div>
+    {state.status === 'success' && (summary?.snapshot_date || !isPreview || summary?.sample_count != null || summary?.provider_count != null || summary?.previous) && <div className="price-summary-metadata" aria-label="가격 집계 기준">
+      {(summary?.snapshot_date || !isPreview) && <span>{summary?.snapshot_date ? `기준일 ${summary.snapshot_date}` : '기준일 미제공'}</span>}
+      {summary?.sample_count != null && <span>표본 {summary.sample_count.toLocaleString()}개</span>}
+      {summary?.provider_count != null && <span>사업자 {summary.provider_count}곳</span>}
+      {summary?.previous && <span title={`직전 수집일 ${summary.previous.snapshot_date} 대비`}>{(() => {
+        const change = priceChange(summary.median, summary.previous.median_price);
+        return change ? `직전 수집 대비 ${change.amount > 0 ? '+' : change.amount < 0 ? '−' : ''}${formatChartPrice(Math.abs(change.amount),display.currency)}${change.percent == null ? '' : ` (${change.percent > 0 ? '+' : ''}${change.percent.toFixed(1)}%)`}` : '직전 수집 대비 미제공';
+      })()}</span>}
+    </div>}
     </PriceDataState>
+    {model.startsWith('VR200') && <PricePublicationStatus model={model} />}
     </div>
     {/* # 2026-11-20 | 분포·추이를 같은 행에 배치. 요약 조회 실패와 추이 상태는 독립적으로 표시 */}
     <div className={`price-chart-grid${historyPanel ? '' : ' is-single'}`}>
@@ -74,7 +92,7 @@ export default function PriceSummary({ model, filters, billingType, contractMont
 }
 
 // # 2026-11-20 | 대표 중앙값은 목표 금액의 95%부터 0.5초 동안 도달. 가격 범위는 원본으로 표시
-export function AnimatedPriceValues({ values }) {
+export function AnimatedPriceValues({ values, currency = 'USD', factor = 1 }) {
   const element = useRef(null);
   const [progress, setProgress] = useState(0.95);
   useEffect(() => {
@@ -111,12 +129,12 @@ export function AnimatedPriceValues({ values }) {
   }, []);
 
   const [minimum, median, maximum] = values;
-  const format = value => Number.isFinite(value) ? `$${value.toFixed(2)}` : '—';
+  const format = value => formatChartPrice(Number.isFinite(value) ? value * factor : value, currency);
   return <div ref={element} className="price-overview-prices">
     <strong className="price-overview-median" aria-label={`중앙값 ${format(median.value)}`}>
       {/* # 2026-11-24 | 숫자 기준선을 유지하면서 대표 가격의 의미를 작게 표시 */}
       <span className="price-overview-median-label" aria-hidden="true">중앙값</span>
-      {Number.isFinite(median.value) ? `$${(median.value * progress).toFixed(2)}` : '—'}
+      {Number.isFinite(median.value) ? format(median.value * progress) : '—'}
     </strong>
     <div className="price-overview-range"><span>가격 범위</span><strong>{format(minimum.value)} – {format(maximum.value)}</strong></div>
   </div>;

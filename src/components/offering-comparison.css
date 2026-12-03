@@ -196,3 +196,22 @@
 @container(min-width:881px) {
   .comparison-wide-detail .provider-offering-fields > div:last-child:nth-child(odd) { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
+
+/* Keep all provider and expanded product prices 10px further from the right edge. */
+.comparison-provider-price { margin-right:10px; }
+.comparison-product-price { margin-right:15px; position:relative; top:2px; }
+
+/* Stock key aligns with the list filter toolbar. */
+.provider-stock-legend { display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:14px;row-gap:7px;flex-shrink:0;margin-top:14px;padding-top:10px;color:var(--theme-muted);font-size:11px;line-height:1.5; }
+.provider-stock-legend>span { display:inline-flex;align-items:center;gap:5px;white-space:nowrap; }
+.provider-stock-legend .provider-stock-status i { width:6px;height:6px;flex-basis:6px; }
+
+/* Product, contract and price use three separate columns. */
+.comparison-product-detail { grid-template-columns:minmax(0,1fr) 60px auto;gap:6px;padding-left:44px; }
+.comparison-product-price { flex-direction:row;align-items:center;gap:7px; }
+.comparison-product-contract { display:flex;align-items:center;justify-content:center;color:var(--theme-secondary);font-size:11px;font-weight:400;line-height:1.5;white-space:nowrap;text-align:center; }
+.comparison-product-contract small { font:inherit; }
+
+.comparison-product-detail .comparison-product-info strong { font-size:13px;letter-spacing:-.02em; }
+
+.provider-list-tools .provider-stock-legend { margin:0;padding:0;justify-content:flex-end; }

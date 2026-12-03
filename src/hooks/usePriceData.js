@@ -1,9 +1,13 @@
 // # 2026-11-09 | 영역별 로딩·오류·재시도. 이전 조건 응답은 취소하고 화면에서 즉시 제외
 import { useEffect, useState } from 'react';
+import { useChartCurrency } from '../components/ChartCurrencyToggle.jsx';
+import { currencyQuery } from '../utils/priceCurrency.js';
 import { getPriceData } from '../services/priceApi.js';
 
 export default function usePriceData(resource, query, { enabled = true, delayMs = 0 } = {}) {
-  const key = `${resource}:${JSON.stringify(query)}`;
+  const display = useChartCurrency();
+  const effectiveQuery = currencyQuery(resource, query, resource === 'offering' ? 'USD' : display.currency);
+  const key = `${resource}:${JSON.stringify(effectiveQuery)}`;
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({ key: '', attempt: -1, status: 'loading', data: null, error: '' });
   useEffect(() => {

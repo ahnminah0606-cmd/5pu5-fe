@@ -101,6 +101,12 @@ test('중복 시계열을 거부하고 결측을 0원으로 채우지 않음', (
   assert.throws(() => normalizePriceResponse('history', { unit: 'USD/GPU-hour', rows: [row, row] }));
   assert.deepEqual(normalizePriceResponse('history', { unit: 'USD/GPU-hour', rows: [{ ...row, median_price: null }] }).rows, []);
 });
+test('추이 각 행의 과거 사업자 목록을 응답 순서와 식별자 그대로 보존', () => {
+  const providers=[{id:'retired-provider',name:'A Cloud'},{id:'active-provider',name:'B Cloud'}];
+  const row={date:'2026-11-02',billing_type:'on_demand',contract_months:null,min_price:1,median_price:2,max_price:3,provider_count:2,offering_count:3,providers};
+  const result=normalizePriceResponse('history',{unit:'USD/GPU-hour',rows:[row]});
+  assert.deepEqual(result.rows[0].providers,providers);
+});
 test('노드 단위를 GPU 단위로 오인하지 않도록 응답 단위를 검증', () => {
   assert.throws(() => normalizePriceResponse('providers', { unit: 'USD/node-hour', providers: [] }));
   assert.throws(() => normalizePriceResponse('history', { unit: 'USD/node-hour', rows: [] }));
@@ -477,4 +483,46 @@ test('요약의 p25·p75와 null을 보존하고 이전 요약에서 추정하�
   assert.equal(normalizePriceResponse('summary', { ...summary, p25_price: null, p75_price: null }).p75, null);
   assert.throws(() => normalizePriceResponse('summary', { ...summary, p25_price: '1.5' }));
   assert.throws(() => normalizePriceResponse('summary', { ...summary, p75_price: 1.5 }));
+});
+
+test('KRW summary preserves currency, collection date, counts and previous observation', () => {
+  const result = normalizePriceResponse('summary', { ...summary, currency:'KRW',unit:'KRW/GPU-hour',min_price:1333.7,median_price:2667.4,max_price:4001.1,
+    snapshot_date:'2026-12-02',sample_count:3,provider_count:2,previous:{snapshot_date:'2026-12-01',min_price:1200,median_price:2500,max_price:3900,sample_count:3} });
+  assert.equal(result.currency,'KRW');assert.equal(result.median,2667.4);assert.equal(result.previous.median_price,2500);assert.equal(result.sample_count,3);
+  assert.throws(() => normalizePriceResponse('summary', { ...summary,currency:'KRW' }));
+});
+test('KRW product values remain distinct from USD and missing stored KRW never falls back to USD', () => {
+  const config = {id:'one',name:null,gpu_count:8,billing_type:'spot',contract_months:null,normalized_price_usd_per_gpu_hour:2.5,node_price_usd_per_hour:20,
+    normalized_price_per_gpu_hour:null,node_price_per_hour:null,availability:'unknown'};
+  const result = normalizePriceResponse('providers', {currency:'KRW',unit:'KRW/GPU-hour',providers:[{id:'p',name:'P',prices:{spot:null},configurations:[config]}]});
+  assert.equal(result[0].configurations[0].normalized_price_per_gpu_hour,null);assert.equal(result[0].configurations[0].normalized_price_usd_per_gpu_hour,2.5);
+  assert.equal(result[0].currency,'KRW');
+  assert.throws(() => normalizePriceResponse('providers', {currency:'KRW',unit:'KRW/GPU-hour',providers:[{id:'p',name:'P',prices:{spot:2.5},configurations:[{...config,normalized_price_per_gpu_hour:'3334'}]}]}));
+});
+test('KRW changes allow missing conversion amounts while preserving original-currency change_pct', () => {
+  const row={changed_at:'2026-12-02T00:00:00Z',offering_id:'o',offering_name:null,provider:{id:'p',name:'P'},billing_type:'spot',contract_months:null,
+    previous_price:null,current_price:3334.25,change_amount:null,change_pct:-10};
+  assert.equal(normalizePriceResponse('changes',{currency:'KRW',unit:'KRW/GPU-hour',changes:[row]}).changes[0].change_pct,-10);
+  assert.deepEqual(normalizePriceResponse('history',{currency:'KRW',unit:'KRW/GPU-hour',snapshot_date:null,rows:[]}).rows,[]);
+});
+test('KRW price filters round minimum down and maximum up', () => {
+  const result=priceFilterQuery('B300',{currency:'KRW',price:[3334.25,8002.8],ranges:{price:{min:0,max:10000},gpu_count:null,memory_gb:null}});
+  assert.equal(result.price_min,3334);assert.equal(result.price_max,8003);
+});
+test('publication API forwards only model and currency, sanitizes source and keeps unknown dates', async () => {
+  let called;
+  const api=createPriceApi({mode:'api',baseUrl:'https://example.com/api/v1/prices',fetchImpl:async url=>{called=new URL(url);return json({gpu_model:'VR200 NVL72',currency:'KRW',tracked_provider_count:1,published_provider_count:1,providers:[{id:'p',name:'P',status:'published',first_price:null,first_published_at:null,last_checked_at:null,source_url:'javascript:bad'}]});}});
+  const result=await api('publicationStatus',{gpu_model:'VR200 NVL72',currency:'KRW',region:'all',price_min:1});
+  assert.deepEqual([...called.searchParams.keys()],['gpu_model','currency']);assert.equal(result.providers[0].source_url,null);
+});
+test('demo KRW does not manufacture an exchange rate or price history', async () => {
+  const api=createPriceApi({mode:'demo'});
+  assert.equal((await api('summary',{gpu_model:'B300',currency:'KRW',billing_type:'on_demand'})).median,null);
+  assert.deepEqual((await api('history',{gpu_model:'B300',currency:'KRW'})).rows,[]);
+  assert.equal((await api('filters',{gpu_model:'B300',currency:'KRW'})).ranges.price,null);
+  assert.ok((await api('providers',{gpu_model:'B300',currency:'KRW'})).every(p=>p.configurations.every(c=>c.normalized_price_per_gpu_hour===null)));
+});
+test('a server returning USD to a KRW request is rejected instead of relabeled',async()=>{
+ const api=createPriceApi({mode:'api',baseUrl:'https://example.com/prices',fetchImpl:async()=>json(summary)});
+ await assert.rejects(api('summary',{gpu_model:'B300',currency:'KRW'}),/요청한 통화/);
 });

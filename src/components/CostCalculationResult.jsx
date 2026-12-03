@@ -1,4 +1,5 @@
 import CostWarnings from './CostWarnings.jsx';
+import GroupedNumberInput from './GroupedNumberInput.jsx';
 import CostCalculationFlow from './CostCalculationFlow.jsx';
 import CostMarketPosition from './CostMarketPosition.jsx';
 import { costAmount } from '../utils/costFormat.js';
@@ -16,7 +17,7 @@ export default function CostCalculationResult({ result, input, label, setLabel, 
       {result.strategies.map(item => <label key={item.strategy}><input type="radio" name="cost-strategy" value={item.strategy} checked={strategy === item.strategy} onChange={() => setStrategy(item.strategy)} />
         <span>{strategyLabels[item.strategy]}</span><strong>{costAmount(item.price_krw)}원</strong></label>)}
       <label><input type="radio" name="cost-strategy" value="custom" checked={strategy === 'custom'} onChange={() => setStrategy('custom')} /><span>직접 입력</span></label>
-      {strategy === 'custom' && <label className="cost-field">직접 고른 판매가 (원 / GPU 1장 / 1시간)<input type="number" onWheel={event => event.currentTarget.blur()} min="0.01" step="0.01" value={customPrice} onChange={event => setCustomPrice(event.target.value)} /></label>}
+      {strategy === 'custom' && <label className="cost-field">직접 고른 판매가 (원 / GPU 1장 / 1시간)<GroupedNumberInput onWheel={event => event.currentTarget.blur()} min="0.01" step="0.01" value={customPrice} onChange={setCustomPrice} /></label>}
     </fieldset>
     <CostMarketPosition result={result} input={input} strategy={strategy} customPrice={customPrice} />
     <div className="cost-save-row"><label className="cost-field">기록 이름<input type="text" maxLength={100} value={label} onChange={event => setLabel(event.target.value)} placeholder="선택 입력" disabled={saveState.status === 'loading'} /></label>

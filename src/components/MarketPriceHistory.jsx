@@ -1,5 +1,6 @@
 // # 2026-11-16 | 기존 시장 선 + 상품별 주간 관측 + 별도 현재 단가 점. 위치 고정
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useChartCurrency } from './ChartCurrencyToggle.jsx';
 import usePriceData from '../hooks/usePriceData.js';
 import useFavoriteGraphColors from '../hooks/useFavoriteGraphColors.js';
 import useFavoriteHistory from '../hooks/useFavoriteHistory.js';
@@ -21,11 +22,13 @@ const kinds = [
   { key: 'RESERVATION', label: 'Reserved', color: 'var(--history-reserved)' },
 ];
 
-export default function MarketPriceHistory({ model, filters, filterMetadataState, favoriteOfferings, compact = false }) {
-  const [months, setMonths] = useState(3);
+export default function MarketPriceHistory({ model, filters, filterMetadataState, favoriteOfferings, compact = false, onPeriodChange }) {
+  const display = useChartCurrency();
+  const [months, setMonths] = useState(1);
   const [term, setTerm] = useState(12);
   const terms = filters.contractOptions || [];
   const selectedTerm = selectedReservedTerm(terms, term, true);
+  useEffect(() => { onPeriodChange?.({ months, contractMonths:selectedTerm }); },[months,selectedTerm,onPeriodChange]);
   const [visible, setVisible] = useState({ ON_DEMAND: true, SPOT: true, RESERVATION: true });
   const [showFavorites, setShowFavorites] = useState(false);
   const [replay, setReplay] = useState(0);
@@ -34,14 +37,14 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const hues = useFavoriteGraphColors(allFavorites);
   const metadataReady = filterMetadataState.status === 'success';
   const cadence = historyCadence(priceDataMode);
-  const query = { ...priceFilterQuery(model, filters), billing_type: 'all', contract_months: selectedTerm,
+  const query = { ...priceFilterQuery(model, filters), currency:display.currency, billing_type: 'all', contract_months: selectedTerm,
     period_months: months, interval: cadence.interval, tz: cadence.timeZone, statistic: 'median' };
   const priceState = usePriceData('history', query, { enabled: metadataReady });
   const state = metadataReady ? priceState : filterMetadataState;
   const history = state.data;
   const rows = (history?.rows || []).filter(row => row.billing_type !== 'RESERVATION' || selectedTerm === null || row.reservation_months === selectedTerm);
   const marketSeries = historySeries(kinds, rows).map(line => ({ ...line, label: `시장 · ${line.label}`, snapshotDate: history?.snapshotDate }));
-  const providerState = usePriceData('providers', { ...priceFilterQuery(model, filters), billing_type: 'all', contract_months: selectedTerm, include_unknown_stock: true },
+  const providerState = usePriceData('providers', { ...priceFilterQuery(model, filters), currency:display.currency, billing_type: 'all', contract_months: selectedTerm, include_unknown_stock: true },
     { enabled: metadataReady && favorites.length > 0 });
   // 별을 끈 상태에서도 동일한 표본으로 축 계산. 현재가 조회와 상품 이력 조회는 독립적이다.
   const axisCurrentOffers = providerState.status === 'success'
@@ -92,8 +95,8 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
       ? !favorites.length ? '즐겨찾기한 상품이 없어요.' : favoriteHistoryState.status === 'loading' ? '즐겨찾기 가격 이력을 불러오는 중이에요.' : `${offers.length}개 상품의 현재 단가와 ${axisFavoriteSeries.length}개 상품의 ${cadence.label} 이력을 표시해요.${favoriteHistoryState.results.some(result => result.status === 'error') ? ' 일부 상품의 이력을 불러오지 못했어요.' : ''}`
       : ''}</span>
     <PriceDataState state={chartState}>
-      <div className="market-history-unit">USD / GPU 1장 / 1시간 · {favoriteSeries.length ? `시장 ${cadence.label} 중앙값 · 상품 ${cadence.label} 단가` : `${cadence.label} 중앙값`} · {cadence.dateLabel}</div>
-      <PriceHistoryPlot compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
+      <div className="market-history-unit">{display.currency} / GPU 1장 / 1시간 · {favoriteSeries.length ? `시장 ${cadence.label} 중앙값 · 상품 ${cadence.label} 단가` : `${cadence.label} 중앙값`} · {cadence.dateLabel}</div>
+      <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
         interval={cadence.interval} timeZone={cadence.timeZone} snapshotDate={snapshotDate} months={months} description={`${model} 시장 가격 추이`} />
     </PriceDataState>
   </div>;

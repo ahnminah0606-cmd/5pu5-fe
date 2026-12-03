@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chartCaptureText } from '../src/utils/chartCapture.js';
+const data={type:'history',title:'B300 시장 가격 추이',currency:'USD',interval:'weekly',timeZone:'UTC',months:1,series:[{label:'시장 · Reserved · 1년',rows:[{date:'2026-11-01',median_price:0,x:.1},{date:'2026-11-08',median_price:4.49,x:.5},{date:'2026-11-15',median_price:null,x:.9}]}]};
+test('captures contract, actual observations, unit, cadence, zero and missing values',()=>{const s=chartCaptureText(data);for(const expected of ['Reserved · 1년','2026-11-01: $0.00','2026-11-08: $4.49','2026-11-15: 미제공','USD / GPU 1장 / 1시간','주간 관측 · UTC'])assert.ok(s.includes(expected),expected);});
+test('partial horizontal selection excludes observations outside the selected dates',()=>{const s=chartCaptureText(data,{from:.4,to:.6});assert.ok(s.includes('2026-11-08'));assert.ok(!s.includes('2026-11-01'));assert.ok(!s.includes('2026-11-15'));});
+test('long history sampling retains first, last and extremes without inventing dates',()=>{const rows=Array.from({length:31},(_,i)=>({date:`2026-11-${String(i+1).padStart(2,'0')}`,median_price:i===14?100:i===20?-1:i,x:i/30}));const s=chartCaptureText({...data,series:[{label:'On-Demand',rows}]});for(const day of ['01','15','21','31'])assert.ok(s.includes(`2026-11-${day}:`));assert.ok(s.includes('31개 중 8개'));});
+test('distribution exports actual labels and counts in selected currency',()=>{const s=chartCaptureText({type:'distribution',title:'가격 분포',currency:'KRW',bins:[{label:'₩3,000–₩4,000',count:12},{label:'₩4,000–₩5,000',count:0}]});assert.ok(s.includes('₩3,000–₩4,000: 12개'));assert.ok(s.includes('₩4,000–₩5,000: 0개'));});
