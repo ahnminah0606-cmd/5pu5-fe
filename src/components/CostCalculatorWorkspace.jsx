@@ -204,7 +204,7 @@ export default function CostCalculatorWorkspace({ active = true, models, default
       <div className="cost-heading-actions"><button ref={resultsButton} type="button" className="cost-heading-button" aria-expanded={resultsOpen} aria-controls={`${id}-results`} onClick={() => onResultsOpenChange(!resultsOpen)}>결과 보기</button><button ref={historyButton} type="button" className="cost-heading-button" aria-expanded={showHistory} aria-controls={`${id}-history`} onClick={() => setShowHistory(value => !value)}>불러오기</button><button type="button" className="cost-heading-button" onClick={reset}>입력 초기화</button></div>
     </header>
     <p className="cost-preset-note">회색 숫자는 입력 예시예요. 실제 비용·환율·운영 조건을 입력해 주세요.</p>
-    <p className="cost-card-note">원가 환율은 당일 은행 고시 기준이며 직접 수정할 수 있어요. 대시보드는 수집 전날까지의 고시 환율을 사용하므로 값이 다를 수 있습니다.</p>
+    <p className="cost-card-note cost-fx-basis-note">원가 환율은 당일 은행 고시 기준이며 직접 수정할 수 있어요. 대시보드는 수집 전날까지의 고시 환율을 사용하므로 값이 다를 수 있습니다.</p>
     <dialog ref={historyDialog} id={`${id}-history`} className="cost-history-dialog" aria-labelledby={`${id}-history-title`} onCancel={() => setShowHistory(false)} onClose={() => {setShowHistory(false);historyButton.current?.focus({preventScroll:true});}}>
       {showHistory && <>
       <div className="cost-history-heading"><h2 id={`${id}-history-title`}>계산 히스토리</h2><button type="button" className="cost-text-button" onClick={() => {setShowHistory(false);historyButton.current?.focus();}}>닫기</button></div>
