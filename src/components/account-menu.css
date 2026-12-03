@@ -22,3 +22,5 @@
 .account-withdraw-actions button:disabled { opacity:.4;cursor:default; }
 .account-menu button:focus-visible,.account-withdraw-dialog :is(button,input):focus-visible { outline:2px solid #3165f5;outline-offset:3px; }
 :root[data-theme="dark"] .account-withdraw-dialog header img { filter:invert(1); }
+
+.account-menu .gpu-account-button.gpu-profile-button{width:34px;min-width:34px;max-width:34px;height:34px;flex:0 0 34px;padding:0;border-radius:50%;font:inherit;font-size:15px;font-weight:600;line-height:1}.gpu-profile-button svg{display:block;flex-shrink:0}
