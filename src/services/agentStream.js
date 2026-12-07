@@ -26,11 +26,11 @@ export function sourcesFromEvidence(data) {
   });
 }
 
-export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75000, getAccessToken = () => null, onUnauthorized = () => {}, requireAuth = false } = {}) {
+export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75000, getAccessToken = () => null, onUnauthorized = () => {}, renewAccessToken = async () => null, requireAuth = false } = {}) {
   return async function streamChat({ endpoint, message, signal, onEvent = () => {} }) {
     if (typeof message !== 'string' || !message.trim() || Array.from(message.trim()).length > 4000) throw new Error('질문은 1~4000자로 입력해 주세요.');
     if (signal?.aborted) throw abortError();
-    const token = getAccessToken();
+    let token = getAccessToken();
     if (requireAuth && !token) {
       onUnauthorized(null);
       throw Object.assign(new Error('채팅을 이용하려면 로그인해 주세요.'), { status: 401, code: 'UNAUTHORIZED' });
@@ -42,12 +42,18 @@ export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
     let requestId, sequence = 0, result, failure;
     try {
-      const response = await fetchImpl(endpoint, {
+      const send = () => fetchImpl(endpoint, {
         method: 'POST', signal: controller.signal,
         credentials: 'omit',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ message: message.trim() }),
       });
+      let response = await send();
+      // ingress가 401을 주면 질문은 아직 처리 전이다. 갱신 토큰으로 새 access 토큰을 받아 한 번만 다시 보낸다.
+      if (response.status === 401 && token) {
+        const fresh = await renewAccessToken(token);
+        if (fresh && fresh !== token) { try { await response.body?.cancel(); } catch { /* 첫 401 본문은 읽지 않음 */ } token = fresh; response = await send(); }
+      }
       if (response.status === 401) {
         // ingress의 401은 HTML/텍스트/빈 본문일 수 있다. JSON 파싱 전에 상태로 처리한다.
         onUnauthorized(token);

@@ -11,16 +11,19 @@ export function validateCostResult(data) {
     || !(item.field === null || typeof item.field === 'string') || typeof item.message !== 'string' || !item.message.trim())) throw resultError();
   return { ...data, warnings };
 }
-export function createCostApi({ baseUrl = '/api/v1', getAccessToken = () => null, onUnauthorized = () => {}, fetchImpl = fetch } = {}) {
+export function createCostApi({ baseUrl = '/api/v1', getAccessToken = () => null, onUnauthorized = () => {}, renewAccessToken = async () => null, fetchImpl = fetch } = {}) {
   const base = baseUrl.replace(/\/$/, '');
   async function request(path, { method = 'GET', body, signal, auth = true } = {}) {
-    const token = auth ? getAccessToken() : null;
+    let token = auth ? getAccessToken() : null;
     if (auth && !token) throw new CostApiError('로그인이 필요해요.', 401);
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20000);
     try {
-      const response = await fetchImpl(`${base}${path}`, { method, signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
+      const send = () => fetchImpl(`${base}${path}`, { method, signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
         credentials: 'omit', cache: 'no-store', headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         ...(body ? { body: JSON.stringify(body) } : {}) });
+      let response = await send();
+      // 401이면 갱신 토큰으로 새 access 토큰을 받아 한 번만 다시 보낸다. 인증에서 거절된 요청이라 POST를 다시 보내도 두 번 저장되지 않는다.
+      if (response.status === 401 && auth) { const fresh = await renewAccessToken(token); if (fresh && fresh !== token) { token = fresh; response = await send(); } }
       if (response.status === 401) {
         if (auth && getAccessToken() === token) onUnauthorized(token);
         throw new CostApiError(auth ? '로그인이 만료됐어요. 다시 로그인해 주세요.' : '이메일과 비밀번호를 확인해 주세요.', 401);

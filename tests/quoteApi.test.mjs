@@ -60,3 +60,15 @@ test('시간이 넘으면 목록부터 확인하라고 안내한다', async () =
   const api = createQuoteApi({ getAccessToken: () => 't', timeoutMs: 5, fetchImpl: (url, { signal }) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))) });
   await assert.rejects(api.createQuote({ lines: [] }), error => error.code === 'TIMEOUT' && error.message.includes('목록'));
 });
+
+test('401 뒤 새 토큰을 받으면 같은 본문으로 한 번만 다시 보내고, 또 401이면 로그아웃시킨다', async () => {
+  let token = 'old', expired = null; const seen = [];
+  const renewAccessToken = async () => { token = 'new'; return 'new'; };
+  const api = createQuoteApi({ getAccessToken: () => token, renewAccessToken, fetchImpl: async (url, options) => { seen.push([options.headers.Authorization, options.body]);
+    return options.headers.Authorization === 'Bearer new' ? reply(detail, { status: 201 }) : new Response('', { status: 401 }); } });
+  assert.equal((await api.createQuote({ lines: [] })).quote_id, 7);
+  assert.deepEqual(seen, [['Bearer old', '{"lines":[]}'], ['Bearer new', '{"lines":[]}']]);
+  token = 'old'; let count = 0;
+  const denied = createQuoteApi({ getAccessToken: () => token, onUnauthorized: value => { expired = value; }, renewAccessToken, fetchImpl: async () => { count++; return new Response('', { status: 401 }); } });
+  await assert.rejects(denied.getQuote(1), error => error.code === 'UNAUTHORIZED'); assert.equal(count, 2); assert.equal(expired, 'new');
+});

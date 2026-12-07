@@ -28,3 +28,8 @@
 :root[data-theme="dark"] .auth-dialog { box-shadow:0 24px 80px #0006; }
 @media(max-width:480px) { .auth-dialog{padding:24px;border-radius:20px}.auth-dialog .auth-form-intro>strong{font-size:23px}.auth-dialog .cost-account{margin-top:20px} }
 @media(prefers-reduced-motion:reduce) { .auth-dialog input,.auth-dialog form>button{transition:none} }
+/* 2026-12-07 | 로그인 상태 유지 체크박스. 위쪽 입력 칸 규칙(넓이 100%, 높이 52px)을 덮는다. */
+.cost-account .auth-remember { display:flex;flex:1 1 100%;align-items:center;gap:8px;font-size:14px; }
+.cost-account .auth-remember input, .auth-dialog .cost-account .auth-remember input { width:18px;min-width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:#3165f5; }
+.cost-account .auth-remember span { margin-left:auto;color:var(--theme-muted);font-size:12px;font-weight:400; }
+.auth-dialog .cost-account form .auth-remember { display:flex;gap:8px; }

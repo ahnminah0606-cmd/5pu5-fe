@@ -9,7 +9,7 @@ const settings = getPublicSettings();
 export const quoteApiEnabled = settings.costApiEnabled;
 export default function useQuoteSession() {
   const session = useAuthSession();
-  const api = useMemo(() => createQuoteApi({ baseUrl: settings.costApiBaseUrl, getAccessToken: authSession.getAccessToken, onUnauthorized: authSession.invalidate }), []);
-  const costApi = useMemo(() => createCostApi({ baseUrl: settings.costApiBaseUrl, getAccessToken: authSession.getAccessToken, onUnauthorized: authSession.invalidate }), []);
+  const api = useMemo(() => createQuoteApi({ baseUrl: settings.costApiBaseUrl, getAccessToken: authSession.getAccessToken, onUnauthorized: authSession.invalidate, renewAccessToken: authSession.renew }), []);
+  const costApi = useMemo(() => createCostApi({ baseUrl: settings.costApiBaseUrl, getAccessToken: authSession.getAccessToken, onUnauthorized: authSession.invalidate, renewAccessToken: authSession.renew }), []);
   return { ...session, api, costApi };
 }

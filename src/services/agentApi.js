@@ -4,7 +4,7 @@ import { authSession } from './authSession.js';
 import { getRuntimeConfig } from './runtimeConfig.js';
 import { getPublicSettings } from './publicSettings.js';
 export const isAgentPreview = getPublicSettings().agentMode === 'demo';
-const streamChat = createAgentStream({ requireAuth: true, getAccessToken: authSession.getAccessToken, onUnauthorized: authSession.invalidate });
+const streamChat = createAgentStream({ requireAuth: true, getAccessToken: authSession.getAccessToken, onUnauthorized: authSession.invalidate, renewAccessToken: authSession.renew });
 
 export async function sendAgentMessage({ message, context, signal, onEvent }) {
   await getRuntimeConfig();

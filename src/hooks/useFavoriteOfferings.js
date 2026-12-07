@@ -7,7 +7,7 @@ import { getPublicSettings } from '../services/publicSettings.js';
 const settings = getPublicSettings();
 // 데모 상품 ID는 실제 계정으로 옮기지 않는다. 실제 가격·공통 인증 모드에서 서버 저장을 사용한다.
 const store = createFavoriteStore({ auth: authSession, enabled: authEnabled && settings.priceDataMode === 'api',
-  api: createFavoriteApi({ baseUrl: settings.authApiBaseUrl, getAccessToken: authSession.getAccessToken, onUnauthorized: authSession.invalidate }) });
+  api: createFavoriteApi({ baseUrl: settings.authApiBaseUrl, getAccessToken: authSession.getAccessToken, onUnauthorized: authSession.invalidate, renewAccessToken: authSession.renew }) });
 export default function useFavoriteOfferings() {
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   useEffect(() => {

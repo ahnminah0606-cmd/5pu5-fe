@@ -83,3 +83,15 @@ test('계산·저장·기록 상세의 code/field/message 경고를 보존하고
   assert.deepEqual((await api.detail(1)).bill.warnings, ['엑셀 읽기 안내']);
   for (const invalid of [null, {}, ['문장만'], [{ code: '', field: null, message: 'x' }], [{ code: 'X', field: 3, message: 'x' }], [{ code: 'X', field: null, message: null }]]) assert.throws(() => validateCostResult({ ...result, warnings: invalid }));
 });
+
+test('401 뒤 새 토큰을 받으면 같은 요청을 한 번만 다시 보내고, 또 401이면 로그인 만료로 끝낸다', async () => {
+  let token = 'old', renewed = 0, expired = null; const seen = [];
+  const renewAccessToken = async stale => { renewed++; assert.equal(stale, 'old'); token = 'new'; return 'new'; };
+  const ok = createCostApi({ getAccessToken: () => token, renewAccessToken, fetchImpl: async (url, init) => { seen.push([init.headers.Authorization, init.body]);
+    return init.headers.Authorization === 'Bearer new' ? response(result) : new Response('', { status: 401 }); } });
+  assert.equal((await ok.calculate({ gpu_count: 1 })).recommended_price_krw, 2332.6);
+  assert.deepEqual(seen, [['Bearer old', '{"gpu_count":1}'], ['Bearer new', '{"gpu_count":1}']]); assert.equal(renewed, 1);
+  token = 'old'; seen.length = 0;
+  const denied = createCostApi({ getAccessToken: () => token, onUnauthorized: value => { expired = value; }, renewAccessToken, fetchImpl: async init => { seen.push(init); return new Response('', { status: 401 }); } });
+  await assert.rejects(denied.list(), err => err.status === 401); assert.equal(seen.length, 2); assert.equal(expired, 'new');
+});

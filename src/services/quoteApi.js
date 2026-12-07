@@ -20,19 +20,22 @@ const quoteDetail = data => {
   return data;
 };
 
-export function createQuoteApi({ baseUrl = '/api/v1', getAccessToken = () => null, onUnauthorized = () => {}, fetchImpl = (...args) => fetch(...args), timeoutMs = 20000 } = {}) {
+export function createQuoteApi({ baseUrl = '/api/v1', getAccessToken = () => null, onUnauthorized = () => {}, renewAccessToken = async () => null, fetchImpl = (...args) => fetch(...args), timeoutMs = 20000 } = {}) {
   const base = baseUrl.replace(/\/$/, '');
   async function request(path, { method = 'GET', body, signal } = {}) {
-    const token = getAccessToken();
+    let token = getAccessToken();
     if (!token) throw new QuoteApiError('로그인이 필요해요.', { status: 401, code: 'UNAUTHORIZED' });
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const response = await fetchImpl(`${base}${path}`, {
+      const send = () => fetchImpl(`${base}${path}`, {
         method, credentials: 'omit', cache: 'no-store',
         signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       });
+      let response = await send();
+      // 401이면 갱신 토큰으로 새 access 토큰을 받아 한 번만 다시 보낸다. 인증에서 거절된 요청이라 POST를 다시 보내도 두 번 저장되지 않는다.
+      if (response.status === 401) { const fresh = await renewAccessToken(token); if (fresh && fresh !== token) { token = fresh; response = await send(); } }
       if (response.status === 401) {
         if (getAccessToken() === token) onUnauthorized(token);
         throw new QuoteApiError('로그인이 만료됐어요. 다시 로그인해 주세요.', { status: 401, code: 'UNAUTHORIZED' });
