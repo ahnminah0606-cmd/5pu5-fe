@@ -35,13 +35,21 @@ test('새로고침하면 갱신 쿠키로 토큰을 다시 받고, 토큰은 어
 test('쿠키가 없으면(401) 로그인 창 없이 로그아웃 상태, 연결 오류는 복원 실패로 두고 다시 확인할 수 있다', async () => {
   const none = setup({ refresh: async () => { throw unauthorized(); } }).session;
   await none.start();
-  assert.deepEqual([none.getSnapshot().status, none.getSnapshot().needsLogin, none.getSnapshot().error], ['signed-out', false, '']); none.dispose();
-  const older = setup({ refresh: async () => { throw Object.assign(new Error('없음'), { status: 404 }); } }).session;
-  await older.start(); assert.equal(older.getSnapshot().status, 'signed-out'); older.dispose();
+  assert.deepEqual([none.getSnapshot().status, none.getSnapshot().needsLogin, none.getSnapshot().error, none.getSnapshot().rememberAvailable], ['signed-out', false, '', true]); none.dispose();
   let offline = true;
   const { session } = setup({ refresh: async () => { if (offline) throw new Error('로그인 서버에 연결하지 못했어요.'); return issued('fresh'); } });
   await session.start(); assert.equal(session.getSnapshot().status, 'restore-error'); assert.match(session.getSnapshot().error, /연결/);
   offline = false; await session.retry(); assert.equal(session.getSnapshot().status, 'signed-in'); session.dispose();
+});
+
+test('갱신 API가 없는 이전 BE(404)는 로그아웃 상태로 두고, 상태 유지를 보내지 않으며 로그아웃 404를 오류로 보지 않는다', async () => {
+  const sent = [], notFound = () => Object.assign(new Error('없음'), { status: 404 });
+  const { session } = setup({ refresh: async () => { throw notFound(); }, logout: async () => { throw notFound(); },
+    login: async (email, password, rememberMe) => { sent.push(rememberMe); return issued('token'); } });
+  await session.start();
+  assert.deepEqual([session.getSnapshot().status, session.getSnapshot().rememberAvailable], ['signed-out', false]);
+  assert.equal(await session.login(user.email, 'x', true), true); assert.deepEqual(sent, [false]);
+  await session.logout(); assert.deepEqual([session.getSnapshot().status, session.getSnapshot().error], ['signed-out', '']); session.dispose();
 });
 
 test('로그인은 상태 유지 값을 그대로 보내고, 모양이 다른 응답은 로그인으로 받지 않는다', async () => {
@@ -161,6 +169,9 @@ test('인증 API는 로그인, 재발급, 로그아웃만 쿠키를 주고받고
     ['/api/v1/auth/signup', 'POST', 'omit'], ['/api/v1/auth/login', 'POST', 'include'], ['/api/v1/me', 'GET', 'omit'],
     ['/api/v1/auth/refresh', 'POST', 'include'], ['/api/v1/auth/logout', 'POST', 'include']]);
   assert.deepEqual(JSON.parse(calls[1].init.body), { email: user.email, password: 'not-persisted', remember_me: true });
+  // 상태 유지를 끄면 remember_me 칸을 빼서 갱신 토큰 전 BE도 받을 수 있게 한다.
+  const plain = []; await createAuthApi({ fetchImpl: async (url, init) => { plain.push(JSON.parse(init.body)); return json(issued('t')); } }).login(user.email, 'not-persisted', false);
+  assert.deepEqual(plain, [{ email: user.email, password: 'not-persisted' }]);
   assert.equal(calls[2].init.headers.Authorization, 'Bearer synthetic-token');
   for (const index of [0, 1, 3, 4]) assert.equal(calls[index].init.headers.Authorization, undefined);
   for (const index of [3, 4]) assert.equal('body' in calls[index].init, false);

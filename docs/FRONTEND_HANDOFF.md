@@ -682,4 +682,4 @@ FX 실패 캐시를 비우고 명시적 환율 재시도 버튼을 제공한다.
 
 ## 2026-12-07 로그인 유지(갱신 토큰)
 
-BE PR #120(V12)에 맞췄다. access 토큰은 메모리에만 두고, 새로고침, 만료 1분 전, 보호 API 401 때 `POST /api/v1/auth/refresh`로 다시 받는다. 401 뒤에는 같은 요청을 한 번만 다시 보낸다. 로그인 창에 로그인 상태 유지 체크박스(기본 꺼짐)를 넣었다. 로그인과 로그아웃은 탭끼리 BroadcastChannel로 맞추고, 재발급은 `navigator.locks`로 차례대로 보낸다. 상세는 cost-api-review.md, 확인 항목은 deployment-checklist.md의 L03, L05, L06, L09, L10을 따른다.
+BE PR #120(V12)에 맞췄다. access 토큰은 메모리에만 두고, 새로고침, 만료 1분 전, 보호 API 401 때 `POST /api/v1/auth/refresh`로 다시 받는다. 401 뒤에는 같은 요청을 한 번만 다시 보낸다. 로그인 창에 로그인 상태 유지 체크박스(기본 꺼짐)를 넣었다. `remember_me`는 켤 때만 보내서 갱신 토큰 전 BE(main, PR #118)에도 로그인할 수 있다. 그런 BE에서는 체크박스가 숨고 새로고침하면 로그아웃된다. 로그인과 로그아웃은 탭끼리 BroadcastChannel로 맞추고, 재발급은 `navigator.locks`로 차례대로 보낸다. 상세는 cost-api-review.md, 확인 항목은 deployment-checklist.md의 L03, L05, L06, L09, L10을 따른다.

@@ -37,7 +37,8 @@ export function createAuthApi({ baseUrl = '/api/v1', fetchImpl = fetch } = {}) {
     } finally { clearTimeout(timer); }
   }
   return {
-    login: (email, password, rememberMe, signal) => request('/auth/login', { body: { email: email.trim(), password, remember_me: rememberMe === true }, credentials: 'include', signal }),
+    // 갱신 토큰 전 BE는 모르는 칸을 400으로 거절하므로 상태 유지를 켤 때만 remember_me를 보낸다. 갱신 토큰 BE는 빠지면 false로 읽는다.
+    login: (email, password, rememberMe, signal) => request('/auth/login', { body: { email: email.trim(), password, ...(rememberMe === true ? { remember_me: true } : {}) }, credentials: 'include', signal }),
     refresh: signal => request('/auth/refresh', { method: 'POST', credentials: 'include', signal }),
     logout: signal => request('/auth/logout', { method: 'POST', credentials: 'include', signal }),
     signup: (email, password, displayName, signal) => request('/auth/signup', { body: { email: email.trim(), password, display_name: displayName.trim() }, signal }),

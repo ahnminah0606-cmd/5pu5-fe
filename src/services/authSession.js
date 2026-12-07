@@ -16,7 +16,7 @@ export function createAuthSession({ api, storage = () => typeof window === 'unde
   now = () => Date.now(), schedule = setTimeout, unschedule = clearTimeout,
   locks = () => globalThis.navigator?.locks, openChannel = () => typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(AUTH_CHANNEL) } = {}) {
   let token = null, expiresAt = 0, attempt = 0, timer = 0, active = null, started = false, refreshing = null, leaving = null, channel;
-  let state = { status: 'signed-out', user: null, error: '', notice: '', needsLogin: false, signupAvailable: true, revision: 0 };
+  let state = { status: 'signed-out', user: null, error: '', notice: '', needsLogin: false, signupAvailable: true, rememberAvailable: true, revision: 0 };
   const subscribers = new Set();
   const emit = patch => { state = { ...state, ...patch }; subscribers.forEach(fn => fn()); };
   const erase = () => { try { storage()?.removeItem(AUTH_SESSION_KEY); } catch { /* 저장 제한 */ } };
@@ -89,8 +89,8 @@ export function createAuthSession({ api, storage = () => typeof window === 'unde
     emit({ status: 'checking', error: '', user: null });
     const result = await refreshSession();
     if (result.stale || result.token) return;
-    // 쿠키가 없거나 만료된 경우(401)는 처음 방문과 같다. 갱신 API가 없는 이전 BE(404)도 로그아웃 상태로 둔다.
-    if ([401, 404].includes(result.error.status)) emit({ status: 'signed-out', user: null, error: '' });
+    // 쿠키가 없거나 만료된 경우(401)는 처음 방문과 같다. 갱신 API가 없는 이전 BE(404)도 로그아웃 상태로 두고, 상태 유지 체크는 숨긴다.
+    if ([401, 404].includes(result.error.status)) emit({ status: 'signed-out', user: null, error: '', ...(result.error.status === 404 ? { rememberAvailable: false } : {}) });
     else emit({ status: 'restore-error', user: null, error: result.error.message });
   }
   async function login(email, password, rememberMe = false) {
@@ -102,7 +102,7 @@ export function createAuthSession({ api, storage = () => typeof window === 'unde
     try {
       // 직전 로그아웃 응답이 새 쿠키를 지우지 않도록 그 요청이 끝난 뒤 로그인한다.
       await leaving;
-      const data = sessionData(await api.login(email, password, rememberMe === true, controller.signal));
+      const data = sessionData(await api.login(email, password, rememberMe === true && state.rememberAvailable, controller.signal));
       if (request !== attempt || controller.signal.aborted) return false;
       adopt(data); post({ type: 'login', user_id: data.user.user_id });
       return true;
@@ -113,11 +113,12 @@ export function createAuthSession({ api, storage = () => typeof window === 'unde
   }
   // 화면은 바로 로그아웃 상태로 바꾸고, 서버에 갱신 토큰 폐기를 알린다. 실패하면 새로고침 때 다시 로그인될 수 있어 알린다.
   // 로그인 전이나 복원 실패 화면의 "다시 로그인"은 이 탭 메모리만 비운다. 다른 탭과 서버 쿠키는 건드리지 않는다.
+  // 갱신 API가 없는 이전 BE(404)는 지울 서버 로그인이 없으므로 실패로 보지 않는다.
   function logout() {
     if (state.status !== 'signed-in') { signOut(); return Promise.resolve(); }
     signOut(); post({ type: 'logout' });
     const request = attempt;
-    const pending = leaving = Promise.resolve().then(() => exclusive(() => api.logout?.())).then(() => true, () => false)
+    const pending = leaving = Promise.resolve().then(() => exclusive(() => api.logout?.())).then(() => true, error => error?.status === 404)
       .then(ok => { if (!ok && request === attempt) emit({ error: '서버에 로그아웃을 알리지 못했어요. 새로고침하면 다시 로그인될 수 있으니 연결을 확인해 주세요.' }); })
       .finally(() => { if (leaving === pending) leaving = null; });
     return pending;
