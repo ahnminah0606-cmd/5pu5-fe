@@ -1,0 +1,110 @@
+/* # 2026-12-07 | 견적 화면. 글꼴, 머리말, 카드, 입력 칸, 결과 숫자는 원가계산 화면의 cost-* 규칙을 그대로 쓰고(docs/cost-typography.md),
+   여기에는 견적에만 있는 목록, 상태 표시, 이익률 막대와 두 칸 배치만 둔다. 파란색은 금액과 텍스트 링크, 주 버튼에만 쓴다. */
+.quote-workspace { --quote-loss: #b33d3d; --quote-sticky-top: calc(var(--dashboard-header-height, 54px) + 24px); }
+:root[data-theme="dark"] .quote-workspace { --quote-loss: #ffaaaa; }
+.quote-workspace :is(textarea, input) { font-family: inherit; }
+
+/* 원가 화면의 기록 목록 버튼과 같은 보조 버튼. cost-submit-row 안에서도 그대로 보이게 범위를 붙인다. */
+.quote-workspace .quote-button { min-height: 40px; padding: 8px 14px; border: 1px solid var(--theme-line); border-radius: 6px; background: var(--theme-soft); color: var(--theme-text); font-size: 14px; white-space: nowrap; cursor: pointer; }
+.quote-workspace .quote-button:disabled { cursor: default; opacity: .55; }
+.quote-workspace .cost-primary-button { min-height: 42px; padding: 10px 16px; border: 0; border-radius: 6px; background: var(--cost-action); color: #fff; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.quote-workspace .cost-primary-button:disabled { cursor: default; opacity: .6; }
+.quote-link { padding: 0; border: 0; background: none; color: var(--cost-action); font-size: 13px; cursor: pointer; text-underline-offset: 3px; }
+.quote-link:hover { text-decoration: underline; }
+
+/* 글자 입력 칸은 원가 화면의 선택 칸(.cost-field select)과 같은 모양이다. */
+.quote-input { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid transparent; border-radius: 6px; background: var(--theme-soft); color: var(--theme-text); font-size: 16px; font-weight: 400; line-height: 1.5; }
+textarea.quote-input { resize: vertical; }
+.quote-input::placeholder { color: var(--theme-muted); }
+:root[data-theme="dark"] .quote-input { border-color: #50545f; }
+.quote-workspace :is(.quote-input, .cost-field select)[aria-invalid="true"], .quote-workspace .cost-input-wrap:has([aria-invalid="true"]) { box-shadow: inset 0 -2px #c04747; }
+.quote-field-wide { grid-column: 1 / -1; }
+.quote-quick-prices { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+/* 두 칸 배치: 왼쪽 목록은 따라 내려오고 오른쪽에 상세나 편집기가 열린다. */
+.quote-layout { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); align-items: start; gap: 24px; scroll-margin-top: var(--quote-sticky-top); }
+.quote-list-card { position: sticky; top: var(--quote-sticky-top); max-height: calc(100vh - var(--quote-sticky-top) - 24px); overflow: auto; }
+.quote-main, .quote-detail, .quote-editor { display: grid; gap: 24px; min-width: 0; }
+.quote-main > .cost-restored-notice { margin: 0; }
+.quote-back-button { display: none; justify-self: start; padding-left: 0; }
+
+/* 목록: 원가 기록 목록처럼 줄마다 아래 선을 긋고, 고른 줄만 옅게 칠한다. */
+.quote-list { margin: 0; padding: 0; list-style: none; }
+.quote-list.is-stale { opacity: .55; }
+.quote-list > li { border-bottom: 1px solid var(--theme-line); }
+.quote-row { display: grid; gap: 4px; width: 100%; padding: 12px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text); font-size: 14px; text-align: left; cursor: pointer; }
+.quote-row:hover, .quote-row[aria-current="true"] { background: var(--theme-soft); }
+.quote-row-top, .quote-row-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.quote-row-top strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.quote-row-meta { overflow: hidden; color: var(--theme-secondary); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.quote-row-bottom b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.quote-row-bottom small { color: var(--theme-secondary); font-size: 12px; }
+
+/* 상태 표식은 원가 기록의 "견적 n건" 표식과 같은 알약 모양이다. */
+.quote-status-group { display: inline-flex; flex-shrink: 0; flex-wrap: wrap; gap: 4px; }
+.quote-status { padding: 1px 8px; border-radius: 999px; background: var(--theme-soft); color: var(--theme-secondary); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.quote-status-sent { background: color-mix(in srgb, var(--history-spot) 16%, transparent); color: var(--theme-text); }
+.quote-status-expired { background: color-mix(in srgb, var(--history-reserved) 18%, transparent); color: var(--theme-text); }
+.quote-warn-text { color: color-mix(in srgb, var(--history-reserved) 80%, var(--theme-text)); }
+.quote-loss-text { color: var(--quote-loss); }
+
+/* 상세: 메모, 상태 단계, 버튼 줄 */
+.quote-note { margin-top: 16px; }
+.quote-note h3 { margin: 0 0 6px; color: var(--theme-secondary); font-size: 13px; font-weight: 500; }
+.quote-note p { margin: 0; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+.quote-status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 20px; }
+.quote-status-row .cost-card-note { margin: 0; }
+.quote-flow { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--theme-secondary); font-size: 13px; }
+.quote-flow li { display: flex; align-items: center; gap: 8px; }
+.quote-flow li + li::before { content: ''; width: 28px; height: 1px; background: var(--theme-line); }
+.quote-flow li > span { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--theme-line); border-radius: 50%; background: var(--theme-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.quote-flow li.is-done { color: var(--theme-text); }
+.quote-flow li.is-done > span { border-color: var(--theme-text); background: var(--theme-text); color: var(--theme-surface); }
+.quote-workspace .cost-submit-row { flex-wrap: wrap; }
+.quote-workspace .cost-submit-row > .cost-field-error { flex-basis: 100%; margin: 0; text-align: right; }
+.quote-actions > :first-child { margin-right: auto; }
+.quote-workspace .quote-delete { color: var(--quote-loss); }
+.quote-delete-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.quote-totals-facts { margin-top: 16px; }
+.quote-workspace .cost-result-empty { flex-direction: column; gap: 16px; }
+
+/* 품목: 원가 화면의 계산 단계처럼 선으로 나누고, 시장 위치는 원가 화면의 그림을 그대로 쓴다. */
+.quote-line + .quote-line { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--theme-line); }
+.quote-line h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.quote-line .cost-flow-heading { margin-bottom: 8px; }
+.quote-line .cost-flow-heading strong small { text-align: right; }
+.quote-line .cost-position-prices { margin-top: 16px; }
+.quote-line .cost-market-position { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.quote-market .cost-position-chart-row { grid-template-columns: 76px minmax(0, 1fr); }
+.quote-market .cost-position-axis { margin-left: 88px; }
+.quote-line-warnings { margin-top: 12px; }
+.quote-line-editor .cost-flow-heading { align-items: center; margin-bottom: 16px; }
+.quote-remove-button { padding: 4px 0 4px 12px; }
+.quote-add-line { display: block; margin-top: 20px; }
+.quote-steps.cost-calculation-flow { margin-top: 0; padding-top: 0; border-top: 0; }
+.quote-steps .cost-flow-heading { align-items: center; }
+
+/* 이익률 막대: 목표 이상은 Spot 색, 목표 미만은 Reserved 색, 원가 아래는 빨강 */
+.quote-margin { --quote-margin-color: var(--theme-muted); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-top: 16px; }
+.quote-margin.is-ok { --quote-margin-color: var(--history-spot); }
+.quote-margin.is-short { --quote-margin-color: var(--history-reserved); }
+.quote-margin.is-loss { --quote-margin-color: var(--quote-loss); }
+.quote-margin-bar { position: relative; height: 8px; border-radius: 4px; background: var(--theme-soft); }
+.quote-margin-bar span { display: block; height: 100%; border-radius: inherit; background: var(--quote-margin-color); }
+.quote-margin-bar i { position: absolute; top: -4px; width: 2px; height: 16px; background: var(--theme-text); transform: translateX(-1px); }
+.quote-margin-text { display: flex; align-items: baseline; gap: 8px; color: var(--theme-secondary); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.quote-margin-text strong { color: var(--theme-text); font-size: 16px; font-weight: 600; }
+
+/* 좁은 화면은 한 칸: 견적을 고르면 목록 대신 상세가 보이고 위에 목록으로 돌아가는 버튼이 생긴다. */
+@media (max-width: 900px) {
+  .quote-layout { grid-template-columns: minmax(0, 1fr); }
+  .quote-list-card { position: static; max-height: none; }
+  .quote-workspace.has-selection .quote-list-card { display: none; }
+  .quote-workspace:not(.has-selection) .quote-main { display: none; }
+  .quote-workspace.has-selection .quote-back-button { display: inline-flex; }
+}
+@media (max-width: 600px) {
+  .quote-workspace .cost-result-values { grid-template-columns: minmax(0, 1fr); }
+  .quote-line-editor .cost-flow-heading { display: flex; }
+  .quote-line .cost-flow-heading strong small { text-align: left; }
+}

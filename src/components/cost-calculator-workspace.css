@@ -332,3 +332,12 @@
 .cost-workspace .cost-input-wrap > input { font-family:'Cost Input Digits','SUIT Variable','Apple SD Gothic Neo',system-ui,sans-serif; }
 
 .cost-fx-basis-note{position:relative;top:-2px;left:2px;font-size:12px}
+/* # 2026-12-04 | 견적이 쓰는 원가 기록 표시와 견적으로 이어지는 버튼 */
+.cost-record-quote-count { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--history-spot) 16%, transparent); color: var(--theme-text); font-size: 12px; font-style: normal; font-weight: 600; vertical-align: middle; }
+.cost-record-locked { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.cost-records .cost-record-locked .cost-text-button { min-height: 0; padding: 2px 0; border: 0; background: none; color: var(--cost-action); font-size: 12px; }
+.cost-record-in-use { margin-top: 16px; padding: 12px 14px; border-left: 3px solid currentColor; border-radius: 0 8px 8px 0; background: color-mix(in srgb, #c43636 7%, var(--theme-surface)); }
+.cost-record-in-use p { margin: 0 0 6px; }
+.cost-record-in-use ul { margin: 0 0 8px; padding-left: 18px; color: var(--theme-text); }
+.cost-record-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.cost-records .cost-record-detail-actions .cost-quote-button { border-color: var(--cost-action); background: var(--cost-action); color: #fff; font-weight: 600; }

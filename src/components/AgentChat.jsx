@@ -18,7 +18,7 @@ const answerComponents = {
   table: ({ children }) => <div className="agent-answer-table" tabIndex={0} role="region" aria-label="답변 표"><table>{children}</table></div>,
 };
 
-export default function AgentChat({ selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, onHomeSelect, onCostSelect, costSelected = false, comparisonSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
+export default function AgentChat({ selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, onHomeSelect, onCostSelect, costSelected = false, comparisonSelected = false, onQuoteSelect, quoteSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
   const session = useAuthSession();
   const authorized = isAgentPreview || session.status === 'signed-in';
   const [input, setInput] = useState('');
@@ -188,7 +188,7 @@ export default function AgentChat({ selectionRequest, onSelectionConsumed, model
     </section>}
     {/* # 2026-11-20 | Gmail처럼 오른쪽 끝에 고정된 한 개의 도구 탭. 둥근 하단 버튼은 대체 */}
     <aside className="agent-rail" aria-label="화면과 도구">
-      {onHomeSelect && <button className="agent-rail-tab home-rail-tab" type="button" aria-label="홈 · 가격 비교 보기" aria-pressed={!costSelected && !comparisonSelected}
+      {onHomeSelect && <button className="agent-rail-tab home-rail-tab" type="button" aria-label="홈 · 가격 비교 보기" aria-pressed={!costSelected && !comparisonSelected && !quoteSelected}
         aria-controls="workspace-prices" onClick={onHomeSelect}>
         {/* # 2026-11-24 | 홈을 맨 위에 두고 Agent·즐겨찾기·원가계산 순으로 배치한다. */}
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -214,6 +214,14 @@ export default function AgentChat({ selectionRequest, onSelectionConsumed, model
           <path d="M4 9h6M7 6v6M10.5 17 13.5 7M14 15h6" />
         </svg>
         <span className="agent-rail-tooltip" aria-hidden="true">원가계산</span>
+      </button>}
+      {/* 2026-12-04 | 원가 다음 단계인 견적 화면. 원가와 같은 로그인을 쓴다. */}
+      {onQuoteSelect && <button className="agent-rail-tab quote-rail-tab" type="button" aria-label="견적 보기" aria-pressed={quoteSelected}
+        aria-controls="workspace-quotes" onClick={onQuoteSelect}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6.5 3h7.5l4.5 4.5V21h-12z" /><path d="M14 3v4.5h4.5M9.5 12.5h6M9.5 16.5h4" />
+        </svg>
+        <span className="agent-rail-tooltip" aria-hidden="true">견적</span>
       </button>}
     </aside>
   </>;

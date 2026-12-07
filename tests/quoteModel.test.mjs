@@ -1,0 +1,64 @@
+// 2026-12-04 | 견적 요청 본문, 칸 오류 매핑, 시장 띠 축.
+// 2026-12-07 | BE PR #118 계약(품목 네 칸, Merge Patch 수정) 기준으로 다시 썼다.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bandScale, buildPatch, buildQuote, draftFromQuote, emptyDraft, emptyLine, isExpired, krwCompact, mapQuoteErrors, priceInput } from '../src/utils/quoteModel.js';
+
+const line = patch => emptyLine({ calculationId: '12', gpuCount: '16', unitPrice: '14,000', ...patch });
+const saved = {
+  quote_id: 4, title: 'A사 견적', customer_name: 'A사', status: 'draft', valid_until: '2026-12-01', note: null, next_statuses: ['sent'],
+  lines: [{ line_no: 1, gpu_model: 'B300', gpu_count: 16, months: 1, unit_price_krw: 14000, calculation: { calculation_id: 12 } }],
+};
+
+test('만들기 본문은 품목 네 칸을 숫자로 바꾸고 비운 선택 칸은 보내지 않는다', () => {
+  const built = buildQuote(emptyDraft({ title: '  ', customerName: ' A사 ', lines: [line(), line({ months: '' })] }), '2026-12-07');
+  assert.equal(built.valid, true);
+  assert.deepEqual(built.body, { customer_name: 'A사', lines: [{ calculation_id: 12, gpu_count: 16, months: 1, unit_price_krw: 14000 }, { calculation_id: 12, gpu_count: 16, unit_price_krw: 14000 }] });
+});
+
+test('범위를 벗어난 품목 칸과 지난 유효기간은 칸별 오류로 막는다', () => {
+  const built = buildQuote(emptyDraft({ validUntil: '2026-12-06', lines: [line({ calculationId: '', gpuCount: '100001', months: '121', unitPrice: '0.001' })] }), '2026-12-07');
+  assert.equal(built.valid, false);
+  assert.ok(built.errors.valid_until);
+  assert.deepEqual(Object.keys(built.lineErrors[0]).sort(), ['calculation_id', 'gpu_count', 'months', 'unit_price_krw']);
+  assert.ok(buildQuote(emptyDraft({ lines: Array.from({ length: 21 }, () => line()) })).errors.lines);
+});
+
+test('수정은 바뀐 칸만 보내고, 비운 칸은 null, 그대로인 품목은 빼고 보낸다', () => {
+  const draft = draftFromQuote(saved);
+  assert.equal(buildPatch(saved, draft, { today: '2026-12-07' }).empty, true);
+  const patch = buildPatch(saved, { ...draft, customerName: '', note: ' 월말 정산 ' }, { today: '2026-12-07' });
+  assert.deepEqual(patch.body, { customer_name: null, note: '월말 정산' });
+  const withLine = buildPatch(saved, { ...draft, lines: [{ ...draft.lines[0], unitPrice: '15000' }] }, { today: '2026-12-07' });
+  assert.deepEqual(withLine.body, { lines: [{ calculation_id: 12, gpu_count: 16, months: 1, unit_price_krw: 15000 }] });
+});
+
+test('지난 유효기간을 그대로 두면 통과하고, 고친 값만 오늘 이후인지 본다', () => {
+  const draft = draftFromQuote(saved);
+  assert.equal(buildPatch(saved, draft, { today: '2026-12-07' }).valid, true);
+  assert.equal(buildPatch(saved, { ...draft, validUntil: '2026-12-05' }, { today: '2026-12-07' }).valid, false);
+  assert.deepEqual(buildPatch(saved, { ...draft, validUntil: '' }, { today: '2026-12-07' }).body, { valid_until: null });
+});
+
+
+test('BE 칸 오류 경로를 입력 칸과 품목 칸으로 나눈다', () => {
+  const mapped = mapQuoteErrors([{ field: 'lines[1].unit_price_krw', reason: '0보다 커야 합니다.' }, { field: 'valid_until', reason: '지났습니다.' }, { reason: '견적을 보낼 수 없습니다.' }, null]);
+  assert.deepEqual(mapped, { errors: { valid_until: '지났습니다.' }, lineErrors: { 1: { unit_price_krw: '0보다 커야 합니다.' } }, general: ['견적을 보낼 수 없습니다.'] });
+});
+
+test('단가 칸 채우기는 둘째 자리 올림, 기한 지남은 열린 견적만', () => {
+  assert.equal(priceInput(14000.123), '14000.13');
+  assert.equal(priceInput(14000), '14000');
+  assert.equal(priceInput(null), '');
+  assert.equal(isExpired({ status: 'sent', valid_until: '2026-12-06' }, '2026-12-07'), true);
+  assert.equal(isExpired({ status: 'draft', valid_until: '2026-12-07' }, '2026-12-07'), false);
+});
+
+test('큰 금액 줄임과 시장 띠 축', () => {
+  assert.equal(krwCompact(123456789), '1.23억원');
+  assert.equal(krwCompact(-25000), '−3만원');
+  assert.equal(bandScale(null), null);
+  const scale = bandScale({ min: 10000, p25: 11000, median: 12000, p75: 13000, max: 14000 }, [9000]);
+  assert.ok(scale.at(9000) > 0 && scale.at(14000) < 100);
+  assert.equal(scale.at(null), null);
+});

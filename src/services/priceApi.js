@@ -117,8 +117,9 @@ export function normalizePriceResponse(resource, data) {
         || !text(row.provider?.id) || !text(row.provider?.name)
         || !['on_demand', 'spot', 'reserved'].includes(row.billing_type)
         || !(row.contract_months === null || validContractMonths(row.contract_months))
-        || ![row.previous_price, row.current_price].every(value => data.currency === 'KRW' ? price(value) : value !== null && price(value))
-        || !(data.currency === 'KRW' && row.change_amount === null || finite(row.change_amount)) || !(row.change_pct === null || finite(row.change_pct))) return invalid();
+        // 2026-12-07 | BE dev 계약: 변경은 원래 통화로 판단하고, 요청 통화 칸이 빈 관측(원화 원본 사업자의 달러 등)은 금액과 change_amount가 null이다.
+        || ![row.previous_price, row.current_price].every(price)
+        || !(row.change_amount === null || finite(row.change_amount)) || !(row.change_pct === null || finite(row.change_pct))) return invalid();
       const key = JSON.stringify([row.offering_id, row.changed_at]);
       if (seen.has(key)) return invalid();
       seen.add(key);

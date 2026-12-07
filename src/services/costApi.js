@@ -1,6 +1,6 @@
 // 2026-11-26 | 5PU5/backend dev 6284d62의 Auth/Cost DTO 계약. 토큰은 호출 시점에만 읽는다.
 export class CostApiError extends Error {
-  constructor(message, status = 0, details = []) { super(message); this.name = 'CostApiError'; this.status = status; this.details = details; }
+  constructor(message, status = 0, details = [], code = '') { super(message); this.name = 'CostApiError'; this.status = status; this.details = details; this.code = code; }
 }
 const resultError = () => new CostApiError('계산 서버의 응답을 확인할 수 없어요. 다시 시도해 주세요.');
 export function validateCostResult(data) {
@@ -29,7 +29,8 @@ export function createCostApi({ baseUrl = '/api/v1', getAccessToken = () => null
       try { payload = await response.json(); } catch { throw resultError(); }
       if (!response.ok || payload?.success !== true) {
         const message = response.status >= 500 ? '서버에서 처리하지 못했어요. 잠시 후 다시 시도해 주세요.' : payload?.error?.message || '요청을 처리하지 못했어요.';
-        throw new CostApiError(message, response.status, payload?.error?.details || []);
+        // 2026-12-04 | 견적이 쓰는 기록 삭제(409 RESOURCE_IN_USE)처럼 화면 분기가 필요한 경우를 위해 code를 함께 넘긴다.
+        throw new CostApiError(message, response.status, payload?.error?.details || [], payload?.error?.code || '');
       }
       return payload.data;
     } catch (error) {
@@ -45,7 +46,7 @@ export function createCostApi({ baseUrl = '/api/v1', getAccessToken = () => null
     login: (email, password, signal) => request('/auth/login', { method: 'POST', body: { email, password }, auth: false, signal }),
     calculate: async (input, signal) => validateCostResult(await request('/cost/calculate', { method: 'POST', body: input, signal })),
     save: async (input, signal) => { const record = await request('/me/cost-calculations', { method: 'POST', body: input, signal }); return { ...record, result: validateCostResult(record?.result) }; },
-    list: (page = 0, signal) => request(`/me/cost-calculations?page=${page}&size=20`, { signal }),
+    list: (page = 0, signal, size = 20) => request(`/me/cost-calculations?page=${page}&size=${size}`, { signal }),
     detail: async (id, signal) => { const record = await request(recordPath(id), { signal }); return { ...record, result: validateCostResult(record?.result) }; },
     remove: (id, signal) => request(recordPath(id), { method: 'DELETE', signal }),
   };

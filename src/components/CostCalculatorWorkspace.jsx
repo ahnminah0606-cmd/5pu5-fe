@@ -32,7 +32,7 @@ function CostNumberField({ id, label, unit, value, onChange, disabled, min = 0, 
   </label>;
 }
 
-export default function CostCalculatorWorkspace({ active = true, models, defaultModel, resultsOpen = false, onResultsOpenChange = () => {}, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
+export default function CostCalculatorWorkspace({ active = true, models, defaultModel, resultsOpen = false, onResultsOpenChange = () => {}, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange, onCreateQuote, onShowQuotes }) {
   const id = useId();
   const [draft, setDraft] = useState(createCostDraft);
   const [presetKeys, setPresetKeys] = useState(() => new Set());
@@ -208,7 +208,8 @@ export default function CostCalculatorWorkspace({ active = true, models, default
     <dialog ref={historyDialog} id={`${id}-history`} className="cost-history-dialog" aria-labelledby={`${id}-history-title`} onCancel={() => setShowHistory(false)} onClose={() => {setShowHistory(false);historyButton.current?.focus({preventScroll:true});}}>
       {showHistory && <>
       <div className="cost-history-heading"><h2 id={`${id}-history-title`}>계산 히스토리</h2><button type="button" className="cost-text-button" onClick={() => {setShowHistory(false);historyButton.current?.focus();}}>닫기</button></div>
-      {costApiEnabled && session.status === 'signed-in' ? <CostRecords key={session.revision} api={session.api} revision={recordsRevision} onRestore={loadRecord} /> : <p className="cost-card-note">{costApiEnabled ? '로그인한 뒤 저장한 계산 기록을 불러올 수 있어요.' : '저장한 기록 불러오기는 로그인과 원가 API가 연결된 환경에서 사용할 수 있어요.'}</p>}
+      {costApiEnabled && session.status === 'signed-in' ? <CostRecords key={session.revision} api={session.api} revision={recordsRevision} onRestore={loadRecord}
+        onCreateQuote={onCreateQuote ? record => { setShowHistory(false); onCreateQuote(record); } : undefined} onShowQuotes={onShowQuotes ? () => { setShowHistory(false); onShowQuotes(); } : undefined} /> : <p className="cost-card-note">{costApiEnabled ? '로그인한 뒤 저장한 계산 기록을 불러올 수 있어요.' : '저장한 기록 불러오기는 로그인과 원가 API가 연결된 환경에서 사용할 수 있어요.'}</p>}
       {historyError && <p role="alert" className="cost-field-error">{historyError}</p>}
     </>}
     </dialog>

@@ -196,6 +196,10 @@
   .agent-rail .agent-rail-tab:not(.home-rail-tab):not(.favorites-rail-tab):not(.cost-rail-tab) { grid-column: 3; }
   .agent-rail .agent-rail-tab.favorites-rail-tab { grid-column: 4; }
   .agent-rail .agent-rail-tab.cost-rail-tab { grid-column: 5; margin-top: 0; }
+  /* # 2026-12-04 | 견적 탭이 있으면 여섯 칸으로 늘린다. 첫 칸은 그대로 테마 버튼 자리로 비워 두고 견적 탭을 마지막 칸에 둔다. */
+  .gpu-preview-shell .agent-rail:has(.quote-rail-tab) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .agent-rail .agent-rail-tab.quote-rail-tab:not(.home-rail-tab):not(.favorites-rail-tab):not(.cost-rail-tab) { grid-column: 6; margin-top: 0; }
+  .gpu-preview-shell:has(.quote-rail-tab) > .gpu-navigation .theme-toggle { left: calc(100% / 12 - 22px); }
   .agent-rail-tooltip { top: auto; right: auto; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); }
   .gpu-preview-shell.is-agent-open .agent-rail { display: none; }
   .gpu-preview-shell .agent-chat {
