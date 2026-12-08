@@ -19,7 +19,7 @@ export default function DataStoryScene({ kind, active, snapshot, news, portal })
     return createDataStoryMotion(sectionRef.current, intro ? 1 : -1);
   }, [active, intro, !!portal]);
 
-  return <section ref={sectionRef} className={`data-story-scene data-story-${kind}${intro && news ? ' data-story-has-news' : ''}`} hidden={!active}
+  return <section ref={sectionRef} id={intro ? 'workspace-home' : undefined} className={`data-story-scene data-story-${kind}${intro && news ? ' data-story-has-news' : ''}`} hidden={!active}
     aria-label={intro ? 'GPU, 흐름을 읽다' : '5PUS 마무리'}>
     {intro && snapshot}
     <div className="data-story-sticky">

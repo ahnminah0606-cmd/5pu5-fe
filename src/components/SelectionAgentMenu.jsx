@@ -105,6 +105,12 @@ function regionOfferings(root, visible) {
   });
   return keys;
 }
+function regionModels(root, visible) {
+  if (!root) return [];
+  return [...new Set([...root.querySelectorAll('[data-agent-model]')]
+    .filter(element => visible(element.getBoundingClientRect(), element.parentElement))
+    .map(element => element.dataset.agentModel))];
+}
 export default function SelectionAgentMenu({ onAsk, rootId = 'workspace-prices' }) {
   const [menu,setMenu]=useState(null);
   const [copyState,setCopyState]=useState('');
@@ -124,9 +130,10 @@ export default function SelectionAgentMenu({ onAsk, rootId = 'workspace-prices' 
   const textRef=useRef('');
   const sectorRef=useRef(null);
   const offeringsRef=useRef([]);
+  const modelsRef=useRef([]);
   const panel=useRef(null);
   const cancel=()=>{
-    setMenu(null);setSelecting(false);setArea(null);gesture.current=null;areaRef.current=null;textRef.current='';sectorRef.current=null;offeringsRef.current=[];
+    setMenu(null);setSelecting(false);setArea(null);gesture.current=null;areaRef.current=null;textRef.current='';sectorRef.current=null;offeringsRef.current=[];modelsRef.current=[];
     document.body.classList.remove('agent-region-selecting');
   };
   useEffect(()=>{
@@ -142,7 +149,7 @@ export default function SelectionAgentMenu({ onAsk, rootId = 'workspace-prices' 
       const target=event.target instanceof Element?event.target:event.target?.parentElement;
       if(panel.current?.contains(target))return;
       suppressRowClick = false;
-      const selectionButton = target?.closest('.comparison-product-detail,.comparison-provider-toggle,[data-agent-news] a');
+      const selectionButton = target?.closest('.comparison-product-detail,.comparison-provider-toggle,.home-model-quote,[data-agent-news] a');
       if(!target?.closest('.gpu-preview-shell')||(target.closest(interactive) && !selectionButton)){cancel();return;}
       cancel();
       const articleLink = target?.closest('[data-agent-news] a');
@@ -164,7 +171,7 @@ export default function SelectionAgentMenu({ onAsk, rootId = 'workspace-prices' 
       gesture.current=null;setSelecting(false);document.body.classList.remove('agent-region-selecting');
       const next=bounds(start,{x:Math.max(0,Math.min(innerWidth,event.clientX)),y:Math.max(0,Math.min(innerHeight,event.clientY))});
       if(!start.active||next.width<12||next.height<12){setArea(null);areaRef.current=null;return;}
-      areaRef.current=next;setArea(next);const visible=visibleIntersection(next);const root=document.getElementById(rootId);const content=regionText(root,next,visible);textRef.current=content;sectorRef.current=regionSector(root,next);offeringsRef.current=regionOfferings(root,visible);setText(content);
+      areaRef.current=next;setArea(next);const visible=visibleIntersection(next);const root=document.getElementById(rootId);const content=regionText(root,next,visible);textRef.current=content;sectorRef.current=regionSector(root,next);offeringsRef.current=regionOfferings(root,visible);modelsRef.current=regionModels(root,visible);setText(content);
     };
     const show=event=>{
       const selected=areaRef.current;if(!selected)return;
@@ -199,7 +206,7 @@ export default function SelectionAgentMenu({ onAsk, rootId = 'workspace-prices' 
       </div>
     </div>}
     {menu&&<div ref={panel} className="selection-agent-menu" role="menu" aria-label="오푸냥이에게 물어보기" style={{left:menu.x,top:menu.y}}>
-      <button type="button" role="menuitem" disabled={!text} onClick={()=>{const selected=textRef.current,sector=sectorRef.current,offeringKeys=offeringsRef.current;cancel();onAsk(selected,{sector,offeringKeys});}}><img className="selection-agent-mascot" src="/assets/story/mascot.svg" width="22" height="22" alt="" draggable="false"/><span>오푸냥이에게 물어보기</span></button>
+      <button type="button" role="menuitem" disabled={!text} onClick={()=>{const selected=textRef.current,sector=sectorRef.current,offeringKeys=offeringsRef.current,models=modelsRef.current;cancel();onAsk(selected,{sector,offeringKeys,models});}}><img className="selection-agent-mascot" src="/assets/story/mascot.svg" width="22" height="22" alt="" draggable="false"/><span>오푸냥이에게 물어보기</span></button>
       <button type="button" role="menuitem" disabled={!text} onClick={copyText}><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>글씨 복사</span></button>
       {!text&&<small>텍스트가 있는 영역을 선택해 주세요.</small>}
     </div>}

@@ -8,7 +8,10 @@ function ModelQuote({ model, active, onSelect }) {
   const state = usePriceData('summary', { gpu_model: model, billing_type: 'on_demand', currency:display.currency }, { enabled: active });
   const value = state.data?.min;
   const price = value => Number.isFinite(value) ? formatChartPrice(value,display.currency) : '미제공';
-  return <button type="button" className="home-model-quote" onClick={() => onSelect(model)} aria-label={`${model} 가격 비교 보기`}>
+  return <button type="button" className="home-model-quote" data-agent-model={model} data-workspace-sector="market"
+    data-agent-chart={JSON.stringify({ type: 'summary', title: `${model} 시장 가격 요약`, currency: display.currency,
+      status: state.status, min: state.data?.min, median: state.data?.median, max: state.data?.max,
+      snapshotDate: state.data?.snapshot_date, providerCount: state.data?.provider_count })} onClick={() => onSelect(model)} aria-label={`${model} 가격 비교 보기`}>
     <span className="home-model-name">{model}</span><span className="home-model-min"><small>최저</small><strong>{state.status === 'loading' ? '불러오는 중' : state.status === 'error' ? '조회 실패' : Number.isFinite(value) ? formatChartPrice(value, display.currency) : '가격 미제공'}</strong></span>
     {state.status==='success' && <span className="home-model-metrics"><span>중앙값 <b>{price(state.data?.median)}</b></span><span>범위 {price(state.data?.min)} ~ {price(state.data?.max)}</span></span>}
     {state.data?.provider_count != null && <small>사업자 {state.data.provider_count}곳</small>}
