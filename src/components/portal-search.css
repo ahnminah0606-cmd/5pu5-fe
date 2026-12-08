@@ -26,7 +26,8 @@
   transform: rotate(9deg);
   transform-origin: 40% 85%;
 }
-:root[data-theme="dark"] .portal-brand-wordmark { filter: invert(1); }
+:root[data-theme="dark"] .portal-brand-wordmark,
+:root[data-theme="dark"] .portal-cat { filter: invert(1); }
 .portal-search {
   --portal-arrival-duration: 3.230769s; /* 기존 4.2초의 1.3배속 */
   --icon-column: 46px;
