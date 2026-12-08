@@ -33,6 +33,8 @@ const answerComponents = {
   a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
   table: ({ children }) => <div className="agent-answer-table" tabIndex={0} role="region" aria-label="답변 표"><table>{children}</table></div>,
 };
+// 2026-12-08 | 가격 범위 표기($1.75~)의 물결표 하나가 취소선으로 바뀌지 않게 한다. 취소선은 ~~두 개~~일 때만.
+const answerRemarkPlugins = [[remarkGfm, { singleTilde: false }], remarkAgentSupportingDetails];
 
 export default function AgentChat({ workspacePage = null, selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, onHomeSelect, onCostSelect, costSelected = false, comparisonSelected = false, onQuoteSelect, quoteSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
   const session = useAuthSession();
@@ -169,7 +171,7 @@ export default function AgentChat({ workspacePage = null, selectionRequest, onSe
           {message.role === 'assistant' && <img className="agent-answer-mascot" src="/assets/story/mascot.svg" width="28" height="28" alt="오냥스" draggable="false" />}
           {message.role === 'assistant' && message.status === 'streaming' && !message.content && chat.stage !== '질문을 보내고 있어요…' && <div className="agent-typing" role="status" aria-label={chat.stage || '답변 준비 중'}><span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" /></div>}
           {message.content && (message.role === 'assistant'
-            ? <div className="agent-answer"><ReactMarkdown remarkPlugins={[remarkGfm, remarkAgentSupportingDetails]} components={answerComponents} skipHtml>{message.content}</ReactMarkdown></div>
+            ? <div className="agent-answer"><ReactMarkdown remarkPlugins={answerRemarkPlugins} components={answerComponents} skipHtml>{message.content}</ReactMarkdown></div>
             : <p>{message.content}</p>)}
           {message.status === 'cancelled' && <small>{message.presentationOnly ? '답변 표시 중단' : '답변 생성 중단'}{message.content ? ' · 일부 답변' : ''}</small>}
           {message.status === 'failed' && <small>답변 미완료</small>}
