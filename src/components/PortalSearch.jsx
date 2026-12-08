@@ -1,7 +1,7 @@
 import {useId, useState} from 'react';
 import {Search} from 'lucide-react';
 import './portal-search.css';
-export default function PortalSearch({models,onModel,onAsk}){
+export default function PortalSearch({models,onModel,onAsk,onCost}){
  const [value, setValue] = useState('');
  const [open, setOpen] = useState(false);
  const [activeIndex, setActiveIndex] = useState(-1);
@@ -99,6 +99,17 @@ export default function PortalSearch({models,onModel,onAsk}){
      <rect x="8" y="14" width="7" height="6" rx="1.2" fill="currentColor" />
     </svg>
    </a>
+   <button type="button" aria-label="원가계산 바로가기" title="원가계산" onClick={onCost}>
+    <svg viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true">
+     <rect x="6" y="3" width="20" height="26" rx="3.5" stroke="#111" strokeWidth="2" />
+     <rect x="10" y="7" width="12" height="6" rx="1.5" fill="currentColor" />
+     <g fill="#111">
+      <rect x="10" y="17" width="3" height="3" rx=".7" /><rect x="15" y="17" width="3" height="3" rx=".7" />
+      <rect x="10" y="22" width="3" height="3" rx=".7" /><rect x="15" y="22" width="3" height="3" rx=".7" />
+     </g>
+     <rect x="20" y="17" width="3" height="8" rx=".7" fill="currentColor" />
+    </svg>
+   </button>
   </nav>
  </div>;
 }
