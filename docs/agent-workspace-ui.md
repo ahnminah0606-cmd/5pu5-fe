@@ -63,8 +63,8 @@ VITE_AGENT_DEMO_WORKSPACE=true
 
 ## UI에서 정할 것
 
-1. 동작이 있으면 AI 답변이 "다음 화면 동작을 요청했어요. 1. …" 목록으로 오고, 진행 표시도 같은 단계를 보여 줘서 내용이 겹칩니다.
-2. 가격표 계약 탭과 위쪽 필터가 다를 때 무엇을 지금 필터로 보여 줄지
+1. 진행 표시 모양. AI 답변은 이제 고른 상품·조건만 보냅니다(예: "비교 대상 · A사 B300 8장 36개월, …", AI 96d2f1b). 적용 중·완료·실패는 FE 진행 표시가 보여 줍니다.
+2. **A안 적용.** 사업자·국가·가격·수량 등 다른 필터를 적용할 때 사용자가 고른 목록 탭을 유지합니다. 상단 계약 방식·약정 변경과 가격 분포 선택/해제 때만 탭을 맞춥니다. 상단 계약은 filters.billingType, 목록 탭은 list_billing_type으로 보냅니다.
 3. 접힌 사업자 머리 행만 고르면 상품이 0개로 갑니다. 머리 행에도 `data-workspace-offering`을 붙일지
 
 ## 지킬 것
@@ -73,6 +73,11 @@ VITE_AGENT_DEMO_WORKSPACE=true
 - 공개 사이트는 데모 모드를 유지합니다. `VITE_AGENT_DEMO_WORKSPACE` 기본값은 `false`입니다.
 - 대화 이력에서 불러온 답변은 동작을 다시 실행하지 않습니다(표시만).
 - 새 화면에 동작을 붙이는 경우에만 `useWorkspaceSource`를 씁니다. 방법은 `agent-workspace.md`의 "화면 구역 등록 방법"에 있습니다.
+- 가격표 계약 탭을 새로 만들면, 그 구역의 `read()`가 열린 탭을 `listBillingType`으로 돌려줘야 합니다.
+  - 값은 `all`, `on_demand`, `reserved`, `spot`, `custom` 중 하나입니다.
+  - 위쪽 필터와 달라도 그대로 둡니다.
+  - 지금은 `ProviderList`가 돌려줍니다.
+  - AI에는 `list_billing_type`으로 갑니다. 이 필드는 AI `feat/85` dfbc877 이후에서만 받습니다.
 
 ## 더 필요할 때 (`docs/agent-workspace.md`)
 

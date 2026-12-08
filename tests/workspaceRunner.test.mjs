@@ -119,6 +119,16 @@ test('선택 영역 질문: 고른 상품만 selected로 보내고 revision은 �
   assert.equal(screen.calls.length, 0);
 });
 
+test('가격표 구역이 알린 계약 탭은 가격 화면일 때만 list_billing_type으로 실리고 선택 영역 질문에도 간다', () => {
+  const { screen, registry } = fakeScreen();
+  registry.register('offers:prices', { current: { order: 10,
+    read: base => base?.page === 'prices' ? { listBillingType: 'reserved', offerings: [] } : null } });
+  assert.equal(registry.capture().context.list_billing_type, 'reserved');
+  assert.equal(registry.capture({ sector: 'offers', selection: { excerpt: 'Reserved 목록' }, capabilities: [] }).context.list_billing_type, 'reserved');
+  screen.page = 'cost';
+  assert.equal(Object.hasOwn(registry.capture().context, 'list_billing_type'), false);
+});
+
 test('haltedRun은 모든 단계를 건너뜀으로 표시한다', () => {
   const run = haltedRun({ actions: [{ type: 'navigate', page: 'cost' }] }, 'failed', '이유');
   assert.deepEqual(run, { status: 'failed', steps: [{ type: 'navigate', label: '원가 계산 화면 열기', status: 'skipped', error: null }], error: '이유' });
@@ -163,20 +173,20 @@ test('prepare_invoice: empty_only는 빈칸·예시값만, fields는 지정 항�
   assert.deepEqual(invoiceValuesForPlan(values, { mode: 'replace', fields: ['network', 'operations'] }, draft), { network: '200', operations: '300' });
 });
 
-test('가격표 필터는 목록 탭을 따르고 요약 영역 선택은 요약 필터를 보존한다', () => {
+test('목록 탭과 상단 계약 필터는 별도 전송하고 탭 변경은 revision에 반영한다', () => {
   const registry = createWorkspaceRegistry();
-  const baseFilters = { model:'H100', billingType:'on_demand' };
-  let tableFilters = { billingType:'spot', price:[2,3], ranges:{ price:{min:0,max:10} } };
-  registry.register('app', {current:{base:true,read:()=>({page:'prices',pages:['prices'],filters:baseFilters})}});
-  registry.register('offers', {current:{read:()=>({filters:tableFilters})}});
+  let listBillingType = 'spot';
+  registry.register('app', {current:{base:true,read:()=>({
+    page:'prices',pages:['prices'],filters:{model:'H100',billingType:'all'},
+  })}});
+  registry.register('offers', {current:{read:()=>({listBillingType})}});
   const initial = registry.capture();
-  assert.equal(initial.context.filters.billingType, 'spot');
-  assert.deepEqual(initial.context.filters.price, [2,3]);
-  assert.equal(registry.capture({sector:'offers'}).context.filters.billingType, 'spot');
-  assert.equal(registry.capture({sector:'market'}).context.filters.billingType, 'on_demand');
-  tableFilters = {...tableFilters,billingType:'reserved',contractMonths:12};
+  assert.equal(initial.context.filters.billingType, 'all');
+  assert.equal(initial.context.list_billing_type, 'spot');
+  assert.equal(registry.capture({sector:'market'}).context.filters.billingType, 'all');
+  listBillingType = 'reserved';
   const changed = registry.capture();
-  assert.equal(changed.context.filters.contractMonths, 12);
+  assert.equal(changed.context.list_billing_type, 'reserved');
   assert.notEqual(changed.context.revision, initial.context.revision);
   assert.equal(registry.capture({sector:'trend'}).context.revision, changed.context.revision);
 });

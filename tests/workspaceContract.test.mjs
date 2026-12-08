@@ -71,6 +71,19 @@ test('revision은 계정·필터·상품이 바뀌면 달라지고 가리킨 구
   assert.equal(buildViewContext({ ...base, revision: 'sel-38' }).context.revision, 'sel-38');
 });
 
+test('list_billing_type은 가격 화면에서 알려 준 목록 탭만 싣고(전체 탭은 all), 다른 화면·모르는 값이면 뺀다', () => {
+  const tab = buildViewContext({ ...base, listBillingType: 'reserved' }).context;
+  assert.equal(tab.list_billing_type, 'reserved');
+  assert.equal(tab.filters.billingType, 'on_demand', '위쪽 필터와 달라도 각자 그대로 보낸다');
+  assert.equal(buildViewContext({ ...base, listBillingType: 'all' }).context.list_billing_type, 'all');
+  for (const listBillingType of [null, undefined, '', 'monthly']) {
+    assert.equal(Object.hasOwn(buildViewContext({ ...base, listBillingType }).context, 'list_billing_type'), false);
+  }
+  assert.equal(Object.hasOwn(buildViewContext({ ...base, page: 'cost', listBillingType: 'reserved' }).context, 'list_billing_type'), false);
+  // 사용자가 탭만 바꿔도 화면이 바뀐 것이라 revision이 달라진다.
+  assert.notEqual(buildViewContext({ ...base, listBillingType: 'spot' }).context.revision, tab.revision);
+});
+
 test('목적 화면을 열 수 없는 동작은 광고하지 않고, 읽기 전용 질문은 capabilities []와 followup을 따로 보낸다', () => {
   const { context } = buildViewContext({ ...base, pages: ['prices'], capabilities: [...base.capabilities, 'preview_document', 'unknown'] });
   assert.deepEqual(context.capabilities, ['navigate', 'apply_filters', 'set_favorites', 'focus_offering']);

@@ -8,7 +8,7 @@
 - **실제 AI 없이도 데모 모드로 흐름을 돌려 볼 수 있습니다.** 아래 "데모 모드로 UI 설계하기"를 보세요.
 
 기준
-- AI: `feat/85-workspace-actions` 2174bed. V3 계약 커밋 8a6de09가 들어 있음
+- AI: `feat/85-workspace-actions` dfbc877. V3 계약 커밋 8a6de09와 가격표 탭 필드 `list_billing_type`(12-08)이 들어 있음. 그 전 AI(2174bed 등)는 이 필드를 모르는 값으로 보고 요청 전체를 400으로 거절함
   - `app/schemas/workspace.py`
   - `docs/fe-workspace-handoff.md`
   - `docs/workspace-actions.md`
@@ -84,7 +84,7 @@ useWorkspaceSource('cost', { order: 20,
 | id | 화면 | 읽는 값 | 실행하는 동작 |
 |---|---|---|---|
 | `app` (base) | 전체 | page, pages, currency, filters, account, comparison_history, 비교 중 상품·상세 상품 | navigate, apply_filters, compare_offerings, set_favorites |
-| `offers:prices` / `offers:picker` | 가격 비교 목록 / 상품 고르기 | 보이는 상품 전체(최대 50개, 넘치면 `offerings_truncated`), 선택·즐겨찾기·고정 단가 | focus_offering(prices 화면만) |
+| `offers:prices` / `offers:picker` | 가격 비교 목록 / 상품 고르기 | 보이는 상품 전체(최대 50개, 넘치면 `offerings_truncated`), 선택·즐겨찾기·고정 단가, 열린 계약 탭(`list_billing_type`, prices 화면만) | focus_offering(prices 화면만) |
 | `cost` | 원가 계산 | cost_draft, cost_record_id, has_cost_result, calculated_cost | patch_cost, prepare_invoice, calculate_cost(원가 API가 켜져 있을 때만) |
 
 **새 화면을 붙일 때(예: 보고서)**
@@ -107,7 +107,7 @@ useWorkspaceSource('cost', { order: 20,
 6. 선택은 질문한 화면에서만 유효합니다. 다른 화면으로 가면 선택 없이 보냅니다.
 
 지금 sector 표시가 있는 곳은 가격 추이(`market`), 시장 추이 그래프(`trend`), 가격 비교(`offers`)입니다.
-- **상품 표시는 펼친 행에만 있습니다.** `data-workspace-offering`이 펼친 사업자 행(`ProviderComparisonGroup`)에만 붙어 있어서, 접힌 사업자 머리만 고르면 상품이 0개로 갑니다. 머리 행에도 표시를 붙일지는 UI에서 정합니다.
+- **선택 상품 표시.** 펼친 개별 행은 data-workspace-offering, 접힌 사업자 머리 행은 현재 조건의 상품 목록을 data-workspace-offerings로 제공합니다. 선택 범위의 상품 ID를 전달합니다.
 - **다른 화면도 바로 지원할 수 있습니다.** 비교·원가·즐겨찾기 화면에 `data-workspace-sector`를 붙이면 그 화면에서도 선택 질문을 할 수 있습니다.
 
 ## UI를 붙일 자리
@@ -162,7 +162,7 @@ VITE_AGENT_DEMO_WORKSPACE=true
 
 ## 로컬에서 실제 AI에 연결하기
 
-1. AI 저장소를 `feat/85-workspace-actions`(2174bed 이후)로 바꾸고 8000번에서 실행합니다. 모델은 `.env`의 `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT=low`(AI 담당자 요청)를 씁니다. DB 주소(`DATABASE_URL`)와 BE 주소(`BACKEND_BASE_URL`)는 아래 BE와 같은 곳을 가리켜야 합니다.
+1. AI 저장소를 `feat/85-workspace-actions`(dfbc877 이후)로 바꾸고 8000번에서 실행합니다. 모델은 `.env`의 `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT=low`(AI 담당자 요청)를 씁니다. DB 주소(`DATABASE_URL`)와 BE 주소(`BACKEND_BASE_URL`)는 아래 BE와 같은 곳을 가리켜야 합니다.
 2. BE를 실행하거나 포트 포워딩합니다. 기본값은 `127.0.0.1:8080`이고 `VITE_API_PROXY_TARGET`으로 바꿀 수 있습니다.
 3. FE의 `.env.local`에 다음을 넣습니다. 값 설명은 `.env.example`에 있습니다.
    ```dotenv
@@ -176,13 +176,14 @@ VITE_AGENT_DEMO_WORKSPACE=true
 
 ## 확인한 범위 (2026-12-08)
 
-- **자동 테스트:** `node --test tests/*.test.mjs` 398개 통과. 새로 추가한 파일은 다음과 같습니다.
+- **자동 테스트:** `node --test tests/*.test.mjs` 400개 통과(`list_billing_type` 2개 포함). 새로 추가한 파일은 다음과 같습니다.
   - `workspaceContract`
   - `workspaceRunner`
   - `agentWorkspaceStream`(명세 요청 예시 A의 SSE 재생 포함)
   - `demoWorkspace`
   - `priceApiBePrs`
 - **서버 스키마 대조:** AI 가상환경의 pydantic으로 FE가 만든 view_context가 통과하는 것을 확인했습니다. 반대로 서버가 만든 동작 묶음을 FE가 읽는 것도 확인했습니다.
+  - `list_billing_type`(12-08 추가): dfbc877 스키마에서 탭 있음(`reserved`, `all`), 탭 모름, 원가 화면 네 경우가 통과했습니다. 2174bed 스키마는 이 필드를 거절합니다. 이 필드로 실제 모델 질문은 보내지 않았습니다.
 - **로컬 실제 연동(모델 호출 없음):** FE 3000 → AI 8000(feat/85) → BE 18080을 띄워 확인했습니다. BE는 V13 jar로 #123만 들어 있고, DB는 점검용 복사본입니다.
   - 인증 중계: 토큰 없음 401, `X-User-Id` 위조 401, 로그인 후 대화 이력 200
   - 실제 화면에서 만든 view_context(가격, 원가 결과, 비교, 필터 후, 상세·즐겨찾기, 선택 질문, 그래프 선택)가 실행 중인 AI의 입력 검증을 통과함. 질문을 비워 보내 모델 호출 전에 확인함
@@ -201,5 +202,5 @@ VITE_AGENT_DEMO_WORKSPACE=true
 ## 남은 차이 (2026-12-08 실제 연동에서 발견)
 
 1. **환율 칸이 비면 AI가 계산을 미룹니다.** 은행 환율을 못 받으면 원가 화면은 환율 칸을 비워 두고 예시 1,440원으로 계산합니다. 그런데 `costDraftForContext`는 빈 칸을 보내지 않으므로, AI는 환율이 없다고 보고 patch_cost·calculate_cost 대신 환율을 묻습니다. 계산에 실제로 쓸 값(예시 1,440 포함)을 cost_draft에 넣을지, AI가 FE 기본값을 알도록 할지는 AI 담당과 정해야 합니다.
-2. **가격표의 계약 탭과 view_context 필터가 다를 수 있습니다.** 가격표(`ProviderList`)는 자체 탭(`selectedTab`, 기본 All)으로 목록을 고르고, view_context의 `filters.billingType`은 요약 필터 값입니다. 이번 질문에서는 AI가 상품별 `billing_type`으로 올바르게 판단했지만, 탭을 바꿨을 때 어느 값을 화면 필터로 볼지 UI에서 정해야 합니다.
+2. **가격표 계약 탭 A안 적용.** 상단 계약 필터는 filters.billingType, 가격표 탭은 list_billing_type으로 따로 전송합니다(AI dfbc877 이후). 일반 필터 적용은 탭을 유지하고, 상단 계약 방식·약정 변경과 가격 분포 선택/해제만 탭을 동기화합니다.
 3. **답변의 물결표 표기(고침).** AI가 화면 문구의 `$1.75~`를 그대로 옮기면, remark-gfm 기본 설정이 물결표 하나를 취소선으로 바꿔 문장이 지워진 것처럼 보였습니다. `AgentChat.jsx`에서 `singleTilde: false`로 바꿔 `~~두 개~~`일 때만 취소선이 되게 했습니다.

@@ -236,9 +236,13 @@ function DashboardApp() {
     setSelectedGpu(model);
     setFiltersByModel(current => {
       const previous = current[model] || createDefaultFilters();
+      const contractChanged = filters.billingType !== previous.billingType
+        || filters.contractMonths !== previous.contractMonths;
       const summaryBillingType = previous.billingType === 'all' ? previous.summaryBillingType || 'on_demand' : previous.billingType;
       return { ...current, [model]: { ...previous, ...filters, currency:display.currency, summaryBillingType,
-        comparisonBillingType: filters.billingType, filterRevision: (previous.filterRevision || 0) + 1 } };
+        comparisonBillingType: contractChanged ? filters.billingType : previous.comparisonBillingType,
+        billingSelectionRevision: (previous.billingSelectionRevision || 0) + Number(contractChanged),
+        filterRevision: (previous.filterRevision || 0) + 1 } };
     });
   }
 
@@ -411,14 +415,11 @@ function DashboardApp() {
                     ? null : { key: distributionKey, range, billingType: query.billing_type, contractMonths: query.contract_months });
                   document.getElementById('comparison-guide')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
                 }}
-                onBillingTypeChange={(billingType, months) => setFiltersByModel(current => ({
-                  ...current,
-                  [selectedGpu]: {
-                    ...(current[selectedGpu] || createDefaultFilters()),
-                    billingType,
-                    contractMonths: months ? String(months) : 'all',
-                  },
-                }))}
+                onBillingTypeChange={(billingType, months) => applyGpuFilters(selectedGpu, {
+                  ...(filtersByModel[selectedGpu] || createDefaultFilters()),
+                  billingType,
+                  contractMonths: months ? String(months) : 'all',
+                })}
               />}
             </section>
           ))}
