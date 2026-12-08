@@ -169,6 +169,7 @@ function DashboardApp() {
   // 로그인은 공통 중앙 팝업에서만 한다. 성공하면 처음 요청한 도구로 이어간다.
   function enterTool(tool) {
     setPendingTool(null); if (['agent','favorites','cost'].includes(tool)) dock.open(tool);
+    if (tool === 'agent' && !agentPages[workspace]) selectWorkspace('prices');
     if (tool === 'cost') selectWorkspace('cost');
     if (tool === 'quotes') selectWorkspace('quotes');
     if (tool === 'picker') showProductPicker();

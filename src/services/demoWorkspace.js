@@ -3,7 +3,7 @@
 // 질문의 낱말로 AI V3 응답(workspace 묶음, suggested_questions)과 같은 모양을 만든다.
 // 묶음은 실제 응답처럼 parseWorkspaceBatch를 거치므로 실행 경로(registry.execute)도 실제와 같다.
 // 답변 내용은 예시이며 가격 근거가 아니다. API 실패를 대신하는 용도로 쓰지 않는다.
-import { parseWorkspaceBatch } from '../utils/workspaceContract.js';
+import { parseWorkspaceBatch, workspaceActionPage } from '../utils/workspaceContract.js';
 
 // 질문에 "열어/이동/보여"와 화면 이름이 함께 있으면 그 화면으로 이동한다. 위에서부터 먼저 맞는 화면 하나.
 const pageWords = [
@@ -14,8 +14,9 @@ const pageWords = [
 ];
 
 // 화면 상태의 상품 중 쓸 위치(index). 선택된 상품(선택 영역, 비교 중)을 먼저 쓰고, 모자라면 앞에서부터 채운다.
-function offeringIndices(viewContext, count) {
-  const rows = viewContext.offerings.map((row, index) => ({ row, index }));
+function offeringIndices(viewContext, count, billingType = null) {
+  const rows = viewContext.offerings.map((row, index) => ({ row, index }))
+    .filter(({ row }) => !billingType || row.billing_type === billingType);
   const ordered = [...rows.filter(({ row }) => row.selected), ...rows.filter(({ row }) => !row.selected)];
   return ordered.length >= count ? ordered.slice(0, count).map(({ index }) => index) : null;
 }
@@ -33,8 +34,8 @@ const actionRules = [
   { when: /약정/, build: () => ({ type: 'apply_filters', changes: { billingType: 'reserved' } }) },
   {
     when: /비교(?!.*화면)/,
-    build: context => {
-      const indices = offeringIndices(context, 2);
+    build: (context, message) => {
+      const indices = offeringIndices(context, 2, /약정/.test(message) ? 'reserved' : null);
       return indices ? { type: 'compare_offerings', indices } : null;
     },
   },
@@ -94,11 +95,13 @@ export function createDemoWorkspaceReply(message, viewContext) {
       ? `### 화면 동작 요청 (데모)\n\n${actions.length}개 동작을 요청했어요. 실제 AI 답변이 아니라 화면 동작 UI 확인용 예시예요.`
       : null;
 
+  const lastAction = actions.at(-1);
+  const destination = lastAction?.page ?? workspaceActionPage[lastAction?.type] ?? viewContext?.page;
   return {
     answer,
     workspace,
     workspaceError,
-    suggestedQuestions: suggestionsByPage[viewContext?.page] || [],
+    suggestedQuestions: suggestionsByPage[destination] || [],
     requestId: crypto.randomUUID(),
   };
 }
