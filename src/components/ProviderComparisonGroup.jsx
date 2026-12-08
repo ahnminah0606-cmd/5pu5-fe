@@ -23,7 +23,7 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
   const startingTerms = starting ? [...new Set(rows.filter(row => configurationPrice(row,currency) === configurationPrice(starting,currency)).map(row => row.billing_type === 'reserved' && row.contract_months ? `${contractTermLabel(row.contract_months)} 약정` : types[row.billing_type]))] : [];
   const selected = rows.filter(row => selectedKeys.has(favoriteOfferingKey({ model, id: row.id }))).length;
   return <li className="comparison-provider">
-    <div className="comparison-provider-header">
+    <div className="comparison-provider-header" data-workspace-offerings={!open ? JSON.stringify(rows.map(row => favoriteOfferingKey({ model, id: row.id }))) : undefined}>
     {!onToggleProduct && <Checkbox className="comparison-company-check" aria-label={`${provider.name} 중앙값 가격 추이 비교`}
       checked={rows.length > 0 && selected === rows.length}
       indeterminate={selected > 0 && selected < rows.length}

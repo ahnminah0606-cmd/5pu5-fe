@@ -162,3 +162,21 @@ test('prepare_invoice: empty_only는 빈칸·예시값만, fields는 지정 항�
   assert.deepEqual(invoiceValuesForPlan(values, { mode: 'empty_only', fields: null }, draft, new Set(['billingHours'])), { facility: '100', billingHours: '700' });
   assert.deepEqual(invoiceValuesForPlan(values, { mode: 'replace', fields: ['network', 'operations'] }, draft), { network: '200', operations: '300' });
 });
+
+test('가격표 필터는 목록 탭을 따르고 요약 영역 선택은 요약 필터를 보존한다', () => {
+  const registry = createWorkspaceRegistry();
+  const baseFilters = { model:'H100', billingType:'on_demand' };
+  let tableFilters = { billingType:'spot', price:[2,3], ranges:{ price:{min:0,max:10} } };
+  registry.register('app', {current:{base:true,read:()=>({page:'prices',pages:['prices'],filters:baseFilters})}});
+  registry.register('offers', {current:{read:()=>({filters:tableFilters})}});
+  const initial = registry.capture();
+  assert.equal(initial.context.filters.billingType, 'spot');
+  assert.deepEqual(initial.context.filters.price, [2,3]);
+  assert.equal(registry.capture({sector:'offers'}).context.filters.billingType, 'spot');
+  assert.equal(registry.capture({sector:'market'}).context.filters.billingType, 'on_demand');
+  tableFilters = {...tableFilters,billingType:'reserved',contractMonths:12};
+  const changed = registry.capture();
+  assert.equal(changed.context.filters.contractMonths, 12);
+  assert.notEqual(changed.context.revision, initial.context.revision);
+  assert.equal(registry.capture({sector:'trend'}).context.revision, changed.context.revision);
+});

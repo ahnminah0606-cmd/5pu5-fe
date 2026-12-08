@@ -2,7 +2,7 @@
 // - 기준 구역(base, App): 현재 화면(page), 열 수 있는 화면(pages), 표시 통화, 가격 필터, 계정, 비교에 담은 상품
 // - 그 밖의 구역: 가격표(offers)는 표시 중인 상품, 원가 화면(cost)은 입력 초안, 기준 기록, 현재 계산 결과
 // 새 화면(견적 미리보기 등)이 handlers에 동작을 등록하면 그 동작이 capabilities에 자동으로 실린다.
-import { buildViewContext, workspaceActionPage } from './workspaceContract.js';
+import { buildViewContext, workspaceActionPage, workspaceRevision } from './workspaceContract.js';
 import { createWorkspaceLedger, haltedRun, pendingRun, runWorkspaceBatch } from './workspaceRunner.js';
 
 // 다음 화면 프레임. 탭이 숨겨져 프레임이 멈춘 경우에도 동작이 멈추지 않게 짧은 타이머로 대신 넘어간다.
@@ -78,6 +78,7 @@ export function createWorkspaceRegistry({ settle = defaultSettle, ledger = creat
       const part = entry.read?.(base);
       if (part) {
         (part.offerings || []).forEach(offerings.add);
+        if (part.filters) input.filters = { ...input.filters, ...part.filters };
         if (part.offeringsTruncated) input.offeringsTruncated = true;
         for (const key of costPartKeys) if (part[key] != null) input[key] = part[key];
         if (part.hasCostResult) input.hasCostResult = true;
@@ -91,7 +92,7 @@ export function createWorkspaceRegistry({ settle = defaultSettle, ledger = creat
     input.offerings = offerings.list();
     // 등록된 동작만 알린다. 목적 화면이 있는 동작은 navigate가 있어야 실행할 수 있다.
     input.capabilities = Object.keys(handlers).filter(type => type === 'navigate' || !workspaceActionPage[type] || handlers.navigate);
-    return { input, handlers };
+    return { input, handlers, baseFilters: base.filters };
   }
 
   /**
@@ -114,7 +115,8 @@ export function createWorkspaceRegistry({ settle = defaultSettle, ledger = creat
     return buildViewContext({
       ...collected.input,
       sector,
-      revision: full.context.revision,
+      filters: sector && sector !== 'offers' ? collected.baseFilters : collected.input.filters,
+      revision: workspaceRevision([full.context.revision, collected.baseFilters]),
       capabilities: limited ? capabilities.filter(name => available.includes(name)) : available,
       ...(limited ? { followupCapabilities: available } : {}),
       ...(picked ? {

@@ -92,9 +92,12 @@ function regionOfferings(visible) {
   const root=document.getElementById('workspace-prices');
   if(!root)return [];
   const keys=[];
-  root.querySelectorAll('[data-workspace-offering]').forEach(element=>{
+  root.querySelectorAll('[data-workspace-offering],[data-workspace-offerings]').forEach(element=>{
     if(element.closest('[hidden],[inert]'))return;
-    if(visible(element.getBoundingClientRect(),element.parentElement)&&!keys.includes(element.dataset.workspaceOffering))keys.push(element.dataset.workspaceOffering);
+    if (!visible(element.getBoundingClientRect(), element.parentElement)) return;
+    const selected = element.dataset.workspaceOfferings
+      ? JSON.parse(element.dataset.workspaceOfferings) : [element.dataset.workspaceOffering];
+    for (const key of selected) if (!keys.includes(key)) keys.push(key);
   });
   return keys;
 }
@@ -134,7 +137,7 @@ export default function SelectionAgentMenu({ onAsk }) {
       const target=event.target instanceof Element?event.target:event.target?.parentElement;
       if(panel.current?.contains(target))return;
       suppressRowClick = false;
-      const productButton = target?.closest('.comparison-product-detail');
+      const productButton = target?.closest('.comparison-product-detail,.comparison-provider-toggle');
       if(!target?.closest('.gpu-preview-shell')||(target.closest(interactive) && !productButton)){cancel();return;}
       cancel();
       if (!productButton) event.preventDefault();

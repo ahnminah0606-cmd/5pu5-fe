@@ -135,8 +135,14 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
   useWorkspaceSource(comparisonPicker ? 'offers:picker' : 'offers:prices', { order: 10,
     read: base => {
       if (base?.page !== (comparisonPicker ? 'picker' : 'prices')) return null;
-      if (state.status !== 'success') return { offerings: [], busy: state.status === 'loading' };
-      return { offerings: visibleProviders.flatMap(provider => provider.configurations.map(row => workspaceEntry(provider, row))) };
+      const contextFilters = { ...listFilters, model, billingType: selectedTab };
+      return {
+        filters: contextFilters,
+        offerings: state.status === 'success'
+          ? visibleProviders.flatMap(provider => provider.configurations.map(row => workspaceEntry(provider, row)))
+          : [],
+        busy: state.status === 'loading',
+      };
     },
     handlers: comparisonPicker ? {} : {
       // 요청 당시 상품을 지금 가격표에서 찾아 상세를 연다. 검색어 때문에 숨었으면 검색을 지운다. 조건이 달라 없으면 실패.
