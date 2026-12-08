@@ -82,3 +82,10 @@
   .news-magazine-lead[data-photo="true"],.news-magazine-grid { grid-template-columns:1fr; }
   .news-magazine-lead[data-photo="true"] { gap:16px; }
 }
+
+/* 제품별 뉴스는 메타데이터와 제목만 있는 전체 폭 목록으로 표시한다. */
+.news-product-list { display:block; }
+.news-product-row { padding:18px 0;border-bottom:1px solid var(--theme-line); }
+.news-product-row h2 { margin:8px 0 0;font-size:1.125rem;font-weight:600;line-height:1.45;letter-spacing:-.03em; }
+.news-product-row .news-article-meta { gap:9px;font-size:.8125rem; }
+.news-product-row .news-article-meta strong { font-weight:500; }
