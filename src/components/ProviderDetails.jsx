@@ -2,6 +2,7 @@ import OfferingEvidence from './OfferingEvidence.jsx';
 // # 2026-11-09 | 회사별 상세 상품 펼치기. GPU 수량과 1장당 메모리를 구분해 선택
 import { useEffect, useId, useState } from 'react';
 import usePriceData from '../hooks/usePriceData.js';
+import { offeringSourceUrl } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
 import StockIndicator from './StockIndicator.jsx';
 import ProviderLogo from './ProviderLogo.jsx';
@@ -106,7 +107,8 @@ export function OfferingDetails({ model, configuration, panelId, onClose, resolv
     aria-label={`${offeringName(configuration.name, model, configuration.gpu_count)} 상세 정보`}>
     <div className="provider-offering-heading"><strong>상품 상세 <small className="usd-scope-label">달러 기준</small></strong>
       <div className="comparison-detail-actions">
-        {wide && data && provider?.sourceUrl && <a className="comparison-detail-source" href={provider.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${provider.name} 출처 (새 창)`}>출처</a>}
+        {/* 2026-12-08 | BE #115: 상품 대표 가격 출처(price_source.url)를 먼저, 없으면 사업자 링크 */}
+        {wide && data && offeringSourceUrl(data, provider) && <a className="comparison-detail-source" href={offeringSourceUrl(data, provider)} target="_blank" rel="noreferrer" aria-label={`${provider?.name || '상품'} 출처 (새 창)`}>출처</a>}
         <button type="button" className={wide ? 'comparison-detail-close' : undefined} aria-label={wide ? '상품 상세 닫기' : undefined} onClick={onClose}>
           {wide ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg> : '닫기'}
         </button>

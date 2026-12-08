@@ -16,7 +16,7 @@ export default function useFavoriteOfferings() {
     window.addEventListener('storage', sync);
     return () => { window.removeEventListener('storage', sync); store.stop(); };
   }, []);
-  return { ...state, orderScope: state.storageMode === 'server' ? `account:${authSession.getSnapshot().user?.user_id}` : 'browser', retry: store.refresh, toggleFavorite: store.toggleFavorite,
+  return { ...state, orderScope: state.storageMode === 'server' ? `account:${authSession.getSnapshot().user?.user_id}` : 'browser', retry: store.refresh, toggleFavorite: store.toggleFavorite, setFavorite: store.setFavorite,
     blocked: state.busy || ['loading', 'syncing'].includes(state.status),
     isFavorite: item => state.favorites.some(value => favoriteOfferingKey(value) === favoriteOfferingKey(item)) };
 }

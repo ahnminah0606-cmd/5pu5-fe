@@ -13,7 +13,17 @@ import { createDefaultFilters } from '../utils/filterDefaults.js';
 import { GPU_MODELS } from '../utils/gpuModels.js';
 import { selectedReservedTerm, validContractMonths } from '../utils/contractTerms.js';
 
-const resources = { summary: 'summary', history: 'history', providers: 'providers', offering: 'offerings', filters: 'filters', models: 'models', changes: 'changes', publicationStatus: 'publication-status', collectionStatus: 'collection-status' };
+const resources = { summary: 'summary', history: 'history', providers: 'providers', offering: 'offerings', filters: 'filters', models: 'models', changes: 'changes', publicationStatus: 'publication-status', collectionStatus: 'collection-status',
+  // 2026-12-08 | BE #124 외부 주간 시장 추이, #123 통화 점검·환율 추이(환율은 /prices 밖 /fx 경로)
+  marketHistory: 'market-history', currencyChecks: 'currency-checks', fxHistory: 'fx/usd-krw/history' };
+// 가격 통화가 없는 응답(요청에 currency를 붙이지 않고 응답 통화도 검사하지 않음)
+export const currencylessPriceResources = Object.freeze(['models', 'collectionStatus', 'currencyChecks', 'fxHistory']);
+// 서버가 모르는 쿼리를 400으로 거부하는 조회는 보낼 키만 고른다.
+const allowedQuery = { currencyChecks: ['days'], fxHistory: ['days', 'tz'],
+  marketHistory: ['gpu_model', 'billing_type', 'contract_months', 'period_months', 'from', 'to', 'currency'] };
+const isoTime = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
+const isoDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value));
+const nullableFinite = value => value === null || (typeof value === 'number' && Number.isFinite(value));
 const price = value => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
 const count = value => Number.isInteger(value) && value >= 0;
 const safeUrl = value => {
@@ -21,10 +31,58 @@ const safeUrl = value => {
 };
 const invalid = () => { throw new Error('가격 데이터 형식을 확인할 수 없어요.'); };
 
+const changeCauses = ['provider', 'source_fx', 'provider_and_source_fx'];
+const priceSourceKinds = ['current_official', 'previous_official', 'getdeploying', 'collected_source'];
+function priceSource(value) {
+  if (!value || typeof value !== 'object' || !priceSourceKinds.includes(value.kind) || !safeUrl(value.url)) return null;
+  return { kind: value.kind, url: safeUrl(value.url), observation_id: typeof value.observation_id === 'string' ? value.observation_id : null,
+    checked_at: isoTime(value.checked_at) ? value.checked_at : null };
+}
+// 공식 원문 근거. passage.url만 열 수 있는 주소로 거르고 나머지(위치·표 셀·후보 금액)는 원문 그대로 둔다.
+function officialPrice(value) {
+  if (!value || typeof value !== 'object') return null;
+  return { observation_id: typeof value.observation_id === 'string' ? value.observation_id : null, historical: value.historical === true,
+    passage: value.passage && typeof value.passage === 'object' ? { ...value.passage, url: safeUrl(value.passage.url) } : null,
+    candidate: value.candidate && typeof value.candidate === 'object' ? { ...value.candidate } : null };
+}
+// 상품 상세 상단 출처 버튼(BE #115): 대표 가격 출처가 있으면 그 주소, 없으면 사업자 링크.
+export function offeringSourceUrl(detail, provider) {
+  return detail?.price_source?.url || provider?.sourceUrl || null;
+}
+// BE #123 GET /prices/currency-checks. 화면의 데이터 기준 카드용 통화 점검 목록.
+function normalizeCurrencyChecks(data) {
+  const rules = ['currency_unknown', 'original_flipped', 'fx_linked', 'country_currency_mismatch'];
+  const currency = value => value === null || (typeof value === 'string' && /^[A-Z]{3}$/.test(value));
+  if (!(data.checked_at === null || isoTime(data.checked_at)) || !Number.isInteger(data.days) || !count(data.warning_count) || !count(data.info_count)
+    || !Array.isArray(data.items)) return invalid();
+  const items = data.items.map(row => {
+    if (!row || !rules.includes(row.rule) || !['warning', 'info'].includes(row.severity) || typeof row.provider?.id !== 'string' || typeof row.provider?.name !== 'string'
+      || ![row.expected_currency, row.price_currency, row.billing_currency].every(currency) || !count(row.evidence_count)
+      || !(row.last_seen_at === null || isoTime(row.last_seen_at)) || !nullableFinite(row.source_fx_pct ?? null) || typeof row.message !== 'string') return invalid();
+    return { ...row, hq_country_code: row.hq_country_code ?? null, example_offering_id: row.example_offering_id ?? null, source_fx_pct: row.source_fx_pct ?? null };
+  });
+  if (items.filter(row => row.severity === 'warning').length !== data.warning_count || items.filter(row => row.severity === 'info').length !== data.info_count) return invalid();
+  return { checked_at: data.checked_at, days: data.days, warning_count: data.warning_count, info_count: data.info_count, items };
+}
+// BE #123 GET /fx/usd-krw/history. 원화 가격을 채울 때 쓴 원/USD 환율(날짜 오름차순).
+function normalizeFxHistory(data) {
+  if (data.pair !== 'USD/KRW' || !Number.isInteger(data.days) || !['UTC', 'Asia/Seoul'].includes(data.tz) || !Array.isArray(data.points)) return invalid();
+  const points = data.points.map(row => {
+    if (!row || !isoDate(row.date) || typeof row.fx_krw_per_usd !== 'number' || !Number.isFinite(row.fx_krw_per_usd) || row.fx_krw_per_usd <= 0
+      || !(row.base_date === null || isoDate(row.base_date)) || typeof row.source !== 'string' || typeof row.stale !== 'boolean'
+      || !(row.fetched_at === null || isoTime(row.fetched_at))) return invalid();
+    return { date: row.date, fx_krw_per_usd: row.fx_krw_per_usd, base_date: row.base_date, source: row.source, stale: row.stale, fetched_at: row.fetched_at };
+  }).sort((a, b) => a.date.localeCompare(b.date));
+  if (new Set(points.map(row => row.date)).size !== points.length) return invalid();
+  return { pair: data.pair, days: data.days, tz: data.tz, points };
+}
+
 // # 2026-11-09 | API 응답을 화면 전용 형식으로 변환. 가격 미공개는 null 유지
 export function normalizePriceResponse(resource, data) {
   if (resource === 'collectionStatus') return normalizeCollectionStatus(data);
   if (!data || typeof data !== 'object') return invalid();
+  if (resource === 'currencyChecks') return normalizeCurrencyChecks(data);
+  if (resource === 'fxHistory') return normalizeFxHistory(data);
   // # 2026-11-11 | PRICE-006은 data 자체가 배열. 모델 ID와 PRICE 요청용 이름을 구분
   if (resource === 'models') {
     if (!Array.isArray(data) || !data.every(row => row && typeof row.gpu_model_id === 'string' && row.gpu_model_id.trim()
@@ -83,7 +141,11 @@ export function normalizePriceResponse(resource, data) {
     return { ...(data.currency ? { currency:data.currency } : {}),
       ...(Object.hasOwn(data,'normalized_price_per_gpu_hour') ? { normalized_price_per_gpu_hour:data.normalized_price_per_gpu_hour, node_price_per_hour:data.node_price_per_hour } : {}),
       ...(data.price_check ? { price_check:{ ...data.price_check, source_url:safeUrl(data.price_check.source_url) } } : {}),
-      ...(Array.isArray(data.evidence) ? { evidence:data.evidence.filter(row => row && typeof row.field === 'string').map(row => ({ ...row, source:row.source ? { ...row.source,url:safeUrl(row.source.url) } : null })) } : {}), id: data.id, name: data.name, billing_type: data.billing_type, contract_months: data.contract_months,
+      ...(Array.isArray(data.evidence) ? { evidence:data.evidence.filter(row => row && typeof row.field === 'string').map(row => ({ ...row, source:row.source ? { ...row.source,url:safeUrl(row.source.url) } : null,
+        ...(Object.hasOwn(row, 'official_price') ? { official_price:officialPrice(row.official_price) } : {}) })) } : {}),
+      // 2026-12-08 | BE #115 대표 가격 출처. 모양이 다르거나 열 수 없는 주소면 생략(상단 출처 버튼은 사업자 링크로 돌아감)
+      ...(priceSource(data.price_source) ? { price_source:priceSource(data.price_source) } : {}),
+      id: data.id, name: data.name, billing_type: data.billing_type, contract_months: data.contract_months,
       memory_gb_per_gpu: data.memory_gb_per_gpu, vcpu: data.vcpu, ram_gb: data.ram_gb,
       normalized_price_usd_per_gpu_hour: data.normalized_price_usd_per_gpu_hour,
       node_price_usd_per_hour: data.node_price_usd_per_hour, availability: data.availability,
@@ -119,12 +181,42 @@ export function normalizePriceResponse(resource, data) {
         || !(row.contract_months === null || validContractMonths(row.contract_months))
         // 2026-12-07 | BE dev 계약: 변경은 원래 통화로 판단하고, 요청 통화 칸이 빈 관측(원화 원본 사업자의 달러 등)은 금액과 change_amount가 null이다.
         || ![row.previous_price, row.current_price].every(price)
-        || !(row.change_amount === null || finite(row.change_amount)) || !(row.change_pct === null || finite(row.change_pct))) return invalid();
+        || !(row.change_amount === null || finite(row.change_amount)) || !(row.change_pct === null || finite(row.change_pct))
+        // 2026-12-08 | BE #123: 원래 통화 기준 원인과 세 몫. 없으면 이전 서버 응답이다.
+        || !(row.cause === undefined || changeCauses.includes(row.cause))
+        || !(row.original_currency == null || ['USD', 'KRW'].includes(row.original_currency))
+        || !['previous_original_price', 'current_original_price'].every(key => row[key] === undefined || price(row[key]))
+        || !['provider_effect', 'source_fx_effect', 'fx_effect', 'source_fx_pct'].every(key => row[key] === undefined || nullableFinite(row[key]))
+        || !['previous_fx_krw_per_usd', 'current_fx_krw_per_usd'].every(key => row[key] == null || (finite(row[key]) && row[key] > 0))) return invalid();
       const key = JSON.stringify([row.offering_id, row.changed_at]);
       if (seen.has(key)) return invalid();
       seen.add(key);
     }
-    return { ...(data.currency ? { currency:data.currency } : {}), unit: data.unit, changes: [...data.changes].sort((a, b) => Date.parse(b.changed_at) - Date.parse(a.changed_at)) };
+    if (data.cause !== undefined && !['provider', 'source_fx', 'all'].includes(data.cause)) return invalid();
+    return { ...(data.currency ? { currency:data.currency } : {}), ...(data.cause ? { cause:data.cause } : {}), unit: data.unit, changes: [...data.changes].sort((a, b) => Date.parse(b.changed_at) - Date.parse(a.changed_at)) };
+  }
+  // 2026-12-08 | BE #124: 외부 데이터셋(GetDeploying 주간 집계). 우리 수집 추이와 표본이 달라 별도 선으로만 그리고 출처를 표기한다.
+  if (resource === 'marketHistory') {
+    if (!['USD/GPU-hour', 'KRW/GPU-hour'].includes(data.unit) || !Array.isArray(data.rows) || typeof data.gpu_model !== 'string'
+      || ![data.earliest_date, data.latest_date].every(value => value === null || isoDate(value))) return invalid();
+    const source = data.source;
+    if (!source || typeof source.name !== 'string' || !source.name.trim() || typeof source.license !== 'string') return invalid();
+    const types = { on_demand: 'ON_DEMAND', spot: 'SPOT', reserved: 'RESERVATION' };
+    const rows = data.rows.map(row => {
+      if (!row || !isoDate(row.date) || !types[row.billing_type]
+        || ![row.min_price, row.median_price, row.max_price, row.provider_median_price].every(price)
+        || !count(row.provider_count) || !count(row.offering_count)
+        || (row.contract_months !== null && (row.billing_type !== 'reserved' || !validContractMonths(row.contract_months)))) return invalid();
+      // 원화 환율을 아직 받지 못한 주는 가격이 null이다. 공백으로 두고 선을 잇지 않는다.
+      if (row.median_price === null) return null;
+      if (row.min_price === null || row.max_price === null || row.min_price > row.median_price || row.median_price > row.max_price) return invalid();
+      return { ...row, billing_type: types[row.billing_type], reservation_months: row.contract_months ?? null };
+    }).filter(Boolean);
+    const ids = rows.map(row => `${row.date}:${row.billing_type}:${row.reservation_months}`);
+    if (new Set(ids).size !== ids.length) return invalid();
+    return { gpu_model: data.gpu_model, unit: data.unit, currency: priceCurrency(data), earliest_date: data.earliest_date, latest_date: data.latest_date, rows,
+      source: { source_id: source.source_id ?? null, name: source.name, license: source.license, license_url: safeUrl(source.license_url),
+        dataset_url: safeUrl(source.dataset_url), note: typeof source.note === 'string' ? source.note : null } };
   }
   if (resource === 'history') {
     if (!['USD/GPU-hour', 'KRW/GPU-hour'].includes(data.unit) || !Array.isArray(data.rows)) return invalid();
@@ -180,6 +272,11 @@ export function normalizePriceResponse(resource, data) {
 
 // # 2026-11-09 | 데모는 기존 고정값을 반환. API 오류 시 대체값으로 사용하지 않음
 function demoResponse(resource, query) {
+  // 2026-12-08 | 새 BE 조회도 데모에서는 관측을 만들지 않는다(빈 목록).
+  if (resource === 'marketHistory') return { gpu_model: query.gpu_model, unit: `${query.currency || 'USD'}/GPU-hour`, currency: query.currency || 'USD',
+    source: null, earliest_date: null, latest_date: null, rows: [] };
+  if (resource === 'currencyChecks') return { checked_at: null, days: Number(query.days) || 7, warning_count: 0, info_count: 0, items: [] };
+  if (resource === 'fxHistory') return { pair: 'USD/KRW', days: Number(query.days) || 90, tz: query.tz || 'UTC', points: [] };
   if (query.currency === 'KRW' && !['models','collectionStatus','publicationStatus'].includes(resource)) {
     const usd = demoResponse(resource, { ...query, currency:'USD' });
     if (resource === 'filters') return { ...usd,currency:'KRW',ranges:{ ...usd.ranges,price:null } };
@@ -270,12 +367,15 @@ export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = global
     try {
       const params = new URLSearchParams();
       if (resource === 'offering' && query.currency) params.set('currency', query.currency);
-      if (!['offering', 'models'].includes(resource)) Object.entries(resource === 'publicationStatus' ? {gpu_model:query.gpu_model,currency:query.currency} : resource === 'collectionStatus' ? Object.fromEntries(Object.entries(query).filter(([key]) => key !== 'currency')) : query).forEach(([key, value]) => { if (value !== null && value !== undefined) params.set(key, String(value)); });
+      const sent = resource === 'publicationStatus' ? {gpu_model:query.gpu_model,currency:query.currency}
+        : allowedQuery[resource] ? Object.fromEntries(Object.entries(query).filter(([key]) => allowedQuery[resource].includes(key)))
+        : resource === 'collectionStatus' ? Object.fromEntries(Object.entries(query).filter(([key]) => key !== 'currency')) : query;
+      if (!['offering', 'models'].includes(resource)) Object.entries(sent).forEach(([key, value]) => { if (value !== null && value !== undefined) params.set(key, String(value)); });
       const path = resource === 'offering' ? `offerings/${encodeURIComponent(query.offering_id)}` : resources[resource];
       // # 2026-11-13 | OPS-002는 /prices 하위가 아닌 /ops. 같은 API 서버와 개발 프록시 경로 유지
-      const endpoint = resource === 'collectionStatus'
-        ? `${baseUrl.replace(/\/$/, '').replace(/\/prices$/, '')}/ops/collection-status`
-        : `${baseUrl.replace(/\/$/, '')}/${path}`;
+      const apiRoot = baseUrl.replace(/\/$/, '').replace(/\/prices$/, '');
+      const endpoint = resource === 'collectionStatus' ? `${apiRoot}/ops/collection-status`
+        : resource === 'fxHistory' ? `${apiRoot}/${path}` : `${baseUrl.replace(/\/$/, '')}/${path}`;
       const response = await fetchImpl(`${endpoint}${params.size ? `?${params}` : ''}`, { signal: controller.signal, headers: { Accept: 'application/json' } });
       const data = await readApiResponse(response);
       // 공통 응답의 빈 배열은 정상 빈 조회. 가격 상세 필드는 별도 명세 확정 필요
@@ -283,7 +383,7 @@ export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = global
         if (resource === 'providers') return [];
         if (resource === 'history') return { rows: [], snapshotDate: null };
       }
-      if (!['models','collectionStatus'].includes(resource) && query.currency && !Array.isArray(data) && priceCurrency(data) !== query.currency.toUpperCase()) throw new Error('요청한 통화의 가격 응답이 아니에요. 다시 시도해 주세요.');
+      if (!currencylessPriceResources.includes(resource) && query.currency && !Array.isArray(data) && priceCurrency(data) !== query.currency.toUpperCase()) throw new Error('요청한 통화의 가격 응답이 아니에요. 다시 시도해 주세요.');
       const result = normalizePriceResponse(resource, data);
       if (resource === 'filters' && result.gpu_model.toLowerCase() !== query.gpu_model.toLowerCase()) return invalid();
       if (resource === 'offering' && result.id !== query.offering_id) return invalid();

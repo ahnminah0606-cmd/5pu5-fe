@@ -44,6 +44,33 @@ function regionText(area) {
   const complete=content.slice(0,2920);
   return complete.slice(0,complete.lastIndexOf('\n'))+'\n[선택 내용이 길어 일부만 전달했습니다. 더 작은 영역으로 나누어 질문해 주세요.]';
 }
+// 2026-12-08 | 선택 영역이 가장 많이 겹친 화면 구역(data-workspace-sector). 같은 넓이면 안쪽 구역을 고른다.
+function regionSector(area) {
+  const root=document.getElementById('workspace-prices');
+  if(!root)return null;
+  let best=null;
+  root.querySelectorAll('[data-workspace-sector]').forEach(element=>{
+    if(element.closest('[hidden],[inert]'))return;
+    const box=element.getBoundingClientRect();
+    const width=Math.min(box.right,area.left+area.width)-Math.max(box.left,area.left);
+    const height=Math.min(box.bottom,area.top+area.height)-Math.max(box.top,area.top);
+    if(width<=0||height<=0)return;
+    const overlap=width*height;
+    if(!best||overlap>best.overlap||(overlap===best.overlap&&best.element.contains(element)))best={element,overlap};
+  });
+  return best?.element.dataset.workspaceSector||null;
+}
+// 2026-12-08 | 선택 영역에 걸린 가격표 상품(data-workspace-offering = JSON [model, id]). 화면 표시 순서, 중복 없이.
+function regionOfferings(area) {
+  const root=document.getElementById('workspace-prices');
+  if(!root)return [];
+  const keys=[];
+  root.querySelectorAll('[data-workspace-offering]').forEach(element=>{
+    if(element.closest('[hidden],[inert]'))return;
+    if(intersects(element.getBoundingClientRect(),area)&&!keys.includes(element.dataset.workspaceOffering))keys.push(element.dataset.workspaceOffering);
+  });
+  return keys;
+}
 export default function SelectionAgentMenu({ onAsk }) {
   const [menu,setMenu]=useState(null);
   const [selecting,setSelecting]=useState(false);
@@ -52,9 +79,11 @@ export default function SelectionAgentMenu({ onAsk }) {
   const gesture=useRef(null);
   const areaRef=useRef(null);
   const textRef=useRef('');
+  const sectorRef=useRef(null);
+  const offeringsRef=useRef([]);
   const panel=useRef(null);
   const cancel=()=>{
-    setMenu(null);setSelecting(false);setArea(null);gesture.current=null;areaRef.current=null;textRef.current='';
+    setMenu(null);setSelecting(false);setArea(null);gesture.current=null;areaRef.current=null;textRef.current='';sectorRef.current=null;offeringsRef.current=[];
     document.body.classList.remove('agent-region-selecting');
   };
   useEffect(()=>{
@@ -81,7 +110,7 @@ export default function SelectionAgentMenu({ onAsk }) {
       gesture.current=null;setSelecting(false);document.body.classList.remove('agent-region-selecting');
       const next=bounds(start,{x:Math.max(0,Math.min(innerWidth,event.clientX)),y:Math.max(0,Math.min(innerHeight,event.clientY))});
       if(!start.active||next.width<12||next.height<12){setArea(null);areaRef.current=null;return;}
-      areaRef.current=next;setArea(next);const content=regionText(next);textRef.current=content;setText(content);
+      areaRef.current=next;setArea(next);const content=regionText(next);textRef.current=content;sectorRef.current=regionSector(next);offeringsRef.current=regionOfferings(next);setText(content);
     };
     const show=event=>{
       const selected=areaRef.current;if(!selected)return;
@@ -114,7 +143,7 @@ export default function SelectionAgentMenu({ onAsk }) {
       </div>
     </div>}
     {menu&&<div ref={panel} className="selection-agent-menu" role="menu" aria-label="오냥스에게 물어보기" style={{left:menu.x,top:menu.y}}>
-      <button type="button" role="menuitem" disabled={!text} onClick={()=>{const selected=textRef.current;cancel();onAsk(selected);}}><img className="selection-agent-mascot" src="/assets/story/mascot.svg" width="22" height="22" alt="" draggable="false"/><span>오냥스에게 물어보기</span></button>
+      <button type="button" role="menuitem" disabled={!text} onClick={()=>{const selected=textRef.current,sector=sectorRef.current,offeringKeys=offeringsRef.current;cancel();onAsk(selected,{sector,offeringKeys});}}><img className="selection-agent-mascot" src="/assets/story/mascot.svg" width="22" height="22" alt="" draggable="false"/><span>오냥스에게 물어보기</span></button>
       {!text&&<small>텍스트가 있는 영역을 선택해 주세요.</small>}
     </div>}
   </>;

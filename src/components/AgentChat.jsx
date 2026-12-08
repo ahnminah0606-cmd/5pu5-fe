@@ -10,6 +10,11 @@ import { agentEntryQuestions, agentEntryQuestion, agentFollowupQuestions } from 
 import { GPU_MODELS } from '../utils/gpuModels.js';
 import useAuthSession from '../hooks/useAuthSession.js';
 import { isAgentPreview } from '../services/agentApi.js';
+import { useWorkspaceRegistry } from '../hooks/useWorkspaceBridge.js';
+import { workspaceRunSummary } from '../utils/workspaceRunner.js';
+
+// 2026-12-08 | AI 추천은 답변(또는 화면 동작을 마친) 화면용. 사용자가 다른 메뉴로 옮겼으면 숨긴다.
+const staleSuggestions = (message, page) => Boolean(message.suggestionsPage && page && message.suggestionsPage !== page);
 
 // # 2026-11-11 | 답변만 마크다운 표시. HTML은 실행하지 않고 표는 말풍선 안에서 가로 스크롤
 const answerComponents = {
@@ -18,7 +23,7 @@ const answerComponents = {
   table: ({ children }) => <div className="agent-answer-table" tabIndex={0} role="region" aria-label="답변 표"><table>{children}</table></div>,
 };
 
-export default function AgentChat({ selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, onHomeSelect, onCostSelect, costSelected = false, comparisonSelected = false, onQuoteSelect, quoteSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
+export default function AgentChat({ workspacePage = null, selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, onHomeSelect, onCostSelect, costSelected = false, comparisonSelected = false, onQuoteSelect, quoteSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
   const session = useAuthSession();
   const authorized = isAgentPreview || session.status === 'signed-in';
   const [input, setInput] = useState('');
@@ -52,16 +57,27 @@ export default function AgentChat({ selectionRequest, onSelectionConsumed, model
     gpu_count_range: filters.gpuCount,
     memory_gb_range: model === 'H100' && Array.isArray(filters.memory) ? filters.memory.map(value => Math.max(80, Math.min(94, value))) : null,
     price_usd_per_gpu_hour_range: filters.price,
-  }, isAgentPreview ? 'preview' : session.revision);
+  }, isAgentPreview ? 'preview' : session.revision, { workspace: useWorkspaceRegistry() });
+  // 2026-12-08 | 영역 선택 카드(AI V3 selection). 같은 화면에서 다음 질문을 보낼 때까지 유지하고, 메뉴를 옮기면 버린다(대화는 유지).
+  const [selection, setSelection] = useState(null);
+  const activeSelection = selection && selection.page === workspacePage ? selection : null;
+  function sendInput() {
+    // 선택 문구를 고치지 않고 보내면 읽기 전용 설명이라 이번 턴 화면 동작은 허용하지 않는다(capabilities: []).
+    const readOnly = activeSelection && input.trim() === activeSelection.prompt.trim();
+    return chat.send(input, activeSelection ? { sector: activeSelection.sector,
+      selection: { excerpt: activeSelection.excerpt, offeringKeys: activeSelection.offeringKeys }, capabilities: readOnly ? [] : null } : {});
+  }
   useEffect(() => {
     if (!open || !authorized || chat.pending || !selectionRequest || consumedSelection.current === selectionRequest.id) return;
     consumedSelection.current = selectionRequest.id;
     const next = [input.trim(), selectionRequest.prompt].filter(Boolean).join('\n\n');
-    if (next.length <= 4000) { setInput(next);setSelectionNotice('');setEntryIntent(null);requestAnimationFrame(() => field.current?.focus({preventScroll:true})); }
+    if (next.length <= 4000) { setInput(next);setSelectionNotice('');setEntryIntent(null);
+      setSelection({ sector: selectionRequest.sector ?? null, excerpt: selectionRequest.excerpt || '', offeringKeys: selectionRequest.offeringKeys || [], page: selectionRequest.page ?? null, prompt: next });
+      requestAnimationFrame(() => field.current?.focus({preventScroll:true})); }
     else setSelectionNotice('입력한 질문이 길어 선택한 내용을 추가하지 못했어요. 질문을 줄인 뒤 다시 선택해 주세요.');
     onSelectionConsumed?.();
   }, [open, authorized, chat.pending, selectionRequest, onSelectionConsumed, input]);
-  useEffect(() => { if (!authorized) setInput(''); }, [authorized]);
+  useEffect(() => { if (!authorized) { setInput(''); setSelection(null); } }, [authorized]);
   // # 2026-11-20 | 모바일 전체 화면과 데스크톱 사이드 패널을 동일한 대화 상태로 전환
   useEffect(() => {
     const media = window.matchMedia('(max-width: 600px)');
@@ -146,6 +162,8 @@ export default function AgentChat({ selectionRequest, onSelectionConsumed, model
           {message.status === 'cancelled' && <small>{message.presentationOnly ? '답변 표시 중단' : '답변 생성 중단'}{message.content ? ' · 일부 답변' : ''}</small>}
           {message.status === 'failed' && <small>답변 미완료</small>}
           {message.status === 'completed' && message.memoryResetReason && <small>이전 대화 기억이 초기화되어 새 대화로 답변했어요.</small>}
+          {/* 2026-12-08 | AI 화면 동작 진행(임시 한 줄 표시. 모양은 디자인 확정 후 교체) */}
+          {workspaceRunSummary(message.workspace) && <small role="status">{workspaceRunSummary(message.workspace)}{message.workspace.status === 'running' && <> · <button type="button" onClick={chat.stopWorkspace}>멈추기</button></>}</small>}
           {message.sources?.length > 0 && <ul>{message.sources.map((source, index) => <li key={`${source.url}-${index}`}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>{source.fetchedAt && <time> · {source.fetchedAt}</time>}</li>)}</ul>}
         </div>)}
         <div ref={bottom} />
@@ -163,11 +181,11 @@ export default function AgentChat({ selectionRequest, onSelectionConsumed, model
           {agentEntryQuestions.map(question => <button key={question.id} type="button" onClick={() => setEntryIntent(question.id)}><span>{question.label}</span><span aria-hidden="true">↗</span></button>)}
         </div>}
       </div>}
-      {chat.messages.at(-1)?.role === 'assistant' && <AgentSuggestions key={chat.messages.at(-1).id} message={chat.messages.at(-1)} latestId={chat.messages.at(-1).id} pending={chat.pending} fallbackQuestions={agentFollowupQuestions(model, chat.messages)} onSelect={chat.send} />}
+      {chat.messages.at(-1)?.role === 'assistant' && <AgentSuggestions key={chat.messages.at(-1).id} message={staleSuggestions(chat.messages.at(-1), workspacePage) ? { ...chat.messages.at(-1), suggestedQuestions: [] } : chat.messages.at(-1)} latestId={chat.messages.at(-1).id} pending={chat.pending} fallbackQuestions={agentFollowupQuestions(model, chat.messages)} onSelect={chat.send} />}
       {selectionNotice && <p className="agent-selection-notice" role="status">{selectionNotice}</p>}
-      <form className="agent-chat-form" onSubmit={async event => { event.preventDefault(); if (await chat.send(input)) setInput(''); }}>
+      <form className="agent-chat-form" onSubmit={async event => { event.preventDefault(); if (await sendInput()) { setInput(''); setSelection(null); } }}>
         <div className="agent-chat-composer" data-state={chat.pending ? 'pending' : input.trim() ? 'ready' : 'empty'}>
-        <textarea ref={field} value={input} onChange={event => setInput(event.target.value)} onKeyDown={event => {
+        <textarea ref={field} value={input} onChange={event => { setInput(event.target.value); if (!event.target.value.trim()) setSelection(null); }} onKeyDown={event => {
           // # 2026-11-11 | Enter 전송, Shift+Enter 줄바꿈. 한글 조합 중 Enter는 전송하지 않음
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
             event.preventDefault();

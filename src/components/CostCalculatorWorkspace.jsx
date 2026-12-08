@@ -6,6 +6,9 @@ import useCostFx from '../hooks/useCostFx.js';
 import { applyInitialFx, costDraftWithFxFallback } from '../utils/costFx.js';
 import useCostSession, { costApiEnabled } from '../hooks/useCostSession.js';
 import { costCalculateRequest, costSaveRequest } from '../utils/costRequest.js';
+import { useWorkspaceSource } from '../hooks/useWorkspaceBridge.js';
+import { calculatedCostForContext, costDraftForContext } from '../utils/workspaceContract.js';
+import { invoiceValuesForPlan, patchCostDraft } from '../utils/workspaceActions.js';
 import CostCalculationResult from './CostCalculationResult.jsx';
 import GroupedNumberInput from './GroupedNumberInput.jsx';
 import CostRecords from './CostRecords.jsx';
@@ -36,6 +39,10 @@ export default function CostCalculatorWorkspace({ active = true, models, default
   const id = useId();
   const [draft, setDraft] = useState(createCostDraft);
   const [presetKeys, setPresetKeys] = useState(() => new Set());
+  // 2026-12-08 | AI V3: 폼의 기준 저장 원가(불러오기·basis_calculation_id). 새로 저장해 받은 ID와 따로 둔다.
+  const [basisRecordId, setBasisRecordId] = useState(null);
+  // AI prepare_invoice: 다음에 고르는 청구서에서 채울 범위({ mode: empty_only|replace, fields? }). 한 번 쓰면 지운다.
+  const [invoicePlan, setInvoicePlan] = useState(null);
   const [showHistory, setShowHistory] = useState(false), [restored, setRestored] = useState(null), [historyError, setHistoryError] = useState('');
   const [invoiceDragging, setInvoiceDragging] = useState(false);
   const invoiceDragDepth = useRef(0);
@@ -54,6 +61,8 @@ export default function CostCalculatorWorkspace({ active = true, models, default
   const [bill, setBill] = useState(null);
   const [hoursTouched, setHoursTouched] = useState(false);
   const session = useCostSession();
+  // 계정이 바뀌면 이전 계정의 기준 기록·청구서 계획을 쓰지 않는다.
+  useEffect(() => { setBasisRecordId(null); setInvoicePlan(null); }, [session.revision]);
   const fx = useCostFx(active), fxProtected = useRef(false);
   const [fxInfo, setFxInfo] = useState(null);
   useEffect(() => {
@@ -99,21 +108,65 @@ export default function CostCalculatorWorkspace({ active = true, models, default
     if (additionalCostFields.some(([key]) => feedback.errors[key]) && additionalFields.current) additionalFields.current.open = true;
     return feedback.message;
   }
+  // 2026-12-08 | 결과를 돌려준다(화면 버튼은 무시, AI calculate_cost는 성공·실패 확정까지 기다린다).
   async function calculate() {
-    if (!costApiEnabled || session.status !== 'signed-in' || calculationBusy.current) return;
+    if (!costApiEnabled || session.status !== 'signed-in') return { status: 'unavailable', message: '로그인 뒤 원가 계산을 쓸 수 있어요.' };
+    if (calculationBusy.current) return { status: 'busy', message: '이미 계산 중이에요.' };
     setRestored(null);
     const parsed = costCalculateRequest({ ...enteredDraft, model }); setErrors(parsed.errors); setHoursTouched(true);
-    if (!parsed.valid) return;
+    if (!parsed.valid) return { status: 'invalid', message: Object.values(parsed.errors).find(Boolean) || '입력값을 확인해 주세요.' };
     onResultsOpenChange(true);
     calculationRequest.current?.abort(); const controller = new AbortController(); calculationRequest.current = controller;
     calculationBusy.current = true;
     setCalculation({ key: inputKey, status: 'loading' }); setSaveState({ status: 'idle' });
     try {
       const result = await session.api.calculate(parsed.input, controller.signal);
-      if (!controller.signal.aborted) { setCalculation({ key: inputKey, status: 'success', result, input: parsed.input, bill }); setStrategy('balanced'); }
-    } catch (error) { if (!controller.signal.aborted) setCalculation({ key: inputKey, status: 'error', message: errorMessage(error) }); }
+      if (controller.signal.aborted) return { status: 'cancelled', message: '입력이 바뀌어 계산을 멈췄어요.' };
+      setCalculation({ key: inputKey, status: 'success', result, input: parsed.input, bill }); setStrategy('balanced');
+      return { status: 'success' };
+    } catch (error) {
+      if (controller.signal.aborted) return { status: 'cancelled', message: '입력이 바뀌어 계산을 멈췄어요.' };
+      const message = errorMessage(error);
+      setCalculation({ key: inputKey, status: 'error', message });
+      return { status: 'error', message };
+    }
     finally { if (calculationRequest.current === controller) calculationBusy.current = false; }
   }
+  // 2026-12-08 | AI 화면 상태(cost_inputs 구역)와 원가 동작. 원가 화면이 열려 있을 때만 입력 초안을 보낸다.
+  useWorkspaceSource('cost', { order: 20,
+    read: base => base?.page !== 'cost' ? null : {
+      costDraft: costDraftForContext(draft, { presetKeys, model }),
+      costRecordId: basisRecordId,
+      hasCostResult: currentCalculation.status === 'success',
+      // 현재 입력으로 성공한 BE 결과만. 입력이 바뀌면 currentCalculation이 idle이 되어 빠진다.
+      calculatedCost: currentCalculation.status === 'success' ? calculatedCostForContext(currentCalculation.result, currentCalculation.input) : null,
+      busy: reading || currentCalculation.status === 'loading',
+    },
+    handlers: {
+      // 바꾼 칸만 실제 입력으로 반영한다(예시값 표시 해제). 18%는 18, 0원은 0으로 온다.
+      // basis_calculation_id가 있으면 이 계정의 저장 원가인지 먼저 확인하고 그 기록을 폼의 기준으로 표시한다.
+      async patch_cost({ changes, basisCalculationId }, { signal }) {
+        if (reading) throw new Error('청구서를 읽는 중이라 입력을 바꾸지 않았어요.');
+        if (basisCalculationId != null) {
+          if (!costApiEnabled || session.status !== 'signed-in') throw new Error('로그인 뒤 저장 원가를 불러올 수 있어요.');
+          await session.api.detail(basisCalculationId, signal);
+          setBasisRecordId(basisCalculationId);
+        }
+        if (changes.model !== undefined && !models.includes(changes.model)) throw new Error(`${changes.model}은 원가 계산에서 고를 수 없어요.`);
+        if (Object.hasOwn(changes, 'exchangeRate')) { fxProtected.current = true; setFxInfo({ label: '직접 입력', warnings: [] }); }
+        setRestored(null); setHistoryError('');
+        setDraft(previous => patchCostDraft(previous, new Set(), changes).draft);
+        setPresetKeys(previous => patchCostDraft({}, previous, changes).presetKeys);
+      },
+      async prepare_invoice({ mode, fields }) {
+        if (reading) throw new Error('청구서를 읽는 중이에요. 끝난 뒤 다시 요청해 주세요.');
+        setInvoicePlan({ mode, fields: fields || null });
+      },
+      ...(costApiEnabled ? { async calculate_cost() {
+        const outcome = await calculate();
+        if (outcome.status !== 'success') throw new Error(outcome.message);
+      } } : {}),
+    } });
   async function save() {
     if (currentCalculation.status !== 'success' || saveBusy.current) return;
     if (billNeedsFile) { setSaveState({ status:'error', message:'엑셀 원본을 함께 저장하려면 파일을 다시 불러와 주세요.' }); return; }
@@ -144,6 +197,7 @@ export default function CostCalculatorWorkspace({ active = true, models, default
     readId.current += 1;
     setDraft(createCostDraft());
     setPresetKeys(new Set());
+    setBasisRecordId(null); setInvoicePlan(null);
 
     setInvoice({ status: 'idle' });
     setBill(null);
@@ -173,13 +227,16 @@ export default function CostCalculatorWorkspace({ active = true, models, default
       const result = await readCostInvoice(file);
       if (readId.current !== request) return;
       // 확인한 항목만 반영한다. 파일에 없는 금액과 GPU 운영 조건은 기존 입력을 유지한다.
-      setDraft(previous => ({ ...previous, ...result.values }));
-      setPresetKeys(previous => new Set([...previous].filter(key => !Object.hasOwn(result.values, key))));
+      // AI가 범위를 정해 뒀으면(prepare_invoice) 그 항목만, empty_only면 빈칸·예시값 칸만 채운다. 직접 입력한 0은 지키고 한 번 쓰면 지운다.
+      const values = invoiceValuesForPlan(result.values, invoicePlan, draft, presetKeys);
+      setInvoicePlan(null);
+      setDraft(previous => ({ ...previous, ...values }));
+      setPresetKeys(previous => new Set([...previous].filter(key => !Object.hasOwn(values, key))));
       setBill(result.bill);
       setRestored(null);setHistoryError('');
       setHoursTouched(true);
 
-      setInvoice({ status: 'success', name: file.name, count: Object.keys(result.values).length, warnings: result.warnings });
+      setInvoice({ status: 'success', name: file.name, count: Object.keys(values).length, warnings: result.warnings });
     } catch (error) {
       if (readId.current !== request) return;
       setInvoice({ status: 'error', message: error instanceof CostInvoiceError ? error.message : '파일을 읽지 못했어요. 다시 선택해 주세요.' });
@@ -192,6 +249,7 @@ export default function CostCalculatorWorkspace({ active = true, models, default
       readId.current += 1;
       calculationRequest.current?.abort();saveRequest.current?.abort();
       setDraft(saved.draft);setPresetKeys(new Set());setBill(saved.bill);setHoursTouched(false);setInvoice({status:'idle'});
+      setBasisRecordId(Number.isSafeInteger(record.calculation_id) && record.calculation_id > 0 ? record.calculation_id : null);
       setLabel(saved.label);setStrategy(saved.strategy);setCustomPrice(saved.customPrice);
       setCalculation({status:'idle'});setSaveState({status:'idle'});setErrors({});setHistoryError('');
       setRestored({ ...saved, status:'success', key:JSON.stringify([saved.draft, [], saved.draft.model, saved.bill, session.revision, saved.draft.exchangeRate]) });

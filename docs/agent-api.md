@@ -2,6 +2,8 @@
 
 <!-- # 2026-11-13 | 현재 SSE v1 코드·검증 범위 통합. 과거 미접속 기록과 공개 배포 준비를 구분 -->
 
+> **2026-12-08 `feat/ai-workspace-be-prs`부터:** 아래 "실제 요청" 절과 달리 이제 `conversation_id`와 `view_context`(AI V3)를 함께 보냅니다. 응답의 `workspace` 동작도 실행합니다. 요청 본문, 화면 동작, 로컬 인증 중계는 [에이전트 화면 동작 연동](agent-workspace.md)을 기준으로 봅니다.
+
 현재 FE 구현 기준 (`feat/47-chat-suggestions`, 2026-11-16): [AI팀 frontend-sse.md의 반영 버전](https://github.com/5PU5/ai/blob/65296171bba73339f18284df53908c506298587e/docs/frontend-sse.md), `src/services/agentStream.js`의 `schema_version=1`. 일반 가격 JSON은 [가격 API 안내](price-api.md)의 `success/data/error` 래퍼를 사용하며 SSE와 구분한다. AI 원격 main의 후속 변경까지 반영했다고 간주하지 않는다.
 
 ## 연결 구조
