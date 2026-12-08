@@ -1,5 +1,6 @@
 // # 2026-11-24 | 회사당 한 선. 상품별 원본 관측을 날짜별로 모아 중앙값을 계산한다.
 import { favoriteOfferingKey } from './favoriteOfferings.js';
+import { representativeReservedTerm } from './representativeContract.js';
 export const comparisonCompanyKey = item => JSON.stringify([item.model, item.providerId || item.providerName]);
 export const comparisonCompanies = items => [...new Map(items.map(item => [comparisonCompanyKey(item), item])).values()];
 const palette = ['blue', 'rose', 'violet', 'green', 'brown', 'slate', 'gold', 'wine'].map(name => `var(--comparison-${name})`);
@@ -74,14 +75,33 @@ export function demoProviderContractSeries(targets, results, currentOffers, quer
   const series = [], current = [];
   for (const [billingType, key, label] of [['on_demand','ON_DEMAND','On-Demand'],['spot','SPOT','Spot'],['reserved','RESERVATION','Reserved']]) {
     if (query.billing_type && !['all', billingType].includes(query.billing_type)) continue;
-    const selected = targets.filter(target => target.billingType === billingType);
+    let selected = targets.filter(target => target.billingType === billingType);
+    const terms = new Map();
+    if (billingType === 'reserved') {
+      selected = comparisonCompanies(selected).flatMap(company => {
+        const companyTargets = selected.filter(target => comparisonCompanyKey(target) === comparisonCompanyKey(company));
+        const buckets = new Map();
+        for (const target of companyTargets) {
+          const result=results.find(row=>row.model===target.model&&row.offeringId===target.offeringId);
+          for (const row of result?.status==='success'?result.data.rows:[]) {
+            const id=JSON.stringify([row.date,target.contractMonths??null]);
+            if (!buckets.has(id)) buckets.set(id,{date:row.date,billing_type:'RESERVATION',reservation_months:target.contractMonths??null,ids:new Set()});
+            buckets.get(id).ids.add(target.offeringId);
+          }
+        }
+        const term=representativeReservedTerm([...buckets.values()].map(row=>({...row,offering_count:row.ids.size})));
+        terms.set(comparisonCompanyKey(company),term);
+        return companyTargets.filter(target=>(target.contractMonths??null)===term);
+      });
+    }
     const grouped = providerComparisonSeries(selected, results, currentOffers, { ...query, billing_type: billingType }, colors);
-    const decorate = offer => ({ ...offer, id: `${offer.id}:${key}`, key, color: comparisonContractColor(offer.color, key) });
+    const decorate = offer => ({ ...offer, id: `${offer.id}:${key}`, key,
+      contractMonths:billingType==='reserved'?terms.get(comparisonCompanyKey(offer)):null,color: comparisonContractColor(offer.color, key) });
     current.push(...grouped.current.map(decorate));
     series.push(...grouped.series.map(line => {
       const offer = decorate(line.offer);
-      return { ...line, id:offer.id, key, label:`${offer.providerName} · ${label}`, color:offer.color, offer,
-        rows:line.rows.map(row => ({ ...row, billing_type:key, reservation_months:query.contract_months ?? null })) };
+      return { ...line, id:offer.id, key, label:`${offer.providerName} · ${label}${billingType==='reserved'?` · ${offer.contractMonths==null?'약정기간 미확인':`${offer.contractMonths}개월`}`:''}`, color:offer.color, offer,
+        rows:line.rows.map(row => ({ ...row, billing_type:key, reservation_months:offer.contractMonths })) };
     }));
   }
   return { series, current };

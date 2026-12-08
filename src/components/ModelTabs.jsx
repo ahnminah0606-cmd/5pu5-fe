@@ -7,7 +7,6 @@ import './model-tabs.css';
 export default function ModelTabs({ models, preferences, selected, onSelect, onHover, onMenuOpen }) {
   const [draft, setDraft] = useState(null);
   const tabs = draft ?? preferences.tabs;
-  const locked = ['loading', 'load-error'].includes(preferences.status);
   const nav = useRef(null), plus = useRef(null), menu = useRef(null), trash = useRef(null), gesture = useRef(null);
   const [open, setOpen] = useState(false), [search, setSearch] = useState(''), [position, setPosition] = useState({ left: 0, top: 0 });
   const [editing, setEditing] = useState(false), [drag, setDrag] = useState(null), [ready, setReady] = useState(false), [notice, setNotice] = useState('');
@@ -57,7 +56,7 @@ export default function ModelTabs({ models, preferences, selected, onSelect, onH
     else if (!editing) onSelect(g.model);
   }
   function down(event, model) {
-    if (event.button !== 0 || locked) return;
+    if (event.button !== 0) return;
     event.preventDefault(); event.currentTarget.focus(); onMenuOpen();
     const r = event.currentTarget.getBoundingClientRect();
     const g = { model, id: event.pointerId, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY,
@@ -79,7 +78,7 @@ export default function ModelTabs({ models, preferences, selected, onSelect, onH
   }
   function keyboard(event, model) {
     if (event.key === 'Escape') { end(event, true); setEditing(false); setOpen(false); return; }
-    if (!locked && event.key === 'F2') { event.preventDefault(); setEditing(true); onMenuOpen(); return; }
+    if (event.key === 'F2') { event.preventDefault(); setEditing(true); onMenuOpen(); return; }
     const index = tabs.indexOf(model);
     if (editing && ['Delete', 'Backspace'].includes(event.key)) {
       event.preventDefault(); removeTab(model); return;
@@ -103,7 +102,7 @@ export default function ModelTabs({ models, preferences, selected, onSelect, onH
         tabIndex={selected === model ? 0 : -1} title="클릭해 보기 · 꾹 눌러 탭 편집"
         className={`gpu-navigation-tab gpu-model-tab${selected === model ? ' active' : ''}${drag?.model === model ? ' is-dragging' : ''}`}
         onPointerDown={event => down(event, model)} onKeyDown={event => keyboard(event, model)}
-        onClick={event => { if ((event.detail === 0 || locked) && !editing) onSelect(model); }}
+        onClick={event => { if (event.detail === 0 && !editing) onSelect(model); }}
         onMouseEnter={() => { if (!gesture.current && !editing && !open) onHover(model); }}>{model}</button><button type="button" className="gpu-model-close" disabled={tabs.length <= 1} aria-label={`${model} 탭 닫기`} title="탭 닫기" onPointerDown={event => event.stopPropagation()} onClick={() => { onMenuOpen(); removeTab(model); }}>×</button></div>)}
       <button ref={plus} type="button" className="gpu-model-add" aria-label="모델 탭 추가" aria-expanded={open} aria-controls="gpu-model-menu"
         onClick={() => { if (!open && preferences.status === 'load-error') void preferences.retry(); setOpen(value => !value); setSearch(''); setEditing(false); onMenuOpen(); }}><Plus size={18} aria-hidden="true" /></button>
@@ -119,7 +118,7 @@ export default function ModelTabs({ models, preferences, selected, onSelect, onH
         탭 변경을 계정에 저장하지 못했어요.
         {' '}<button type="button" onClick={preferences.retry}>다시 시도</button>
       </p>}
-      <div className="gpu-model-options">{available.map(model => <button type="button" key={model} disabled={locked} onClick={() => { preferences.change([...tabs, model]); setOpen(false); onSelect(model); }}><span>{model}</span><Plus size={16} aria-hidden="true" /></button>)}</div>
+      <div className="gpu-model-options">{available.map(model => <button type="button" key={model} onClick={() => { preferences.change([...tabs, model]); setOpen(false); setNotice(`${model} 탭을 추가했어요.`); }}><span>{model}</span><Plus size={16} aria-hidden="true" /></button>)}</div>
       {!available.length && <p>{search ? '검색한 모델이 없어요.' : '모든 모델이 메뉴에 있어요.'}</p>}
       <small>끌어서 순서 이동 · 꾹 누르면 ×로 닫기</small>
     </section>, document.body)}

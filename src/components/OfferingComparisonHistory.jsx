@@ -6,12 +6,13 @@ import useFavoriteHistory from '../hooks/useFavoriteHistory.js';
 import { providerHistorySeries } from '../utils/providerHistory.js';
 import { favoriteGraphOffers, favoriteHistoryTargets, favoriteHistorySeries } from '../utils/favoriteGraph.js';
 import { offeringName } from '../utils/offeringName.js';
+import { contractTermLabel } from '../utils/contractTerms.js';
 import { favoriteOfferingKey } from '../utils/favoriteOfferings.js';
 import { assignComparisonColors, comparisonCompanies, comparisonCompanyKey, demoProviderContractSeries } from '../utils/providerComparison.js';
 import PriceHistoryPlot from './PriceHistoryPlot.jsx';
 import { priceDataMode } from '../services/priceApi.js';
 import { demoComparisonHistories } from '../utils/demoComparisonHistory.js';
-import { historyCadence } from '../utils/historyCadence.js';
+import { historyCadence, historyGaps } from '../utils/historyCadence.js';
 import PricePeriodPicker from './PricePeriodPicker.jsx';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardAction } from './ui/card.jsx';
 import { Button } from './ui/button.jsx';
@@ -42,7 +43,7 @@ export default function OfferingComparisonHistory({ model, selections, selectedP
     && (preview || ['valid', 'VALID', 'confirmed'].includes(row.price_status))) }));
   const currentOffers = favoriteGraphOffers(validProviders, activeSelections, model, hues, { term: query.contract_months });
   const history = preview ? { status: ready ? 'success' : 'loading', results: demoComparisonHistories(targets, currentOffers, months) } : product ? productHistory : fetched;
-  const demoSeries = demoProviderContractSeries(targets, preview ? history.results : [], currentOffers, query, colors);
+  const demoSeries = demoProviderContractSeries(targets, preview ? history.results : [], currentOffers, { ...query,contract_months:null }, colors);
   const series = product ? favoriteHistorySeries(targets, history.results) : preview ? demoSeries.series : providerHistorySeries(selectedProviders, history.results, colors);
   const current = preview ? product ? currentOffers : demoSeries.current : [];
   const snapshotDate = series.map(line => line.snapshotDate).filter(Boolean).sort().at(-1) || null;
@@ -58,15 +59,16 @@ export default function OfferingComparisonHistory({ model, selections, selectedP
     </CardHeader>
     <CardContent className="comparison-chart-body">
     {!product && series.length > 0 && <div className="comparison-contract-legend" aria-label="사업자별 계약 유형 범례">{legend.map(group => <div key={group.key}>
-      <strong>{group.provider}</strong>{[...new Map(group.lines.map(line => [line.key,line])).values()].map(line => <span key={line.key}><i style={{background:line.color}}/>{({ON_DEMAND:'On-Demand',SPOT:'Spot',RESERVATION:'Reserved'})[line.key]}</span>)}
+      <strong>{group.provider}</strong>{[...new Map(group.lines.map(line => [line.key,line])).values()].map(line => <span key={line.key}><i style={{background:line.color}}/>{({ON_DEMAND:'On-Demand',SPOT:'Spot',RESERVATION:'Reserved'})[line.key]}{line.key==='RESERVATION'?` · ${line.offer.contractMonths==null?'기간 미확인':contractTermLabel(line.offer.contractMonths)}`:''}</span>)}
     </div>)}</div>}
     <div className="comparison-chart-status" role="status" aria-live="polite">{pending ? '선택한 대상의 가격 이력을 불러오는 중…' : !activeCount ? ''
       : product ? failures || history.status === 'error' ? <>상품 가격 이력을 불러오지 못했어요. <button type="button" onClick={() => setRetry(value => value + 1)}>다시 시도</button></>
         : noHistory ? '선택한 상품의 공개 가격 이력이 없어요.' : `${product.providerName} · ${offeringName(product.name, model, product.gpu_count)} · ${cadence.label} 단가`
       : !selectedProviders.length ? '비교할 사업자를 선택하세요.'
         : failures || history.status === 'error' ? <>일부 사업자의 이력을 불러오지 못해 해당 사업자의 추이선은 표시하지 않습니다. <button type="button" onClick={() => setRetry(value => value + 1)}>다시 시도</button></>
-          : noHistory ? current.length ? '가격 이력이 없어 현재 중앙값만 표시합니다.' : '선택한 사업자의 공개 가격 이력이 없어요.' : preview ? '' : `사업자·계약 유형별 ${cadence.label} 중앙값 · ${cadence.dateLabel}`}</div>
-    <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} compact keepEmptyFrame fillContainer independentReveal key={JSON.stringify([model, historyQuery, product ? favoriteOfferingKey(product) : 'providers'])} series={series} currentOffers={current} snapshotDate={snapshotDate} months={months}
+          : noHistory ? current.length ? '가격 이력이 없어 현재 중앙값만 표시합니다.' : '선택한 사업자의 공개 가격 이력이 없어요.' : `사업자·계약 유형별 ${cadence.label} 중앙값 · Reserved는 최근 관측 상품 수가 가장 많은 약정`}</div>
+    {series.some(line=>historyGaps(line.rows,cadence.interval).length>0) && <p className="comparison-gap-caption">점선: 관측 없는 구간의 앞뒤 관측 연결</p>}
+    <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} compact keepEmptyFrame fillContainer independentReveal connectGaps key={JSON.stringify([model, historyQuery, product ? favoriteOfferingKey(product) : 'providers'])} series={series} currentOffers={current} snapshotDate={snapshotDate} months={months}
       emptyMessage={!activeCount ? '비교할 사업자나 상품을 선택하세요' : ''}
       interval={cadence.interval} timeZone={cadence.timeZone} description={`${model} ${title}`} overlayKey={JSON.stringify([series, current])} />
     </CardContent>

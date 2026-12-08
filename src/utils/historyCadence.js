@@ -13,3 +13,14 @@ export function historyPath(rows, x, y, interval = 'weekly') {
     return `${gap > maxGap ? 'M' : 'L'}${x(row.date)},${y(row.median_price)}`;
   }).join(' ');
 }
+
+// 관측점은 추가하지 않고, 떨어진 실제 관측 사이를 별도의 점선으로만 연결할 때 쓴다.
+export function historyGaps(rows, interval = 'weekly') {
+  const day = 86400000, maxGap = (interval === 'daily' ? 1 : 8) * day;
+  const date = time => new Date(time).toISOString().slice(0,10);
+  return rows.slice(1).flatMap((after,index) => {
+    const before=rows[index], start=Date.parse(before.date), end=Date.parse(after.date);
+    return end-start>maxGap && Number.isFinite(before.median_price) && Number.isFinite(after.median_price)
+      ? [{ before,after,firstMissing:date(start+day),lastMissing:date(end-day) }] : [];
+  });
+}

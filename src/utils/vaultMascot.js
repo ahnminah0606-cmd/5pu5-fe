@@ -32,8 +32,9 @@ export function createVaultMascot() {
   root.visible = false;
   function update(seconds) {
     root.visible = true;
-    const travel = THREE.MathUtils.smootherstep(seconds, 0, 2.8);
-    const stride = Math.sin(seconds * 11) * (1 - THREE.MathUtils.smoothstep(seconds, 2.2, 2.85));
+    const walkSeconds = seconds * 1.3;
+    const travel = THREE.MathUtils.smootherstep(walkSeconds, 0, 2.8);
+    const stride = Math.sin(walkSeconds * 11) * (1 - THREE.MathUtils.smoothstep(walkSeconds, 2.2, 2.85));
     root.position.set(1.95 - 1.13 * travel, 0, -18.54 + 0.15 * travel);
     root.rotation.y = -0.74 + 0.52 * travel;
     for (const {mesh, depth, side} of feet) {

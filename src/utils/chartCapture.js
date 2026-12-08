@@ -20,12 +20,14 @@ export function chartCaptureText(data, { from=0, to=1 }={}) {
   lines.push(`${data.interval==='daily'?'일별':'주간'} 관측 · ${data.timeZone} · 조회 ${data.months}개월`);
   if(from>0||to<1)lines.push('선택한 가로 범위의 관측값(계약 유형별)');
   const inSelection = row => row.x>=from-0.00001&&row.x<=to+0.00001;
-  const selectedSeries=data.series.filter(line=>line.rows.some(inSelection));
+  const inGapSelection = gap => gap.x2>=from&&gap.x1<=to;
+  const selectedSeries=data.series.filter(line=>line.rows.some(inSelection)||(line.gaps||[]).some(inGapSelection));
   const series=selectedSeries.slice(0,6);
   if(selectedSeries.length>series.length)lines.push(`선택 범위 계열 ${selectedSeries.length}개 중 ${series.length}개 표시`);
   for(const line of series) {
     const rows=line.rows.filter(inSelection);
-    if(!rows.length)continue;
+    const gaps=(line.gaps||[]).filter(inGapSelection);
+    if(!rows.length&&!gaps.length)continue;
     lines.push('',line.label.replace(/^시장 · /,''));
     const values=rows.filter(row=>Number.isFinite(row.median_price));
     if(values.length) {
@@ -34,7 +36,8 @@ export function chartCaptureText(data, { from=0, to=1 }={}) {
     }
     const sampled=selectRows(rows,8);
     if(sampled.length<rows.length)lines.push(`관측 ${rows.length}개 중 ${sampled.length}개 발췌(처음·마지막·최저·최고 포함)`);
-    lines.push(sampled.map(row=>`${row.date}: ${format(row.median_price)}`).join('  /  '));
+    if(sampled.length)lines.push(sampled.map(row=>`${row.date}: ${format(row.median_price)}`).join('  /  '));
+    if(gaps.length)lines.push(...gaps.map(gap=>`${gap.from}~${gap.to}: 관측 없음(점선은 앞뒤 관측 연결)`));
   }
   const offers=(data.currentOffers||[]).filter(offer=>offer.x>=from&&offer.x<=to);
   if(offers.length)lines.push('현재 단가(추이 관측과 구분)',...offers.slice(0,6).map(offer=>`${offer.label}: ${format(offer.price)}`));

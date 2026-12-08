@@ -18,7 +18,7 @@ test('같은 사업자의 세 계약은 같은 계열의 서로 다른 농도를
   assert.deepEqual(['on_demand','spot','reserved'].map(type=>comparisonContractColor(colors.two,type)),
     ['var(--comparison-rose-light)','var(--comparison-rose-medium)','var(--comparison-rose-deep)']);
 });
-test('데모 원본 상품 관측은 약정기간을 합쳐 계약당 한 중앙값으로 묶되 실제 집계 응답은 사용하지 않는다', () => {
+test('데모 상품 관측은 계약당 한 선으로 묶되 실제 집계 응답은 사용하지 않는다', () => {
   const targets = [ ['a','on_demand'],['b','spot'],['c','reserved'],['d','reserved'],['e','reserved'] ]
     .map(([id,billingType])=>({...target(id),billingType,contractMonths:billingType==='reserved'?12: null}));
   const results = targets.map((item,i)=>response(item.offeringId,[['2026-12-01',[8,4,2,3,20][i]]]));
@@ -29,6 +29,13 @@ test('데모 원본 상품 관측은 약정기간을 합쳐 계약당 한 중앙
   assert.equal(output.series[2].rows[0].offering_count,3);
   assert.equal(new Set(output.series.map(line=>line.id)).size,3);
   assert.equal(demoProviderContractSeries(targets,results,[],{billing_type:'spot'},colors).series.length,1);
+});
+test('데모 대표 약정도 1년보다 최근 관측 상품 수가 많은 3년을 선택한다',()=>{
+ const targets=[{...target('a'),billingType:'reserved',contractMonths:12},{...target('b'),billingType:'reserved',contractMonths:36},{...target('c'),billingType:'reserved',contractMonths:36}];
+ const results=[response('a',[['2026-12-07',8]]),response('b',[['2026-12-07',2]]),response('c',[['2026-12-07',4]])];
+ const {series}=demoProviderContractSeries(targets,results,[],{billing_type:'all'});
+ assert.equal(series.length,1);assert.equal(series[0].offer.contractMonths,36);
+ assert.equal(series[0].rows[0].median_price,3);assert.equal(series[0].rows[0].offering_count,2);
 });
 test('회사 3곳 이상도 선택 수만큼 비교, 한 회사를 해제해도 다른 회사·모델 보존', () => {
   let selected = [offering('h100', 'one', 'H100')];

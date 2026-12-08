@@ -291,3 +291,6 @@
 .comparison-contract-legend strong { color:var(--theme-text);font-weight:550;min-width:100px; }
 .comparison-contract-legend span { display:inline-flex;align-items:center;gap:5px;white-space:nowrap; }
 .comparison-contract-legend i { display:inline-block;width:16px;height:3px;border-radius:2px; }
+.comparison-gap-caption { margin:2px 0 0;color:var(--theme-secondary);font-size:12px;line-height:1.5; }
+.price-history-gap-explanation p { margin:6px 0;line-height:1.6;font-size:13px; }
+[data-history-gap]:focus-visible { outline:none;filter:drop-shadow(0 0 2px currentColor); }

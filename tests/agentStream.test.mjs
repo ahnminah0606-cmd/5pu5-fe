@@ -192,3 +192,7 @@ test('이전 운영 AI에는 화면 필드를 빼고 대화와 질문을 유지�
   await stream({ ...options, workspaceEnabled: true });
   assert.deepEqual(bodies[1], { message: options.message, conversation_id: rid, view_context: viewContext });
 });
+
+test('빈 추가 확인 응답은 답변 완료로 처리하지 않고 재시도 가능한 오류로 남긴다', async () => {
+  await assert.rejects(run([['result', { ...result, answer: '추가로 확인할 항목은 없습니다.', data: { ...evidence, missing_fields: [] } }], ['done', { outcome: 'completed' }]]), { code: 'EMPTY_CLARIFICATION' });
+});
