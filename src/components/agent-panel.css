@@ -338,3 +338,12 @@
   .agent-workspace-run[data-state="running"] svg { animation:agent-run-spin 1.4s linear infinite; }
   @keyframes agent-run-spin { to { transform:rotate(360deg); } }
 }
+
+/* 모델 변경은 질문 카드 바깥의 배경 없는 텍스트 동작이다. */
+.agent-chat-faq .agent-entry-back:is(:hover,:active),
+.agent-chat .agent-related-questions .agent-other-model-toggle:is(:hover,:active) { background:transparent; }
+
+/* 세로 스크롤 손잡이는 검정색을 유지하며 가늘고 길게 표시한다. */
+:is(html,.gpu-workspace-page,.agent-chat-messages,.agent-chat-faq,.agent-related-questions,.favorites-list,.cost-result-panel-body)::-webkit-scrollbar { width:3px; }
+:is(html,.gpu-workspace-page,.agent-chat-messages,.agent-chat-faq,.agent-related-questions,.favorites-list,.cost-result-panel-body)::-webkit-scrollbar-track { background:transparent; }
+:is(html,.gpu-workspace-page,.agent-chat-messages,.agent-chat-faq,.agent-related-questions,.favorites-list,.cost-result-panel-body)::-webkit-scrollbar-thumb { min-height:60px;border-radius:2px;background:#34363a; }

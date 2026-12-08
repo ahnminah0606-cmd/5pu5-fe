@@ -123,9 +123,9 @@ html:has(.gpu-room-intro[open]) .portal-mascot :is(.portal-runner,.portal-cat,.p
 .gpu-preview-shell .gpu-workspace-page > main[hidden] { display: none; }
 .portal-shortcut-row {
   display: flex;
-  justify-content: flex-start;
-  gap: 53px;
-  padding-inline-start: 35px;
+  justify-content: center;
+  gap: 63px;
+  padding-inline: 0;
   margin-top: 22px;
 }
 .portal-shortcut-row > :is(a,button) {

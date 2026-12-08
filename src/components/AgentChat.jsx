@@ -194,10 +194,12 @@ export default function AgentChat({ workspacePage = null, selectionRequest, onSe
             {GPU_MODELS.map(name => <button key={name} type="button" onClick={() => { const question = agentEntryQuestion(name, 'market'); if (question) chat.send(question.prompt); }}>{name}</button>)}
           </div>
           <button type="button" className="agent-entry-back" onClick={() => setChoosingModel(false)}>다른 질문 고르기</button>
-        </> : <div ref={entryChoices} className="agent-chat-faq-group">
-          {starterQuestions.map(question => <button key={question.prompt} type="button" onClick={() => chat.send(question.prompt)}><span>{question.label}</span><span aria-hidden="true">↗</span></button>)}
+        </> : <>
+          <div ref={entryChoices} className="agent-chat-faq-group">
+            {starterQuestions.map(question => <button key={question.prompt} type="button" onClick={() => chat.send(question.prompt)}><span>{question.label}</span><span aria-hidden="true">↗</span></button>)}
+          </div>
           <button type="button" className="agent-entry-back" onClick={() => setChoosingModel(true)}>다른 GPU 모델 질문하기</button>
-        </div>}
+        </>}
       </div>}
       {latest?.role === 'assistant' && <AgentSuggestions key={latest.id} message={suggestionsForPage(latest, workspacePage)} latestId={latest.id} pending={chat.pending || latest.workspace?.status === 'running'} fallbackQuestions={fallbackQuestions} onSelect={chat.send} />}
       {selectionNotice && <p className="agent-selection-notice" role="status">{selectionNotice}</p>}
