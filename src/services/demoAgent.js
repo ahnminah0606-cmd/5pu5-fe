@@ -2,6 +2,7 @@
 import { demoPrices } from './demoPrices.js';
 import { agentConversationModel } from '../utils/agentQuestionCatalog.js';
 import { getModelPriceSample, historiesByModel } from './modelData.js';
+import { createDemoWorkspaceReply } from './demoWorkspace.js';
 
 const money = value => `$${value.toFixed(2)}`;
 export function createDemoAnswer(message, context) {
@@ -57,7 +58,7 @@ function waitForDemoStage(ms, signal) {
   });
 }
 
-export async function sendDemoMessage({ message, context, conversationId, signal, onEvent = () => {}, wait = waitForDemoStage }) {
+export async function sendDemoMessage({ message, context, conversationId, viewContext = null, workspace = false, signal, onEvent = () => {}, wait = waitForDemoStage }) {
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   // 명시적인 데모에서만 단계 표시를 시연한다. 실제 API 실패의 대체 경로가 아니다.
   for (const stage of ['accepted', 'analyzing', 'querying', 'generating']) {
@@ -66,6 +67,9 @@ export async function sendDemoMessage({ message, context, conversationId, signal
     await wait(900, signal);
   }
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  // 화면 확인용 연계 질문은 Agent의 팀 질문 목록에서 고른다.
-  return { answer: createDemoAnswer(message, context), conversationId: conversationId || crypto.randomUUID(), sources: [], suggestedQuestions: [], memoryResetReason: null };
+  const reply = { conversationId: conversationId || crypto.randomUUID(), sources: [], suggestedQuestions: [], memoryResetReason: null };
+  // 기본 데모의 연계 질문은 Agent의 팀 질문 목록에서 고른다(suggestedQuestions가 비면 화면이 대신 채움).
+  if (!workspace) return { ...reply, answer: createDemoAnswer(message, context) };
+  const demo = createDemoWorkspaceReply(message, viewContext);
+  return { ...reply, ...demo, answer: demo.answer ?? createDemoAnswer(message, context) };
 }

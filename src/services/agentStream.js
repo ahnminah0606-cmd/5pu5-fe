@@ -1,11 +1,26 @@
 // # 2026-11-10 | AI팀 SSE v1 계약. POST 질문만 전송하고 스트림·한글 분할·종료·취소 검증
+// 2026-12-08 | AI feat/85: 선택 필드 conversation_id·new_conversation·view_context 전송, result.workspace·conversation_id 수신
 import { EventSourceParserStream } from 'eventsource-parser/stream';
+import { parseWorkspaceBatch } from '../utils/workspaceContract.js';
 
 const stages = ['accepted', 'analyzing', 'querying', 'clarifying', 'formatting', 'generating'];
 const codes = ['REQUEST_TIMEOUT', 'DB_UNAVAILABLE', 'MODEL_UNAVAILABLE', 'AGENT_ERROR'];
-const statuses = ['sample_results', 'insufficient_collected_evidence', 'needs_details', 'calculation_preview', 'personal_data'];
+// selection_result: AI V3 영역 선택 설명(data.intent=selection). 화면 동작 없이 답변만 표시한다.
+const statuses = ['sample_results', 'insufficient_collected_evidence', 'needs_details', 'calculation_preview', 'personal_data', 'workspace_actions', 'selection_result'];
 const invalid = () => new Error('채팅 응답 형식을 확인할 수 없어요.');
 const abortError = () => new DOMException('Aborted', 'AbortError');
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isConversationId = value => typeof value === 'string' && uuid.test(value);
+
+// 요청 본문. 서버는 모르는 필드(messages, context 등)를 400으로 거부하므로 계약에 있는 필드만 싣는다.
+export function chatRequestBody({ message, conversationId = null, newConversation = false, viewContext = null }) {
+  return {
+    message: message.trim(),
+    // 새 대화를 시작할 때는 대화 ID를 함께 보내지 않는다(서버 검증).
+    ...(newConversation ? { new_conversation: true } : isConversationId(conversationId) ? { conversation_id: conversationId } : {}),
+    ...(viewContext ? { view_context: viewContext } : {}),
+  };
+}
 
 // 선택 필드가 없는 기존 SSE와 호환하되, 추천은 전송 가능한 문자열 최대 3개만 허용한다.
 export function suggestedQuestions(value) {
@@ -26,11 +41,12 @@ export function sourcesFromEvidence(data) {
   });
 }
 
-export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75000, getAccessToken = () => null, onUnauthorized = () => {}, requireAuth = false } = {}) {
-  return async function streamChat({ endpoint, message, signal, onEvent = () => {} }) {
+export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75000, getAccessToken = () => null, onUnauthorized = () => {}, renewAccessToken = async () => null, requireAuth = false } = {}) {
+  return async function streamChat({ endpoint, message, conversationId = null, newConversation = false, viewContext = null, signal, onEvent = () => {} }) {
     if (typeof message !== 'string' || !message.trim() || Array.from(message.trim()).length > 4000) throw new Error('질문은 1~4000자로 입력해 주세요.');
+    const body = JSON.stringify(chatRequestBody({ message, conversationId, newConversation, viewContext }));
     if (signal?.aborted) throw abortError();
-    const token = getAccessToken();
+    let token = getAccessToken();
     if (requireAuth && !token) {
       onUnauthorized(null);
       throw Object.assign(new Error('채팅을 이용하려면 로그인해 주세요.'), { status: 401, code: 'UNAUTHORIZED' });
@@ -40,14 +56,20 @@ export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75
     signal?.addEventListener('abort', abort, { once: true });
     let timedOut = false, reader;
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
-    let requestId, sequence = 0, result, failure;
+    let requestId, sequence = 0, result, failure, conversation = null;
     try {
-      const response = await fetchImpl(endpoint, {
+      const send = () => fetchImpl(endpoint, {
         method: 'POST', signal: controller.signal,
         credentials: 'omit',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ message: message.trim() }),
+        body,
       });
+      let response = await send();
+      // ingress가 401을 주면 질문은 아직 처리 전이다. 갱신 토큰으로 새 access 토큰을 받아 한 번만 다시 보낸다.
+      if (response.status === 401 && token) {
+        const fresh = await renewAccessToken(token);
+        if (fresh && fresh !== token) { try { await response.body?.cancel(); } catch { /* 첫 401 본문은 읽지 않음 */ } token = fresh; response = await send(); }
+      }
       if (response.status === 401) {
         // ingress의 401은 HTML/텍스트/빈 본문일 수 있다. JSON 파싱 전에 상태로 처리한다.
         onUnauthorized(token);
@@ -69,6 +91,9 @@ export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75
         await response.body?.cancel();
         throw new Error('SSE 응답을 확인해 주세요.');
       }
+      // 서버가 이번 턴을 저장한 대화. 답변이 실패해도 같은 대화를 이어 갈 수 있게 헤더 값을 먼저 기억한다.
+      const headerConversation = response.headers.get('x-conversation-id');
+      if (isConversationId(headerConversation)) conversation = headerConversation;
       reader = response.body.pipeThrough(new TextDecoderStream())
         .pipeThrough(new EventSourceParserStream({ onError: 'terminate', maxBufferSize: 2 * 1024 * 1024 })).getReader();
       while (true) {
@@ -92,8 +117,15 @@ export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75
             || !payload.data || payload.data.schema_version !== 1 || !statuses.includes(payload.data.status)
             || !Array.isArray(payload.data.rows)) throw invalid();
           if (payload.memory_reset_reason != null && !['turn_limit', 'token_limit'].includes(payload.memory_reset_reason)) throw invalid();
+          if (payload.conversation_id != null && !isConversationId(payload.conversation_id)) throw invalid();
+          if (payload.conversation_id) conversation = payload.conversation_id;
+          // 화면 동작이 계약과 다르면 답변은 살리고 동작만 버린다(부분 실행 금지).
+          let workspace = null, workspaceError = null;
+          try { workspace = parseWorkspaceBatch(payload.workspace, viewContext); }
+          catch (error) { workspaceError = error.message; }
           result = { answer: payload.answer, evidence: payload.data, sources: sourcesFromEvidence(payload.data),
-            suggestedQuestions: suggestedQuestions(payload.suggested_questions), memoryResetReason: payload.memory_reset_reason ?? null };
+            suggestedQuestions: suggestedQuestions(payload.suggested_questions), memoryResetReason: payload.memory_reset_reason ?? null,
+            requestId: payload.request_id, workspace, workspaceError };
         } else if (event === 'error') {
           if (failure || !codes.includes(payload.code) || typeof payload.message !== 'string') throw invalid();
           failure = Object.assign(new Error(payload.message || '답변 생성에 실패했어요.'), { code: payload.code });
@@ -101,16 +133,18 @@ export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75
           if (!['completed', 'failed'].includes(payload.outcome) || (payload.outcome === 'completed' && (!result || failure))) throw invalid();
           onEvent(event, payload);
           if (payload.outcome === 'failed') throw failure || new Error('답변 생성에 실패했어요. 받은 내용은 미완성입니다.');
-          return result;
+          return { ...result, conversationId: conversation };
         } else throw invalid();
         onEvent(event, payload);
       }
     } catch (error) {
-      if (signal?.aborted) throw abortError();
-      if (timedOut) throw Object.assign(new Error('답변 대기 시간이 초과됐어요. 다시 시도해 주세요.'), { code: 'CLIENT_TIMEOUT' });
-      if (error instanceof SyntaxError) throw invalid();
-      if (error instanceof TypeError) throw new Error('채팅 서버에 연결할 수 없어요.');
-      throw error;
+      // 실패·취소에도 서버가 알려 준 대화 ID를 붙여 다음 질문이 같은 대화로 이어지게 한다.
+      const withConversation = value => (conversation && value && typeof value === 'object' ? Object.assign(value, { conversationId: conversation }) : value);
+      if (signal?.aborted) throw withConversation(abortError());
+      if (timedOut) throw withConversation(Object.assign(new Error('답변 대기 시간이 초과됐어요. 다시 시도해 주세요.'), { code: 'CLIENT_TIMEOUT' }));
+      if (error instanceof SyntaxError) throw withConversation(invalid());
+      if (error instanceof TypeError) throw withConversation(new Error('채팅 서버에 연결할 수 없어요.'));
+      throw withConversation(error);
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener('abort', abort);

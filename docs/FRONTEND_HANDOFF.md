@@ -1,3 +1,5 @@
+**2026-12-08 AI 화면 동작·BE 열린 PR 뒷단(`feat/ai-workspace-be-prs`):** 채팅이 지금 화면 상태(view_context)를 보내고 AI가 돌려준 화면 동작(workspace)을 한 번 실행하는 뒷단을 AI `feat/85-workspace-actions` V3 계약대로 붙였다. BE 열린 PR #115·#123·#124의 응답 정규화도 넣었다. 화면 모양은 정하지 않았고 진행 표시는 `AgentChat.jsx`의 임시 `WorkspaceRunStatus` 한 줄이다. mock으로 UI를 설계할 때는 `VITE_AGENT_MODE=demo`와 `VITE_AGENT_DEMO_WORKSPACE=true`로 실제와 같은 실행 경로를 돌려 볼 수 있다. UI를 붙일 때는 `docs/agent-workspace-ui.md`(UI에서 쓰는 함수·값 요약)만 먼저 읽고, 구조·계약·확인 범위가 필요할 때 `docs/agent-workspace.md`를 본다. 로컬 실제 AI(feat/85)에 모델 질문 4개를 보내 비교·필터 동작과 선택 영역 설명을 확인했고, 환율 빈칸·가격표 계약 탭 차이는 그 문서의 '남은 차이'에 적었다. 답변의 `$1.75~` 물결표가 취소선이 되던 표시는 `singleTilde: false`로 고쳤다. 아래 8절의 "message만 보낸다" 규칙은 이 계약으로 대체한다.
+
 **2026-12-01 추이 사업자명:** PRICE-002 각 행의 providers(id,name,이름순)를 사업자 수 오른쪽 사업자명 열에 줄바꿈해 표시한다. 현재 사업자 목록으로 과거 행을 채우지 않으며, 목록 누락·개수 불일치는 사업자명 미제공으로 구분한다. 이름 길이에 맞게 행 높이를 늘린다. 현 데모 파일에는 이름이 없어 미제공으로 남으며 BE 구현 완료 및 실제 응답 검증은 대기 중이다. 추가 통화 계약: models에는 currency 금지, 나머지 가격 API 7개만 지원; 원화 null/빈 추이는 정상; change_pct 그대로 사용하며 원화 이전값·변동액 null 허용; 가격 필터 경계는 최소 내림/최대 올림. 이번에는 이 통화 API 호출 전환을 하지 않는다. main/운영은 변경하지 않는다.
 
 **2026-12-01 상품 구성 시트 추가:** 사용자가 사업자명 포함 개별 상품 내보내기를 명시 승인했다. 기존 통계만 제공 제안보다 이번 요청이 우선한다. 첫 시트 상품 구성은 ProviderList의 ordered를 직접 전달받아 표시 개수와 같은 구성을 한 행씩 내보낸다. 사업자명 첫 열과 헤더를 고정하고 필터를 제공하며 모델·상품명·GPU 수량·메모리·CPU·RAM·계약·약정·USD GPU 단가/전체 가격·재고·가격 상태·확인 시각을 담는다. 같은 사업자도 구성별 행을 유지하고 요약 그룹 반복으로 중복 생성하지 않는다. 추가 시트와 조회 조건에 내보낸 사업자/구성 수를 기록한다. USD 원본값을 유지하고 미확인 사양·확인 시각은 추정하지 않는다. 원가/summary API 계약은 바꾸지 않으며 main/운영은 이번 작업에 포함하지 않는다.
@@ -280,6 +282,8 @@ React 19 + Vite 7, JavaScript/JSX 프로젝트다. 현재 주 FE는 TypeScript·
 
 ## 8. AI 채팅 계약과 UX
 
+**2026-12-08부터:** 요청 본문, 화면 동작, 추천 질문 표시 화면은 `docs/agent-workspace.md`(AI V3)를 기준으로 한다. 아래 목록 중 본문 필드 규칙은 그 문서가 대체한다.
+
 상세 문서: `docs/agent-api.md`. AI 팀 제공 기준은 `feat/47-chat-suggestions`의 `docs/frontend-sse.md`다. 과거 GitHub 링크가 있다는 이유만으로 새 버전까지 확인했다고 주장하지 않는다.
 
 - 실제 요청: `POST /api/v1/chat/stream`, JSON 본문은 **`message`만** 보낸다.
@@ -350,6 +354,7 @@ git status --short --branch
 - `README.md`: 설치·실행·환경변수·전체 개요
 - `docs/price-api.md`: PRICE·OPS 응답과 FE 처리
 - `docs/agent-api.md`: SSE·추천 질문·대화 표시
+- `docs/agent-workspace.md`: AI V3 화면 상태·화면 동작, 데모 화면 동작, BE 열린 PR 반영
 - `docs/favorites.md`: 상품 즐겨찾기·개별 이력·목록 상태
 - `docs/ops-api-review.md`: 공개용 업데이트 안내와 내부 운영 API 구분
 - `docs/master-api-review.md`: MST 미사용 합의
@@ -678,3 +683,8 @@ FX 실패 캐시를 비우고 명시적 환율 재시도 버튼을 제공한다.
 사용자 정정: 여백을 변경하지 않는다. padding 조정을 취소하고 position:relative/top:-24px로 표시 위치만 올린다. 원래 공간·카드 크기·다음 구역 배치는 보존한다.
 
 최종 정정: 사용자 의도는 자동 스크롤 정지점 조정이다. CSS 위치/여백 변경은 모두 원복. price-history의 표시 자식 영역 경계를 구해 고정 헤더 아래 가용 화면의 중앙에 콘텐츠가 놓이는 scrollY를 계산한다. 화면보다 길면 위에서 16px 여유를 두어 읽을 수 있게 하고 모바일 및 다른 장면은 유지한다.
+
+
+## 2026-12-07 로그인 유지(갱신 토큰)
+
+BE PR #120(V12)에 맞췄다. access 토큰은 메모리에만 두고, 새로고침, 만료 1분 전, 보호 API 401 때 `POST /api/v1/auth/refresh`로 다시 받는다. 401 뒤에는 같은 요청을 한 번만 다시 보낸다. 로그인 창에 로그인 상태 유지 체크박스(기본 꺼짐)를 넣었다. `remember_me`는 켤 때만 보내서 갱신 토큰 전 BE(main, PR #118)에도 로그인할 수 있다. 그런 BE에서는 체크박스가 숨고 새로고침하면 로그아웃된다. 로그인과 로그아웃은 탭끼리 BroadcastChannel로 맞추고, 재발급은 `navigator.locks`로 차례대로 보낸다. 상세는 cost-api-review.md, 확인 항목은 deployment-checklist.md의 L03, L05, L06, L09, L10을 따른다.

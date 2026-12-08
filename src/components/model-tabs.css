@@ -24,3 +24,6 @@
 .gpu-model-tab-wrap{display:flex;align-items:center;flex:0 0 auto;min-width:0}.gpu-navigation .personalized-model-tabs .gpu-model-tab-wrap>.gpu-model-tab{flex:0 1 auto;width:auto;min-width:84px;padding-inline:12px 4px}.gpu-model-close{display:grid;place-items:center;flex:0 0 22px;width:22px;height:22px;margin-right:4px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--theme-secondary);font-size:18px;line-height:1;cursor:pointer}.gpu-model-close:hover{background:var(--theme-selected);color:var(--theme-text)}.gpu-model-close:disabled{opacity:.25;cursor:default}.gpu-model-close:focus-visible{outline:2px solid #3165f5;outline-offset:2px}
 
 .personalized-model-tabs:not(.is-editing) .gpu-model-close{display:none}.personalized-model-tabs.is-editing .gpu-model-close{display:grid}
+
+.gpu-model-add { position:relative; }
+.gpu-tab-sync-alert { position:absolute;top:0;right:0;border-radius:50%;background:var(--theme-text);color:var(--theme-panel);font-size:11px;width:14px;line-height:14px; }

@@ -42,6 +42,12 @@
     "source": "NVIDIA",
     "date": "2025-03-18",
     "summary": "기업의 AI 인프라 구축을 위한 Blackwell Ultra 기반 DGX SuperPOD 발표입니다. 시스템 구성과 도입 계획은 공식 발표를 기준으로 확인할 수 있습니다.",
-    "url": "https://nvidianews.nvidia.com/news/blackwell-ultra-dgx-superpod-supercomputer-ai-factories"
+    "url": "https://nvidianews.nvidia.com/news/blackwell-ultra-dgx-superpod-supercomputer-ai-factories",
+    "featured": true,
+    "image": {
+      "src": "/assets/news/dgx-superpod-b300.jpg",
+      "alt": "NVIDIA DGX SuperPOD 서버 랙",
+      "credit": "NVIDIA Newsroom"
+    }
   }
 ]

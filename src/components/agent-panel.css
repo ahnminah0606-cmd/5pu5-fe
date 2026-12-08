@@ -196,6 +196,10 @@
   .agent-rail .agent-rail-tab:not(.home-rail-tab):not(.favorites-rail-tab):not(.cost-rail-tab) { grid-column: 3; }
   .agent-rail .agent-rail-tab.favorites-rail-tab { grid-column: 4; }
   .agent-rail .agent-rail-tab.cost-rail-tab { grid-column: 5; margin-top: 0; }
+  /* # 2026-12-04 | 견적 탭이 있으면 여섯 칸으로 늘린다. 첫 칸은 그대로 테마 버튼 자리로 비워 두고 견적 탭을 마지막 칸에 둔다. */
+  .gpu-preview-shell .agent-rail:has(.quote-rail-tab) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .agent-rail .agent-rail-tab.quote-rail-tab:not(.home-rail-tab):not(.favorites-rail-tab):not(.cost-rail-tab) { grid-column: 6; margin-top: 0; }
+  .gpu-preview-shell:has(.quote-rail-tab) > .gpu-navigation .theme-toggle { left: calc(100% / 12 - 22px); }
   .agent-rail-tooltip { top: auto; right: auto; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); }
   .gpu-preview-shell.is-agent-open .agent-rail { display: none; }
   .gpu-preview-shell .agent-chat {
@@ -316,3 +320,21 @@
 .agent-chat .agent-related-questions>button:not(.agent-other-model-toggle){background:var(--theme-soft);border-color:transparent}
 .agent-chat .agent-related-questions>button:not(.agent-other-model-toggle):hover{background:var(--theme-selected)}
 .agent-related-questions:not([open])>:not(summary){display:none!important}
+
+.agent-workspace-run {
+  margin-block:8px; padding:12px 14px; border:1px solid var(--theme-line);
+  border-radius:12px; background:var(--theme-panel); font-size:13px;
+}
+.agent-run-heading, .agent-workspace-run li { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+.agent-run-heading > span { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px; font-weight:650; }
+.agent-run-heading svg { color:var(--history-on-demand); }
+.agent-workspace-run[data-state="failed"] svg { color:var(--theme-text); }
+.agent-workspace-run small { font-size:12px; color:var(--theme-secondary); font-weight:400; white-space:nowrap; }
+.agent-run-heading button { border:0; border-radius:6px; background:var(--theme-soft); color:var(--theme-text); padding:4px 8px; cursor:pointer; }
+.agent-workspace-run ol { list-style:none; padding:0; margin:8px 0 0; }
+.agent-workspace-run li + li { margin-top:4px; }
+.agent-workspace-run p { margin:8px 0 0; line-height:1.5; }
+@media (prefers-reduced-motion:no-preference) {
+  .agent-workspace-run[data-state="running"] svg { animation:agent-run-spin 1.4s linear infinite; }
+  @keyframes agent-run-spin { to { transform:rotate(360deg); } }
+}

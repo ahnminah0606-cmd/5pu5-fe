@@ -64,7 +64,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const chartState = state.status === 'success' && axisLoading ? { ...state, status: 'loading' } : state;
 
 
-  return <div className="market-history">
+  return <div className="market-history" data-workspace-sector="trend">
     <div className="market-history-controls">
       <ToggleGroup className="market-history-legend" aria-label="표시할 계약 유형" multiple spacing={2}
         value={kinds.filter(kind => visible[kind.key]).map(kind => kind.key)}

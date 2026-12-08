@@ -1,4 +1,6 @@
+import { GPU_MODELS } from '../utils/gpuModels.js';
 // v0.4 인증: 로그인·가입은 공개, /me만 토큰 필요. 오류 본문에 비밀번호를 포함하지 않는다.
+// 2026-12-07 | 로그인, 재발급, 로그아웃만 갱신 토큰 쿠키(Path=/api/v1/auth)를 주고받는다. 다른 요청은 쿠키를 보내지 않는다.
 export class AuthApiError extends Error {
   constructor(message, status = 0, details = [], code = '') { super(message); this.name = 'AuthApiError'; this.status = status; this.details = details; this.code = code; }
 }
@@ -13,11 +15,11 @@ export function signupError({ email, password, displayName }) {
   return '';
 }
 export function createAuthApi({ baseUrl = '/api/v1', fetchImpl = fetch } = {}) {
-  async function request(path, { body, token, signal } = {}) {
+  async function request(path, { body, token, signal, method, credentials = 'omit' } = {}) {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20000);
     try {
       const response = await fetchImpl(`${baseUrl.replace(/\/$/, '')}${path}`, {
-        method: body ? 'POST' : 'GET', credentials: 'omit', cache: 'no-store',
+        method: method || (body ? 'POST' : 'GET'), credentials, cache: 'no-store',
         signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
         headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         ...(body ? { body: JSON.stringify(body) } : {}),
@@ -36,8 +38,23 @@ export function createAuthApi({ baseUrl = '/api/v1', fetchImpl = fetch } = {}) {
     } finally { clearTimeout(timer); }
   }
   return {
-    login: (email, password, signal) => request('/auth/login', { body: { email: email.trim(), password }, signal }),
+    getGpuTabs: async (token, signal) => validateGpuTabs(await request('/me/gpu-tabs', { token, signal })),
+    saveGpuTabs: async (tabs, token, signal) => validateGpuTabs(await request('/me/gpu-tabs', { method: 'PUT', token, body: { gpu_models: tabs }, signal }), tabs),
+    // 갱신 토큰 전 BE는 모르는 칸을 400으로 거절하므로 상태 유지를 켤 때만 remember_me를 보낸다. 갱신 토큰 BE는 빠지면 false로 읽는다.
+    login: (email, password, rememberMe, signal) => request('/auth/login', { body: { email: email.trim(), password, ...(rememberMe === true ? { remember_me: true } : {}) }, credentials: 'include', signal }),
+    refresh: signal => request('/auth/refresh', { method: 'POST', credentials: 'include', signal }),
+    logout: signal => request('/auth/logout', { method: 'POST', credentials: 'include', signal }),
     signup: (email, password, displayName, signal) => request('/auth/signup', { body: { email: email.trim(), password, display_name: displayName.trim() }, signal }),
     me: (token, signal) => request('/me', { token, signal }),
   };
+}
+
+function validateGpuTabs(data, expected) {
+  const tabs = data?.gpu_models;
+  if (typeof data?.saved !== 'boolean' || !Array.isArray(tabs) || (!data.saved && tabs.length)
+    || !tabs.every(model => GPU_MODELS.includes(model)) || new Set(tabs).size !== tabs.length
+    || (expected && (!data.saved || JSON.stringify(tabs) !== JSON.stringify(expected)))) {
+    throw new AuthApiError('저장된 GPU 탭 구성을 확인할 수 없어요.');
+  }
+  return data;
 }

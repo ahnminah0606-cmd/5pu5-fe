@@ -86,11 +86,22 @@ export function createFavoriteStore({ api, auth, enabled = true, storage = () =>
       if (current(version, signal)) emit({ busy: false, status: 'error', canRemoveOnError: limitError(error), error: limitError(error) ? '즐겨찾기는 계정당 100개까지예요.' : missingError(error) ? '존재하지 않는 상품은 즐겨찾기에 추가할 수 없어요.' : error.message });
     }
   }
+  // 2026-12-08 | AI 화면 동작(set_favorites)용. 토글이 아니라 원하는 상태로 맞추고, 이미 그 상태면 건너뛴다.
+  // 기존 저장 경로(브라우저 또는 계정 API)를 그대로 쓰고, 반영되지 않으면 이유와 함께 실패를 알린다.
+  async function setFavorite(item, favorite) {
+    const has = () => state.storageMode === 'server' ? state.favorites.some(value => value.id === item.id)
+      : state.favorites.some(value => favoriteOfferingKey(value) === favoriteOfferingKey(item));
+    if (has() === favorite) return 'unchanged';
+    if (state.busy || state.storageMode === 'checking' || ['loading', 'syncing'].includes(state.status)) throw new Error('즐겨찾기를 불러오는 중이에요. 잠시 뒤 다시 요청해 주세요.');
+    await toggleFavorite(item);
+    if (has() !== favorite) throw new Error(state.error || '즐겨찾기를 바꾸지 못했어요.');
+    return 'changed';
+  }
   return {
     getSnapshot: () => state, subscribe: fn => { listeners.add(fn); return () => listeners.delete(fn); },
     start: () => { if (unsubscribe) return; identity = ''; unsubscribe = auth?.subscribe(connect) || (() => {}); connect(); },
     stop: () => { generation++; active?.abort(); unsubscribe?.(); unsubscribe = null; identity = ''; },
-    refresh: sync, toggleFavorite,
+    refresh: sync, toggleFavorite, setFavorite,
     storageChanged: () => { local = readLocal(); if (state.storageMode === 'browser') emit({ favorites: local }); },
   };
 }

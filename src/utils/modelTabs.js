@@ -8,7 +8,10 @@ export function normalizeModelTabs(value, models) {
   return tabs;
 }
 export function readModelTabs(raw, models) {
-  try { return normalizeModelTabs(JSON.parse(raw), models); }
+  try {
+    const value = JSON.parse(raw);
+    return Array.isArray(value) && !value.length ? [] : normalizeModelTabs(value, models);
+  }
   catch { return normalizeModelTabs([], models); }
 }
 export function moveModelTab(tabs, model, target, after = false) {

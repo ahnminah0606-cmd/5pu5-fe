@@ -401,7 +401,9 @@ const changeRow = { changed_at: '2026-11-03T03:40:00Z', offering_id: 'offering-7
   assert.equal(data.changes[1].offering_name, null);
   assert.equal(data.changes[1].change_pct, -5.7);
   assert.deepEqual(normalizePriceResponse('changes', { unit: 'USD/GPU-hour', changes: [] }).changes, []);
-  for (const patch of [{ current_price: null }, { previous_price: '5.29' }, { changed_at: 'invalid' }, { contract_months: -1 }, { change_amount: null }]) assert.throws(() => normalizePriceResponse('changes', { unit: 'USD/GPU-hour', changes: [{ ...changeRow, ...patch }] }));
+  for (const patch of [{ previous_price: '5.29' }, { changed_at: 'invalid' }, { contract_months: -1 }, { change_amount: '-0.3' }]) assert.throws(() => normalizePriceResponse('changes', { unit: 'USD/GPU-hour', changes: [{ ...changeRow, ...patch }] }));
+  // 2026-12-07 | 달러 칸이 빈 관측(원화 원본)은 달러 응답에도 null 금액으로 온다(BE dev 가격 계약 3장).
+  assert.equal(normalizePriceResponse('changes', { unit: 'USD/GPU-hour', changes: [{ ...changeRow, current_price: null, change_amount: null }] }).changes[0].current_price, null);
 });
  test('007 필터·기간·한도를 서버에 전달하고 HTTP 오류를 빈 이력으로 숨기지 않음', async () => {
   let url;

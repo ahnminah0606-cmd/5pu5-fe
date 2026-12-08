@@ -12,7 +12,7 @@ import ModelTabs from './ModelTabs.jsx';
 
 const loginProfileIcon = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg>;
 
-export default function GpuNavigation({ models = GPU_MODELS, selectedGpu, onGpuChange, onHome, filtersByModel, onApplyFilters, snapshot }) {
+export default function GpuNavigation({ preferences, models = GPU_MODELS, selectedGpu, onGpuChange, onHome, filtersByModel, onApplyFilters, snapshot }) {
   // # 2026-11-05 | 마우스로 연 박스 안에서 필터 초안을 편집하고 적용 시 닫기
   const [hoveredModel, setHoveredModel] = useState(null);
   const session = useAuthSession();
@@ -36,7 +36,7 @@ export default function GpuNavigation({ models = GPU_MODELS, selectedGpu, onGpuC
       {onHome && <button className="gpu-navigation-brand" type="button" aria-label="5PUS 홈" onClick={onHome}>
         <House size={20} aria-hidden="true" />
       </button>}
-      <ModelTabs models={models} selected={selectedGpu} onSelect={onGpuChange}
+      <ModelTabs key={session.revision} preferences={preferences} models={models} selected={selectedGpu} onSelect={onGpuChange}
         onHover={model => { keepOpen(); setHoveredModel(model); }} onMenuOpen={() => { keepOpen(); setHoveredModel(null); }} />
       <div className="gpu-navigation-actions">
         {snapshot}

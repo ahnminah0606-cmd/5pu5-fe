@@ -52,3 +52,19 @@ export function agentFollowupQuestions(model, messages) {
   return order.map(id => catalog.find(question => question.id === id))
     .filter(question => !asked.includes(question.prompt) && !asked.includes(question.label)).slice(0,3);
 }
+
+const pageQuestions = {
+  picker: ['현재 목록에서 앞의 두 상품을 비교해줘.', '첫 번째 상품의 GPU 구성과 계약 조건을 알려줘.'],
+  comparison: ['선택한 상품의 시간당 가격과 계약 조건을 비교해줘.', '장기 약정이 필요한 상품은 어느 쪽이야?'],
+  favorites: ['즐겨찾기에 담은 상품의 가격 차이를 알려줘.', '저장한 상품 중 같은 조건으로 비교할 수 있는 게 있어?'],
+  cost: ['현재 원가를 계산하려면 어떤 입력이 더 필요해?', 'GPU 수량을 바꾸면 시간당 원가는 어떻게 달라져?'],
+  quote: ['견적을 작성하기 전에 확인할 비용 항목은 뭐야?', '권장 판매가와 최종 견적 금액은 어떻게 달라?'],
+};
+
+export function pageStarterQuestions(page, model) {
+  if (page === 'prices' && model) {
+    return [agentEntryQuestion(model, 'market'), agentEntryQuestion(model, 'cheapest'),
+      { label: '앞의 두 상품을 비교해줘.', prompt: '현재 가격표에서 앞의 두 상품을 비교해줘.' }];
+  }
+  return (pageQuestions[page] ?? []).map(label => ({ label, prompt: label }));
+}

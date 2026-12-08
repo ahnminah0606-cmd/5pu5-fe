@@ -152,3 +152,15 @@ test('ingress 401은 빈 본문·HTML이어도 JSON을 읽지 않고 인증 만�
   }
   await assert.rejects(run([['result', { ...result, data: { ...evidence, status: 'unknown_status' } }], ['done', { outcome: 'completed' }]]), /형식/);
 });
+
+test('ingress 401 뒤 새 토큰을 받으면 같은 질문을 한 번만 다시 보내고, 또 401이면 로그아웃시킨다', async () => {
+  let token = 'old', invalidated = null; const seen = [];
+  const renewAccessToken = async () => { token = 'new'; return 'new'; };
+  const stream = createAgentStream({ requireAuth: true, getAccessToken: () => token, renewAccessToken, fetchImpl: async (_url, options) => { seen.push([options.headers.Authorization, options.body]);
+    return options.headers.Authorization === 'Bearer new' ? response(wire(events)) : new Response('<html>401</html>', { status: 401 }); } });
+  await stream({ endpoint: '/api/v1/chat/stream', message: '질문' });
+  assert.deepEqual(seen, [['Bearer old', '{"message":"질문"}'], ['Bearer new', '{"message":"질문"}']]);
+  token = 'old'; let count = 0;
+  const denied = createAgentStream({ requireAuth: true, getAccessToken: () => token, onUnauthorized: value => { invalidated = value; }, renewAccessToken, fetchImpl: async () => { count++; return new Response('', { status: 401 }); } });
+  await assert.rejects(denied({ endpoint: '/api/v1/chat/stream', message: '질문' }), err => err.status === 401); assert.equal(count, 2); assert.equal(invalidated, 'new');
+});

@@ -42,7 +42,8 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
         {rows.map(row => {
           const offering = favoriteOffering(model, provider, row), label = favoriteOfferingLabel(offering);
           const saved = favoriteOfferings.isFavorite(offering);
-          return <li key={row.id} className="comparison-product" data-comparison-selected={onToggleProduct && selectedKeys.has(favoriteOfferingKey(offering)) ? 'true' : undefined}>
+          // 2026-12-08 | data-workspace-offering: 영역 선택 질문이 어떤 상품을 골랐는지 찾는 표시(AI view_context.selection).
+          return <li key={row.id} className="comparison-product" data-workspace-offering={favoriteOfferingKey(offering)} data-comparison-selected={onToggleProduct && selectedKeys.has(favoriteOfferingKey(offering)) ? 'true' : undefined}>
             <button type="button" className="provider-favorite-button" disabled={favoriteOfferings.blocked || (favoriteOfferings.status === 'error' && (!saved || !favoriteOfferings.canRemoveOnError))} aria-pressed={saved} aria-label={`${label} 즐겨찾기 ${saved ? '해제' : '추가'}`} onClick={() => favoriteOfferings.toggleFavorite(offering)}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" /></svg>
             </button>

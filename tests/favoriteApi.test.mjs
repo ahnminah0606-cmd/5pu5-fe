@@ -31,3 +31,13 @@ test('없음/만료 401과 이전 토큰의 늦은 401을 구분하고 오류 �
   const limited = createFavoriteApi({ getAccessToken: () => 'token', fetchImpl: async () => Response.json({ success: false, error: { code: 'INVALID_INPUT', message: '100개', details: [{ field: 'offering_id', reason: 'limit' }] } }, { status: 400 }) });
   await assert.rejects(limited.add('id'), e => e.status === 400 && e.code === 'INVALID_INPUT' && e.details[0].field === 'offering_id');
 });
+
+test('401 뒤 새 토큰을 받으면 한 번만 다시 보내고, 재발급이 실패하면 지금 토큰으로 로그아웃시킨다', async () => {
+  let token = 'old', expired = null; const seen = [];
+  const api = createFavoriteApi({ getAccessToken: () => token, renewAccessToken: async () => { token = 'new'; return 'new'; }, fetchImpl: async (url, options) => {
+    seen.push(options.headers.Authorization); return options.headers.Authorization === 'Bearer new' ? json([row]) : new Response('', { status: 401 }); } });
+  assert.equal((await api.list()).length, 1); assert.deepEqual(seen, ['Bearer old', 'Bearer new']);
+  token = 'old'; let count = 0;
+  const failed = createFavoriteApi({ getAccessToken: () => token, onUnauthorized: value => { expired = value; }, renewAccessToken: async () => null, fetchImpl: async () => { count++; return new Response('', { status: 401 }); } });
+  await assert.rejects(failed.list(), e => e.status === 401); assert.equal(count, 1); assert.equal(expired, 'old');
+});
