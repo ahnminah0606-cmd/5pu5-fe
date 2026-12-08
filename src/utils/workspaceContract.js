@@ -1,4 +1,4 @@
-// 2026-12-08 | AI feat/85 화면 동작 계약 V3(app/schemas/workspace.py, 2174bed)를 FE에서 같은 규칙으로 맞춘다.
+// 2026-12-08 | AI feat/85 화면 동작 계약 V3(app/schemas/workspace.py, dfbc877)를 FE에서 같은 규칙으로 맞춘다.
 // 요청: view_context(protocol_version 3, 선택한 화면 상태), 응답: result.workspace(FE가 실행할 동작 묶음).
 // 명세: AI docs/fe-workspace-handoff.md(요청 필드·SSE 예시), docs/workspace-actions.md(동작 규칙).
 // 서버가 extra 필드·null·범위 밖 값을 거부하므로, 보내기 전에 여기서 빼거나 걸러 채팅 전체가 400으로 끝나지 않게 한다.
@@ -178,9 +178,10 @@ const capabilityList = (names, pageList) => [...new Set(names)].filter(name => w
 // offerings: { item, selected, favorite, fixedUsdGpuHour, region }[] 또는 item[]. 선택·표시 순서 그대로.
 // refs[i]는 context.offerings[i]의 원래 FE 상품 객체다. 응답의 indices는 이 배열(+ resolved_offerings)로 해석한다.
 // revision을 넘기면 그대로 쓴다(선택 영역 질문은 선택 전 전체 화면의 revision을 쓴다).
+// listBillingType은 가격표 목록에 열린 계약 탭이다. 위쪽 필터(filters.billingType)와 달라도 된다.
 export function buildViewContext({ page, sector = null, pages = [], capabilities = [], followupCapabilities = null, currency = 'USD', filters = {},
-  offerings = [], offeringsTruncated = false, costDraft = null, hasCostResult = false, calculatedCost = null, costRecordId = null,
-  comparisonHistory = [], selection = null, visibleSummary = '', account = null, revision = null } = {}) {
+  listBillingType = null, offerings = [], offeringsTruncated = false, costDraft = null, hasCostResult = false, calculatedCost = null,
+  costRecordId = null, comparisonHistory = [], selection = null, visibleSummary = '', account = null, revision = null } = {}) {
   const pageList = [...new Set(pages)].filter(value => workspacePages.includes(value)).slice(0, 7);
   if (!workspacePages.includes(page) || !pageList.includes(page)) return null;
   const pointed = workspaceSectors.includes(sector) ? sector : null;
@@ -214,6 +215,9 @@ export function buildViewContext({ page, sector = null, pages = [], capabilities
     offerings: rows,
     currency: workspaceCurrencies.includes(currency) ? currency : 'USD',
     filters: marketFiltersForContext(filters),
+    // 2026-12-08 | AI feat/85 dfbc877. 가격 화면에서 탭을 알 때만 보낸다(전체 탭은 'all'). 모르면 빼야 AI가 "알 수 없음"으로 본다.
+    // 이 필드를 모르는 AI 서버는 요청 전체를 400으로 거절한다.
+    ...(page === 'prices' && workspaceBillingTypes.includes(listBillingType) ? { list_billing_type: listBillingType } : {}),
     cost_draft: draft,
     ...(isRecordId(costRecordId) ? { cost_record_id: costRecordId } : {}),
     has_cost_result: Boolean(hasCostResult),

@@ -119,6 +119,16 @@ test('선택 영역 질문: 고른 상품만 selected로 보내고 revision은 �
   assert.equal(screen.calls.length, 0);
 });
 
+test('가격표 구역이 알린 계약 탭은 가격 화면일 때만 list_billing_type으로 실리고 선택 영역 질문에도 간다', () => {
+  const { screen, registry } = fakeScreen();
+  registry.register('offers:prices', { current: { order: 10,
+    read: base => base?.page === 'prices' ? { listBillingType: 'reserved', offerings: [] } : null } });
+  assert.equal(registry.capture().context.list_billing_type, 'reserved');
+  assert.equal(registry.capture({ sector: 'offers', selection: { excerpt: 'Reserved 목록' }, capabilities: [] }).context.list_billing_type, 'reserved');
+  screen.page = 'cost';
+  assert.equal(Object.hasOwn(registry.capture().context, 'list_billing_type'), false);
+});
+
 test('haltedRun은 모든 단계를 건너뜀으로 표시한다', () => {
   const run = haltedRun({ actions: [{ type: 'navigate', page: 'cost' }] }, 'failed', '이유');
   assert.deepEqual(run, { status: 'failed', steps: [{ type: 'navigate', label: '원가 계산 화면 열기', status: 'skipped', error: null }], error: '이유' });

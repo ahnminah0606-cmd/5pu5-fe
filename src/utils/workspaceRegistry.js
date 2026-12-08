@@ -1,6 +1,6 @@
 // 2026-12-08 | 화면 구역(source)이 자기 상태와 실행 가능한 동작을 등록하는 곳. 채팅은 화면 모양과 무관하게 이 등록만 읽는다.
 // - 기준 구역(base, App): 현재 화면(page), 열 수 있는 화면(pages), 표시 통화, 가격 필터, 계정, 비교에 담은 상품
-// - 그 밖의 구역: 가격표(offers)는 표시 중인 상품, 원가 화면(cost)은 입력 초안, 기준 기록, 현재 계산 결과
+// - 그 밖의 구역: 가격표(offers)는 표시 중인 상품과 열린 계약 탭, 원가 화면(cost)은 입력 초안, 기준 기록, 현재 계산 결과
 // 새 화면(견적 미리보기 등)이 handlers에 동작을 등록하면 그 동작이 capabilities에 자동으로 실린다.
 import { buildViewContext, workspaceActionPage } from './workspaceContract.js';
 import { createWorkspaceLedger, haltedRun, pendingRun, runWorkspaceBatch } from './workspaceRunner.js';
@@ -14,8 +14,8 @@ const nextFrame = () => new Promise(resolve => {
 const defaultSettle = async () => { await nextFrame(); await nextFrame(); };
 
 const offeringKey = item => JSON.stringify([item.model, item.id]);
-// 구역에서 받은 값 중 원가 화면이 정하는 것(나중 구역이 덮어씀).
-const costPartKeys = ['costDraft', 'costRecordId', 'calculatedCost', 'visibleSummary'];
+// 구역에서 받은 값 중 그 구역이 정하는 것(나중 구역이 덮어씀). 가격표 탭은 가격표가, 나머지는 원가 화면이 정한다.
+const partKeys = ['listBillingType', 'costDraft', 'costRecordId', 'calculatedCost', 'visibleSummary'];
 
 // 여러 구역이 알려 준 상품을 [model, id] 기준으로 하나로 모은다. 처음 나온 순서를 지킨다.
 // 같은 상품이 두 구역에 있으면 선택, 즐겨찾기는 OR로 합치고 가격, 리전은 먼저 아는 쪽을 쓴다.
@@ -79,7 +79,7 @@ export function createWorkspaceRegistry({ settle = defaultSettle, ledger = creat
       if (part) {
         (part.offerings || []).forEach(offerings.add);
         if (part.offeringsTruncated) input.offeringsTruncated = true;
-        for (const key of costPartKeys) if (part[key] != null) input[key] = part[key];
+        for (const key of partKeys) if (part[key] != null) input[key] = part[key];
         if (part.hasCostResult) input.hasCostResult = true;
         if (part.busy) input.busy = true;
       }

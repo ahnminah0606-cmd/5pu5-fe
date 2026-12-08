@@ -8,7 +8,7 @@
 - **실제 AI 없이도 데모 모드로 흐름을 돌려 볼 수 있습니다.** 아래 "데모 모드로 UI 설계하기"를 보세요.
 
 기준
-- AI: `feat/85-workspace-actions` 2174bed. V3 계약 커밋 8a6de09가 들어 있음
+- AI: `feat/85-workspace-actions` dfbc877. V3 계약 커밋 8a6de09와 가격표 탭 필드 `list_billing_type`(12-08)이 들어 있음. 그 전 AI(2174bed 등)는 이 필드를 모르는 값으로 보고 요청 전체를 400으로 거절함
   - `app/schemas/workspace.py`
   - `docs/fe-workspace-handoff.md`
   - `docs/workspace-actions.md`
@@ -84,7 +84,7 @@ useWorkspaceSource('cost', { order: 20,
 | id | 화면 | 읽는 값 | 실행하는 동작 |
 |---|---|---|---|
 | `app` (base) | 전체 | page, pages, currency, filters, account, comparison_history, 비교 중 상품·상세 상품 | navigate, apply_filters, compare_offerings, set_favorites |
-| `offers:prices` / `offers:picker` | 가격 비교 목록 / 상품 고르기 | 보이는 상품 전체(최대 50개, 넘치면 `offerings_truncated`), 선택·즐겨찾기·고정 단가 | focus_offering(prices 화면만) |
+| `offers:prices` / `offers:picker` | 가격 비교 목록 / 상품 고르기 | 보이는 상품 전체(최대 50개, 넘치면 `offerings_truncated`), 선택·즐겨찾기·고정 단가, 열린 계약 탭(`list_billing_type`, prices 화면만) | focus_offering(prices 화면만) |
 | `cost` | 원가 계산 | cost_draft, cost_record_id, has_cost_result, calculated_cost | patch_cost, prepare_invoice, calculate_cost(원가 API가 켜져 있을 때만) |
 
 **새 화면을 붙일 때(예: 보고서)**
@@ -162,7 +162,7 @@ VITE_AGENT_DEMO_WORKSPACE=true
 
 ## 로컬에서 실제 AI에 연결하기
 
-1. AI 저장소를 `feat/85-workspace-actions`(2174bed 이후)로 바꾸고 8000번에서 실행합니다. 모델은 `.env`의 `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT=low`(AI 담당자 요청)를 씁니다. DB 주소(`DATABASE_URL`)와 BE 주소(`BACKEND_BASE_URL`)는 아래 BE와 같은 곳을 가리켜야 합니다.
+1. AI 저장소를 `feat/85-workspace-actions`(dfbc877 이후)로 바꾸고 8000번에서 실행합니다. 모델은 `.env`의 `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT=low`(AI 담당자 요청)를 씁니다. DB 주소(`DATABASE_URL`)와 BE 주소(`BACKEND_BASE_URL`)는 아래 BE와 같은 곳을 가리켜야 합니다.
 2. BE를 실행하거나 포트 포워딩합니다. 기본값은 `127.0.0.1:8080`이고 `VITE_API_PROXY_TARGET`으로 바꿀 수 있습니다.
 3. FE의 `.env.local`에 다음을 넣습니다. 값 설명은 `.env.example`에 있습니다.
    ```dotenv
@@ -176,13 +176,14 @@ VITE_AGENT_DEMO_WORKSPACE=true
 
 ## 확인한 범위 (2026-12-08)
 
-- **자동 테스트:** `node --test tests/*.test.mjs` 398개 통과. 새로 추가한 파일은 다음과 같습니다.
+- **자동 테스트:** `node --test tests/*.test.mjs` 400개 통과(`list_billing_type` 2개 포함). 새로 추가한 파일은 다음과 같습니다.
   - `workspaceContract`
   - `workspaceRunner`
   - `agentWorkspaceStream`(명세 요청 예시 A의 SSE 재생 포함)
   - `demoWorkspace`
   - `priceApiBePrs`
 - **서버 스키마 대조:** AI 가상환경의 pydantic으로 FE가 만든 view_context가 통과하는 것을 확인했습니다. 반대로 서버가 만든 동작 묶음을 FE가 읽는 것도 확인했습니다.
+  - `list_billing_type`(12-08 추가): dfbc877 스키마에서 탭 있음(`reserved`, `all`), 탭 모름, 원가 화면 네 경우가 통과했습니다. 2174bed 스키마는 이 필드를 거절합니다. 이 필드로 실제 모델 질문은 보내지 않았습니다.
 - **로컬 실제 연동(모델 호출 없음):** FE 3000 → AI 8000(feat/85) → BE 18080을 띄워 확인했습니다. BE는 V13 jar로 #123만 들어 있고, DB는 점검용 복사본입니다.
   - 인증 중계: 토큰 없음 401, `X-User-Id` 위조 401, 로그인 후 대화 이력 200
   - 실제 화면에서 만든 view_context(가격, 원가 결과, 비교, 필터 후, 상세·즐겨찾기, 선택 질문, 그래프 선택)가 실행 중인 AI의 입력 검증을 통과함. 질문을 비워 보내 모델 호출 전에 확인함
@@ -203,6 +204,14 @@ VITE_AGENT_DEMO_WORKSPACE=true
 1. **환율은 BE 값만 씁니다(고침).** 설계는 "BE가 은행 고시 환율을 저장해 두고, 조회가 실패하면 마지막(전날) 값을 준다"입니다. FE는 그 값을 환율 칸에 실제 입력으로 채우므로 `cost_draft`에도 환율이 실리고, AI가 그대로 계산까지 진행합니다.
    - 예전에는 BE가 기본값(`source: default`)을 주거나 호출이 실패하면 칸을 비운 채 계산에만 1,440원을 썼습니다. 이 대체값과 회색 예시 1,440을 없앴습니다(`src/utils/costFx.js`의 `costFxNotice`).
    - 지금은 쓸 환율이 없으면 칸을 비우고 "적용할 환율을 직접 입력해 주세요"를 보여 줍니다. 빈 환율은 계산 요청 검사에서 막히고, AI는 환율을 되묻습니다(설계대로).
-   - BE에 남은 일: `/fx/usd-krw`는 받은 값을 메모리에만 둡니다. 서버를 다시 켠 뒤 은행 조회가 한 번도 성공하지 못하면 기본값 1,440을 줍니다. 이때도 전날 값을 주려면 BE가 저장된 마지막 값을 읽어야 합니다.
-2. **가격표의 계약 탭과 view_context 필터가 다를 수 있습니다.** 가격표(`ProviderList`)는 자체 탭(`selectedTab`, 기본 All)으로 목록을 고르고, view_context의 `filters.billingType`은 요약 필터 값입니다. 이번 질문에서는 AI가 상품별 `billing_type`으로 올바르게 판단했지만, 탭을 바꿨을 때 어느 값을 화면 필터로 볼지 UI에서 정해야 합니다.
+   - BE도 고쳤습니다(BE #131, 12-08 dev 병합, main 반영 전). 예전 `/fx/usd-krw`는 받은 값을 메모리에만 둬서, 서버를 다시 켠 뒤 은행 조회가 실패하면 기본값 1,440을 줬습니다.
+     - 이제는 저장해 둔 마지막 고시 값을 `source: koreaexim`으로 주고, 값이 하나도 없으면 503을 줍니다.
+     - FE는 503을 호출 실패로 받아 직접 입력을 안내하므로 고칠 것이 없습니다.
+2. **가격표의 계약 탭을 AI에 따로 보냅니다(고침).** 화면 값마다 이렇게 보냅니다.
+   - 가격표(`ProviderList`)의 자체 탭(`selectedTab`): `list_billing_type`
+   - 위쪽 필터: `filters.billingType`
+   - 이 형식은 AI와 정했습니다(AI dfbc877). AI는 "지금 보는 목록" 질문에 탭 기준으로 답합니다.
+   - UI에서 정할 것이 하나 남았습니다. 필터를 적용하면 FE는 목록 탭을 위쪽 필터 값으로 되돌립니다(`ProviderList`의 `selectionKey`에 `filterRevision`이 들어 있음).
+     - AI는 다른 필터만 바꿀 때 탭 값을 `billingType`에 넣지 않습니다. 그래서 Reserved 탭에서 "AWS만 보여 줘"를 부탁하면, 목록이 위쪽 필터 값(예: All)으로 바뀝니다.
+     - 사용자가 직접 필터를 걸어도 같습니다.
 3. **답변의 물결표 표기(고침).** AI가 화면 문구의 `$1.75~`를 그대로 옮기면, remark-gfm 기본 설정이 물결표 하나를 취소선으로 바꿔 문장이 지워진 것처럼 보였습니다. `AgentChat.jsx`에서 `singleTilde: false`로 바꿔 `~~두 개~~`일 때만 취소선이 되게 했습니다.
