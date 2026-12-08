@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import './selection-agent-menu.css';
 import { chartCaptureText } from '../utils/chartCapture.js';
+import { newsSelectionText } from '../utils/newsSelection.js';
 
 const bounds = (a,b) => ({ left:Math.min(a.x,b.x),top:Math.min(a.y,b.y),width:Math.abs(a.x-b.x),height:Math.abs(a.y-b.y) });
 const intersects = (a,b) => a.width>0 && a.height>0 && a.left<b.left+b.width && a.right>b.left && a.top<b.top+b.height && a.bottom>b.top;
@@ -31,9 +32,14 @@ function visibleIntersection(area) {
       && Math.max(box.top, clip.top, area.top) < Math.min(box.bottom, clip.bottom, area.top + area.height);
   };
 }
-function regionText(area, visible) {
-  const root=document.getElementById('workspace-prices');
+function regionText(root, area, visible) {
   if(!root)return '';
+  if (root.id === 'workspace-news') {
+    const articles = [...root.querySelectorAll('[data-agent-news]')].filter(element =>
+      !element.closest('[hidden],[inert]') && visible(element.getBoundingClientRect(), element.parentElement))
+      .flatMap(element => { try { return [JSON.parse(element.dataset.agentNews)]; } catch { return []; } });
+    return newsSelectionText(articles);
+  }
   const chartLines=[];
   root.querySelectorAll('[data-agent-chart]').forEach(chart=>{
     const box=chart.getBoundingClientRect();
@@ -72,8 +78,7 @@ function regionText(area, visible) {
   return complete.slice(0,complete.lastIndexOf('\n'))+'\n[선택 내용이 길어 일부만 전달했습니다. 더 작은 영역으로 나누어 질문해 주세요.]';
 }
 // 2026-12-08 | 선택 영역이 가장 많이 겹친 화면 구역(data-workspace-sector). 같은 넓이면 안쪽 구역을 고른다.
-function regionSector(area) {
-  const root=document.getElementById('workspace-prices');
+function regionSector(root, area) {
   if(!root)return null;
   let best=null;
   root.querySelectorAll('[data-workspace-sector]').forEach(element=>{
@@ -88,8 +93,7 @@ function regionSector(area) {
   return best?.element.dataset.workspaceSector||null;
 }
 // 2026-12-08 | 선택 영역에 걸린 가격표 상품(data-workspace-offering = JSON [model, id]). 화면 표시 순서, 중복 없이.
-function regionOfferings(visible) {
-  const root=document.getElementById('workspace-prices');
+function regionOfferings(root, visible) {
   if(!root)return [];
   const keys=[];
   root.querySelectorAll('[data-workspace-offering],[data-workspace-offerings]').forEach(element=>{
@@ -101,7 +105,7 @@ function regionOfferings(visible) {
   });
   return keys;
 }
-export default function SelectionAgentMenu({ onAsk }) {
+export default function SelectionAgentMenu({ onAsk, rootId = 'workspace-prices' }) {
   const [menu,setMenu]=useState(null);
   const [copyState,setCopyState]=useState('');
   const copyTimer=useRef(null);
@@ -126,6 +130,7 @@ export default function SelectionAgentMenu({ onAsk }) {
     document.body.classList.remove('agent-region-selecting');
   };
   useEffect(()=>{
+    cancel();
     const interactive='input,textarea,select,button,a,[contenteditable],[role="button"],[role="slider"],[role="combobox"],.agent-chat,.tool-dock-chrome,.selection-agent-menu,header,nav,[role="banner"]';
     let suppressRowClick = false;
     function consumeDragClick(event) {
@@ -137,12 +142,13 @@ export default function SelectionAgentMenu({ onAsk }) {
       const target=event.target instanceof Element?event.target:event.target?.parentElement;
       if(panel.current?.contains(target))return;
       suppressRowClick = false;
-      const productButton = target?.closest('.comparison-product-detail,.comparison-provider-toggle');
-      if(!target?.closest('.gpu-preview-shell')||(target.closest(interactive) && !productButton)){cancel();return;}
+      const selectionButton = target?.closest('.comparison-product-detail,.comparison-provider-toggle,[data-agent-news] a');
+      if(!target?.closest('.gpu-preview-shell')||(target.closest(interactive) && !selectionButton)){cancel();return;}
       cancel();
-      if (!productButton) event.preventDefault();
-      gesture.current={x:event.clientX,y:event.clientY,active:false,productButton};
-      if (!productButton) target.setPointerCapture?.(event.pointerId);
+      const articleLink = target?.closest('[data-agent-news] a');
+      if (!selectionButton || articleLink) event.preventDefault();
+      gesture.current={x:event.clientX,y:event.clientY,active:false,selectionButton};
+      if (!selectionButton || articleLink) target.setPointerCapture?.(event.pointerId);
     };
     const move=event=>{
       const start=gesture.current;if(!start)return;
@@ -154,11 +160,11 @@ export default function SelectionAgentMenu({ onAsk }) {
     };
     const up=event=>{
       const start=gesture.current;if(!start||event.button!==0)return;
-      suppressRowClick = !!start.productButton && start.active;
+      suppressRowClick = !!start.selectionButton && start.active;
       gesture.current=null;setSelecting(false);document.body.classList.remove('agent-region-selecting');
       const next=bounds(start,{x:Math.max(0,Math.min(innerWidth,event.clientX)),y:Math.max(0,Math.min(innerHeight,event.clientY))});
       if(!start.active||next.width<12||next.height<12){setArea(null);areaRef.current=null;return;}
-      areaRef.current=next;setArea(next);const visible=visibleIntersection(next);const content=regionText(next,visible);textRef.current=content;sectorRef.current=regionSector(next);offeringsRef.current=regionOfferings(visible);setText(content);
+      areaRef.current=next;setArea(next);const visible=visibleIntersection(next);const root=document.getElementById(rootId);const content=regionText(root,next,visible);textRef.current=content;sectorRef.current=regionSector(root,next);offeringsRef.current=regionOfferings(root,visible);setText(content);
     };
     const show=event=>{
       const selected=areaRef.current;if(!selected)return;
@@ -178,7 +184,7 @@ export default function SelectionAgentMenu({ onAsk }) {
       document.removeEventListener('pointercancel',dismiss,true);document.removeEventListener('contextmenu',show);document.removeEventListener('keydown',escape,true);
       window.removeEventListener('scroll',dismiss,true);window.removeEventListener('resize',dismiss);window.removeEventListener('blur',dismiss);document.body.classList.remove('agent-region-selecting');
     };
-  },[]);
+  },[rootId]);
   useLayoutEffect(()=>{
     if(!menu||!panel.current)return;
     const box=panel.current.getBoundingClientRect();

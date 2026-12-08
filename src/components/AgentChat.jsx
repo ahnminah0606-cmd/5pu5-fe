@@ -1,6 +1,7 @@
 // # 2026-11-20 | 오른쪽 세로 탭으로 여는 채팅 패널. 기존 대화·SSE 처리는 유지
 import { useEffect, useId, useRef, useState } from 'react';
 import useAgentChat from '../hooks/useAgentChat.js';
+import { selectionRequestText } from '../utils/selectionQuestion.js';
 import { agentPanelMinimum, agentPanelDefault, agentPanelMaximum, clampAgentPanelWidth, draggedAgentPanelWidth } from '../utils/agentPanelWidth.js';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -81,9 +82,12 @@ export default function AgentChat({ workspacePage = null, selectionRequest, onSe
   useEffect(() => {
     if (!open || !authorized || chat.pending || !selectionRequest || consumedSelection.current === selectionRequest.id) return;
     consumedSelection.current = selectionRequest.id;
-    const next = [input.trim(), selectionRequest.prompt].filter(Boolean).join('\n\n');
+    const next = selectionRequestText(input, selectionRequest);
     if (next.length <= 4000) { setInput(next);setSelectionNotice('');setChoosingModel(false);
-      setSelection({ sector: selectionRequest.sector ?? null, excerpt: selectionRequest.excerpt || '', offeringKeys: selectionRequest.offeringKeys || [], page: selectionRequest.page ?? null, prompt: next });
+      if (selectionRequest.autoSend) {
+        setSelection(null);
+        void chat.send(next).then(sent => { if (sent) setInput(current => current === next ? '' : current); });
+      } else setSelection({ sector: selectionRequest.sector ?? null, excerpt: selectionRequest.excerpt || '', offeringKeys: selectionRequest.offeringKeys || [], page: selectionRequest.page ?? null, prompt: next });
       requestAnimationFrame(() => field.current?.focus({preventScroll:true})); }
     else setSelectionNotice('입력한 질문이 길어 선택한 내용을 추가하지 못했어요. 질문을 줄인 뒤 다시 선택해 주세요.');
     onSelectionConsumed?.();

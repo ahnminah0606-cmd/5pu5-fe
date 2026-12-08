@@ -17,11 +17,11 @@ function Article({ article, lead, compact = false, markRead, onImageError }) {
   const image = article.image;
   const showImage = lead && !compact && typeof image?.src === 'string' && image.src && failedSrc !== image.src;
   const Heading = lead || compact ? 'h2' : 'h3';
-  return <article className={compact ? 'news-product-row' : lead ? 'news-magazine-lead' : 'news-magazine-story'} data-photo={Boolean(showImage)}>
+  return <article className={compact ? 'news-product-row' : lead ? 'news-magazine-lead' : 'news-magazine-story'} data-photo={Boolean(showImage)} data-agent-news={JSON.stringify({ id: article.id, title: article.title, model: article.model, source: article.source, date: article.date, url: article.url, summary: article.summary })}>
     <div>
       {lead && <p className="news-section-label">주요 기사</p>}
       {!lead && <ArticleMeta article={article} />}
-      <Heading><a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => markRead(article.id)}>{article.title}</a></Heading>
+      <Heading><a draggable={false} href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => markRead(article.id)}>{article.title}</a></Heading>
       {lead && <><p className="news-lead-summary">{article.summary}</p><ArticleMeta article={article} /></>}
     </div>
     {showImage && <figure>
