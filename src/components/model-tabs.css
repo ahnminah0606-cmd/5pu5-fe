@@ -26,4 +26,3 @@
 .personalized-model-tabs:not(.is-editing) .gpu-model-close{display:none}.personalized-model-tabs.is-editing .gpu-model-close{display:grid}
 
 .gpu-model-add { position:relative; }
-.gpu-tab-sync-alert { position:absolute;top:0;right:0;border-radius:50%;background:var(--theme-text);color:var(--theme-panel);font-size:11px;width:14px;line-height:14px; }
