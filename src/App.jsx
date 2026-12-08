@@ -11,6 +11,7 @@ import DataStoryScene from './components/DataStoryScene.jsx';
 import MarketSnapshot from './components/MarketSnapshot.jsx';
 import HomeUpdates from './components/HomeUpdates.jsx';
 import PortalSearch from './components/PortalSearch.jsx';
+import ProductSearchResults from './components/ProductSearchResults.jsx';
 import NewsWorkspace from './components/NewsWorkspace.jsx';
 import { createSectionMagnet } from './utils/sectionMagnet.js';
 import PriceSummary from './components/PriceSummary.jsx';
@@ -28,7 +29,7 @@ import CostCalculatorWorkspace from './components/CostCalculatorWorkspace.jsx';
 import QuoteWorkspace from './components/QuoteWorkspace.jsx';
 import { createDefaultFilters } from './utils/filterDefaults.js';
 import usePriceData from './hooks/usePriceData.js';
-import { visibleGpuModels } from './utils/gpuModels.js';
+import { GPU_MODELS, visibleGpuModels } from './utils/gpuModels.js';
 import { reservedTermOptions } from './utils/contractTerms.js';
 import { filtersFromMetadata } from './utils/filterMetadata.js';
 import useFavoriteOfferings from './hooks/useFavoriteOfferings.js';
@@ -56,6 +57,7 @@ const sectionSectors = { 'price-history': 'market', 'comparison-guide': 'offers'
 
 const workspaceRoutes = {
   home: '#dashboard',
+  search: '#search',
   prices: '#price-history',
   news: '#gpu-news',
   picker: '#compare-products',
@@ -64,7 +66,13 @@ const workspaceRoutes = {
   quotes: '#quotes',
 };
 
+function modelFromSearchHash(hash) {
+  const model = new URLSearchParams(hash.split('?')[1] || '').get('model');
+  return GPU_MODELS.includes(model) ? model : 'B300';
+}
+
 function workspaceForHash(hash) {
+  hash = hash.split('?')[0];
   if (!hash || hash === '#landing') return 'home';
   if (sections.some(section => hash === `#${section.id}`)) return 'prices';
   return Object.keys(workspaceRoutes).find(key => workspaceRoutes[key] === hash);
@@ -136,6 +144,8 @@ function DashboardApp() {
   }
   // # 2026-11-24 | 가격 화면을 재생성하지 않고 탭만 전환해 회사 선택·목록·입력값을 유지한다.
   const [workspace, setWorkspace] = useState(() => workspaceForHash(window.location.hash) || 'home');
+  const [searchModel, setSearchModel] = useState(() => modelFromSearchHash(window.location.hash));
+  const [newsModel, setNewsModel] = useState(() => new URLSearchParams(window.location.hash.split('?')[1] || '').get('model') || 'all');
   useEffect(() => {
     function syncWorkspace() {
       const hash = window.location.hash;
@@ -143,9 +153,11 @@ function DashboardApp() {
       if (!next) return;
       setDashboard(true);
       setWorkspace(next);
+      if (next === 'search') setSearchModel(modelFromSearchHash(hash));
+      if (next === 'news') setNewsModel(new URLSearchParams(hash.split('?')[1] || '').get('model') || 'all');
       setEntrance(hash === '#landing' || !hash);
       if (next === 'home') requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      if (hash === workspaceRoutes.prices || hash === workspaceRoutes.news) requestAnimationFrame(() => {
+      if (['prices', 'news', 'search'].includes(next)) requestAnimationFrame(() => {
         document.getElementById(`workspace-${next}`)?.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: 'instant' });
       });
@@ -153,17 +165,17 @@ function DashboardApp() {
     window.addEventListener('hashchange', syncWorkspace);
     return () => window.removeEventListener('hashchange', syncWorkspace);
   }, []);
-  const workspaceScroll = useRef({ home: 0, prices: 0, cost: 0, comparison: 0, picker: 0, news: 0, quotes: 0 });
+  const workspaceScroll = useRef({ home: 0, prices: 0, cost: 0, comparison: 0, picker: 0, news: 0, quotes: 0, search: 0 });
   const [quoteRequest, setQuoteRequest] = useState(null);
   useEffect(() => {
     if (!dashboard || workspace !== 'prices') return;
     return createSectionMagnet(document.getElementById('workspace-prices'));
   }, [dashboard, workspace]);
-  function selectWorkspace(next) {
-    if (next === workspace) return;
+  function selectWorkspace(next, route = workspaceRoutes[next], historyState = null) {
+    if (next === workspace && route === window.location.hash) return;
     workspaceScroll.current[workspace] = window.scrollY;
     setWorkspace(next);
-    window.history.pushState(null, '', workspaceRoutes[next]);
+    window.history.pushState(historyState, '', route);
     requestAnimationFrame(() => window.scrollTo({ top: workspaceScroll.current[next], behavior: 'instant' }));
   }
   // 로그인은 공통 중앙 팝업에서만 한다. 성공하면 처음 요청한 도구로 이어간다.
@@ -206,6 +218,9 @@ function DashboardApp() {
     if (!tabPreferences.tabs.includes(model)) tabPreferences.change([...tabPreferences.tabs, model]);
     selectModel(model);
   }
+  useEffect(() => {
+    if (workspace === 'search' && selectedGpu !== searchModel && models.includes(searchModel)) setSelectedGpu(searchModel);
+  }, [workspace, searchModel, selectedGpu, models.join('|')]);
   const detailsState = useFavoriteDetails(savedOfferings.favorites, selectedGpu);
   function openQuotes(kind, calculation) { setQuoteRequest({ id: crypto.randomUUID(), kind, calculation }); requestTool('quotes'); }
   const favoriteOfferings = { ...savedOfferings, detailsState };
@@ -284,9 +299,32 @@ function DashboardApp() {
     selectWorkspace('prices');
     requestAnimationFrame(() => document.getElementById('price-history')?.scrollIntoView({ block: 'start', behavior: 'instant' }));
   }
-  function showNews() {
-    setPendingTool(null); selectWorkspace('news');
+  function showNews(model = 'all') {
+    const targetModel = typeof model === 'string' ? model : 'all';
+    setNewsModel(targetModel);
+    setPendingTool(null); selectWorkspace('news', targetModel === 'all' ? workspaceRoutes.news : `#gpu-news?model=${encodeURIComponent(targetModel)}`);
     requestAnimationFrame(() => { window.scrollTo({ top: 0, behavior: 'instant' }); document.getElementById('workspace-news')?.focus({ preventScroll: true }); });
+  }
+
+  function showSearchResults(model) {
+    setSelectedGpu(model);
+    setSearchModel(model);
+    selectWorkspace('search', `#search?model=${encodeURIComponent(model)}`, { searchFromHome: workspace === 'home' });
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      document.getElementById('workspace-search')?.focus({ preventScroll: true });
+    });
+  }
+  function openSearchPrices({ provider = 'all', comparison = false } = {}) {
+    setSelectedGpu(searchModel);
+    setDistributionSelection(null);
+    setFiltersByModel(previous => ({ ...previous, [searchModel]: {
+      ...createDefaultFilters(), provider, billingType: comparison ? 'all' : 'on_demand', currency: display.currency, summaryBillingType: 'on_demand',
+      comparisonBillingType: comparison ? 'all' : 'on_demand', filterRevision: (previous[searchModel]?.filterRevision || 0) + 1,
+      billingSelectionRevision: (previous[searchModel]?.billingSelectionRevision || 0) + 1,
+    } }));
+    selectWorkspace('prices');
+    requestAnimationFrame(() => document.getElementById(comparison ? 'comparison-guide' : 'price-history')?.scrollIntoView({ block: 'start', behavior: 'instant' }));
   }
 
   // 2026-12-08 | AI 화면 동작(feat/85) 기준 구역. 질문 때 보낼 공통 화면 상태(read)와,
@@ -391,9 +429,9 @@ function DashboardApp() {
         window.history.replaceState(null,'',window.location.pathname+window.location.search+'#dashboard');
       }} />}
       <GpuNavigation preferences={tabPreferences}
-        snapshot={<MarketSnapshot active={workspace === 'home' || workspace === 'prices'} model={selectedGpu} filters={currentFilters}
-        billingType={filtersByModel[selectedGpu]?.billingType === 'all' ? filtersByModel[selectedGpu]?.summaryBillingType || 'on_demand' : filtersByModel[selectedGpu]?.billingType || 'on_demand'}
-        contractMonths={filtersByModel[selectedGpu]?.contractMonths} filterMetadataState={filterMetadataState} />}
+        snapshot={<MarketSnapshot active={['home', 'prices', 'search'].includes(workspace)} model={workspace === 'search' ? searchModel : selectedGpu} filters={workspace === 'search' ? { currency: display.currency, contractOptions: [] } : currentFilters}
+        billingType={workspace === 'search' ? 'on_demand' : filtersByModel[selectedGpu]?.billingType === 'all' ? filtersByModel[selectedGpu]?.summaryBillingType || 'on_demand' : filtersByModel[selectedGpu]?.billingType || 'on_demand'}
+        contractMonths={workspace === 'search' ? null : filtersByModel[selectedGpu]?.contractMonths} filterMetadataState={workspace === 'search' ? { status: 'success' } : filterMetadataState} />}
         models={models}
         selectedGpu={selectedGpu}
         onGpuChange={gpu => { setSelectedGpu(gpu); if (workspace !== 'picker') showPriceData(); }}
@@ -401,7 +439,7 @@ function DashboardApp() {
         onApplyFilters={(model, filters) => { applyGpuFilters(model, filters); if (workspace !== 'picker') showPriceData(); }}
       />
       <div className="gpu-workspace-page">
-      <DataStoryScene kind="intro" active={workspace === 'home'} portal={<PortalSearch key={entrance ? 'vault' : 'home'} models={models} onModel={model=>{setSelectedGpu(model);showPriceData();}} onAsk={prompt=>{if(prompt)setSelectionRequest({id:crypto.randomUUID(),prompt});requestTool('agent');}}/>} news={<HomeUpdates active={workspace === 'home'} models={models} onOpenNews={showNews} onCompare={showPriceData} onModelSelect={model => { setSelectedGpu(model); showPriceData(); }} />} />
+      <DataStoryScene kind="intro" active={workspace === 'home'} portal={<PortalSearch key={entrance ? 'vault' : 'home'} models={models} onModel={showSearchResults} onAsk={prompt=>{if(prompt)setSelectionRequest({id:crypto.randomUUID(),prompt});requestTool('agent');}}/>} news={<HomeUpdates active={workspace === 'home'} models={models} onOpenNews={showNews} onCompare={showPriceData} onModelSelect={model => { setSelectedGpu(model); showPriceData(); }} />} />
       <main hidden={workspace === 'home'} id="main-content" className="gpu-preview-content price-dashboard-content" tabIndex={-1}>
         <div className="workspace-panel" role="region" id="workspace-prices" tabIndex={-1} aria-label="가격 비교" hidden={workspace !== 'prices'}>
         <div className="gpu-section-stack">
@@ -441,11 +479,18 @@ function DashboardApp() {
           ))}
         </div>
         </div>
+        <div className="workspace-panel" role="region" id="workspace-search" aria-label="제품 검색 결과" tabIndex={-1} hidden={workspace !== 'search'}>
+          {workspace === 'search' && <ProductSearchResults key={searchModel} model={searchModel} models={models} favorites={savedOfferings.favorites}
+            onSearch={showSearchResults} onBack={() => { if (window.history.state?.searchFromHome) window.history.back(); else selectWorkspace('home'); }}
+            onDashboard={() => openSearchPrices()} onProviders={() => openSearchPrices({ comparison: true })}
+            onProvider={provider => openSearchPrices({ provider, comparison: true })} onNews={() => showNews(searchModel)}
+            onCost={() => { setSelectedGpu(searchModel); requestTool('cost'); }} onProduct={showFavoriteProduct} />}
+        </div>
         <div className="workspace-panel product-picker-workspace" role="region" id="workspace-picker" aria-label="비교 상품 고르기" tabIndex={-1} hidden={workspace !== 'picker' || !canUseTools}>
           {workspace === 'picker' && canUseTools && <ProviderList model={selectedGpu} filters={currentFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings} comparisonPicker comparisonItems={comparisonItems} onToggleProduct={toggleComparisonItem} onCompareProducts={showFavoriteComparison} onProductOpen={showFavoriteProduct} comparisonNotice={comparisonSelection.scope === recentScope ? comparisonSelection.message : ''} />}
         </div>
         <div className="workspace-panel" role="region" id="workspace-news" aria-label="GPU 뉴스" tabIndex={-1} hidden={workspace !== 'news'}>
-          {workspace === 'news' && <NewsWorkspace />}
+          {workspace === 'news' && <NewsWorkspace key={newsModel} initialModel={newsModel} />}
         </div>
         <div className="workspace-panel" role="region" id="workspace-cost" aria-label="원가계산" hidden={workspace !== 'cost' || !canUseTools}>
           <CostCalculatorWorkspace active={workspace === 'cost' && canUseTools} panelWidth={costPanelWidth} onPanelWidthChange={setCostPanelWidth} onResizeStateChange={setAgentResizing} models={models} defaultModel={selectedGpu} resultsOpen={costResultsOpen} onResultsOpenChange={setCostResultsOpen}

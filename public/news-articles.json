@@ -1,5 +1,19 @@
 [
   {
+    "id": "aws-vera-rubin-ec2-p7-ga",
+    "model": "Vera Rubin NVL72",
+    "title": "AWS, Vera Rubin 기반 EC2 P7 정식 제공",
+    "source": "NVIDIA Blog",
+    "date": "2026-12-01",
+    "summary": "NVIDIA가 Vera Rubin NVL72 기반 Amazon EC2 P7 UltraServers와 P7-Rubin 인스턴스의 정식 제공을 발표했습니다. 대규모 AI 학습·추론을 위한 클라우드 GPU 공급 확대 소식입니다.",
+    "url": "https://blogs.nvidia.com/blog/aws-vera-rubin-general-availability-amazon-ec2-agentic-physical-ai/",
+    "image": {
+      "src": "/assets/news/aws-vera-rubin-ec2-p7.jpg",
+      "alt": "NVIDIA와 AWS의 협력 발표 이미지",
+      "credit": "NVIDIA Blog"
+    }
+  },
+  {
     "id": "aws-p6-b300-regions",
     "model": "B300",
     "title": "AWS, EC2 P6-B300 제공 리전 확대",
@@ -43,7 +57,6 @@
     "date": "2025-03-18",
     "summary": "기업의 AI 인프라 구축을 위한 Blackwell Ultra 기반 DGX SuperPOD 발표입니다. 시스템 구성과 도입 계획은 공식 발표를 기준으로 확인할 수 있습니다.",
     "url": "https://nvidianews.nvidia.com/news/blackwell-ultra-dgx-superpod-supercomputer-ai-factories",
-    "featured": true,
     "image": {
       "src": "/assets/news/dgx-superpod-b300.jpg",
       "alt": "NVIDIA DGX SuperPOD 서버 랙",

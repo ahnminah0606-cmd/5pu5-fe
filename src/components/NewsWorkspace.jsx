@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import { useNewsFeed } from '../hooks/useNewsFeed.jsx';
-import { filterNews } from '../services/newsArticles.js';
+import { filterNews, isRecentNewsDate } from '../services/newsArticles.js';
 import { GPU_MODELS } from '../utils/gpuModels.js';
 import './news.css';
 
@@ -31,14 +31,15 @@ function Article({ article, lead, markRead, onImageError }) {
   </article>;
 }
 
-export default function NewsWorkspace() {
-  const [model, setModel] = useState('all');
+export default function NewsWorkspace({ initialModel = 'all' }) {
+  const [model, setModel] = useState(initialModel);
   const [query, setQuery] = useState('');
   const [failedImages, setFailedImages] = useState(() => new Set());
   const { articles, markRead, failed } = useNewsFeed();
   const matches = filterNews(articles ?? [], { model, query })
     .sort((first, second) => second.date.localeCompare(first.date));
-  const lead = matches.find(article => typeof article.image?.src === 'string'
+  const lead = matches.find(article => isRecentNewsDate(article.date)
+    && typeof article.image?.src === 'string'
     && article.image.src.trim() && !failedImages.has(article.image.src));
   function rejectLeadImage(src) {
     setFailedImages(previous => new Set([...previous, src]));
