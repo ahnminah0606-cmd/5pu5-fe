@@ -43,3 +43,13 @@
 }
 /* 가장 좁은 화면의 긴 모델명도 계약 문구 길이에 따라 아래 차트가 튀지 않게 한다. */
 @media (max-width: 360px) { .price-overview-title.is-long-model h1 { min-height: 2.4em; } }
+
+/* 통화별 서버 집계를 나란히 표시한다. 현재 환율로 재계산하지 않는다. */
+.price-overview-dual-values { display:flex;align-items:flex-end;flex-wrap:wrap;gap:20px 28px;min-width:0; }
+.price-overview-companion { display:flex;flex-direction:column;gap:5px;padding-left:24px;border-left:1px solid var(--theme-line);min-width:150px; }
+.price-overview-companion-label { color:var(--theme-secondary);font-size:13px; }
+.price-overview-companion>strong { color:var(--theme-text);font-size:32px;line-height:1.2;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.025em; }
+.price-overview-companion[data-available="false"]>strong { font-size:16px;line-height:1.6;letter-spacing:0; }
+.price-overview-companion-range { color:var(--theme-secondary);font-size:13px;white-space:nowrap; }
+.price-overview-companion button { align-self:flex-start;border:0;background:var(--theme-soft);padding:4px 8px;border-radius:5px;font-size:12px;cursor:pointer; }
+.price-overview-currency-samples { flex-basis:100%;color:var(--theme-secondary);font-size:12px; }

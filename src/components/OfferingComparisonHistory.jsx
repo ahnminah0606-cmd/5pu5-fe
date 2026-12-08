@@ -7,7 +7,7 @@ import { providerHistorySeries } from '../utils/providerHistory.js';
 import { favoriteGraphOffers, favoriteHistoryTargets, favoriteHistorySeries } from '../utils/favoriteGraph.js';
 import { offeringName } from '../utils/offeringName.js';
 import { favoriteOfferingKey } from '../utils/favoriteOfferings.js';
-import { assignComparisonColors, comparisonCompanies, comparisonCompanyKey, providerComparisonSeries } from '../utils/providerComparison.js';
+import { assignComparisonColors, comparisonCompanies, comparisonCompanyKey, demoProviderContractSeries } from '../utils/providerComparison.js';
 import PriceHistoryPlot from './PriceHistoryPlot.jsx';
 import { priceDataMode } from '../services/priceApi.js';
 import { demoComparisonHistories } from '../utils/demoComparisonHistory.js';
@@ -42,19 +42,24 @@ export default function OfferingComparisonHistory({ model, selections, selectedP
     && (preview || ['valid', 'VALID', 'confirmed'].includes(row.price_status))) }));
   const currentOffers = favoriteGraphOffers(validProviders, activeSelections, model, hues, { term: query.contract_months });
   const history = preview ? { status: ready ? 'success' : 'loading', results: demoComparisonHistories(targets, currentOffers, months) } : product ? productHistory : fetched;
-  const demoSeries = providerComparisonSeries(targets, preview ? history.results : [], currentOffers, query, colors);
+  const demoSeries = demoProviderContractSeries(targets, preview ? history.results : [], currentOffers, query, colors);
   const series = product ? favoriteHistorySeries(targets, history.results) : preview ? demoSeries.series : providerHistorySeries(selectedProviders, history.results, colors);
   const current = preview ? product ? currentOffers : demoSeries.current : [];
   const snapshotDate = series.map(line => line.snapshotDate).filter(Boolean).sort().at(-1) || null;
   const pending = activeCount > 0 && (!ready || ((product || selectedProviders.length > 0) && history.status === 'loading'));
   const failures = history.results.filter(result => result.status === 'error').length;
   const noHistory = history.status === 'success' && activeCount > 0 && !series.length && !failures;
+  const legend = [...new Map(series.map(line => [comparisonCompanyKey(line.offer), { key:comparisonCompanyKey(line.offer),provider:line.offer.providerName,
+    lines:series.filter(other => comparisonCompanyKey(other.offer) === comparisonCompanyKey(line.offer)) }])).values()];
   return <Card as="section" className="offering-comparison-chart" aria-labelledby="offering-comparison-title">
     <CardHeader className="comparison-panel-heading"><CardTitle id="offering-comparison-title">{title}</CardTitle>
       <CardAction><PricePeriodPicker className="comparison-periods" value={months} label="사업자 비교 조회 기간" onChange={setMonths} /></CardAction>
       <CardDescription className="comparison-chart-caption"><span>{display.currency} / GPU 1장 / 1시간</span><span>{product && <Button variant="ghost" size="sm" onClick={onProductDetails}>상세 보기</Button>}{activeCount > 0 && <Button variant="ghost" size="sm" onClick={onClear}>선택 해제</Button>}</span></CardDescription>
     </CardHeader>
     <CardContent className="comparison-chart-body">
+    {!product && series.length > 0 && <div className="comparison-contract-legend" aria-label="사업자별 계약 유형 범례">{legend.map(group => <div key={group.key}>
+      <strong>{group.provider}</strong>{[...new Map(group.lines.map(line => [line.key,line])).values()].map(line => <span key={line.key}><i style={{background:line.color}}/>{({ON_DEMAND:'On-Demand',SPOT:'Spot',RESERVATION:'Reserved'})[line.key]}</span>)}
+    </div>)}</div>}
     <div className="comparison-chart-status" role="status" aria-live="polite">{pending ? '선택한 대상의 가격 이력을 불러오는 중…' : !activeCount ? ''
       : product ? failures || history.status === 'error' ? <>상품 가격 이력을 불러오지 못했어요. <button type="button" onClick={() => setRetry(value => value + 1)}>다시 시도</button></>
         : noHistory ? '선택한 상품의 공개 가격 이력이 없어요.' : `${product.providerName} · ${offeringName(product.name, model, product.gpu_count)} · ${cadence.label} 단가`

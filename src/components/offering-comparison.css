@@ -216,3 +216,78 @@
 .comparison-product-detail .comparison-product-info strong { font-size:13px;letter-spacing:-.02em; }
 
 .provider-list-tools .provider-stock-legend { margin:0;padding:0;justify-content:flex-end; }
+
+:root {
+  --comparison-blue: #2156c7;
+  --comparison-blue-light: #609fd8;
+  --comparison-blue-medium: #3784d1;
+  --comparison-blue-deep: #2156c7;
+  --comparison-rose: #be2547;
+  --comparison-rose-light: #d989b1;
+  --comparison-rose-medium: #d24e8b;
+  --comparison-rose-deep: #be2547;
+  --comparison-violet: #7144a8;
+  --comparison-violet-light: #ac8bda;
+  --comparison-violet-medium: #9162c6;
+  --comparison-violet-deep: #7144a8;
+  --comparison-green: #167559;
+  --comparison-green-light: #70ac97;
+  --comparison-green-medium: #359779;
+  --comparison-green-deep: #167559;
+  --comparison-brown: #785238;
+  --comparison-brown-light: #b69b7d;
+  --comparison-brown-medium: #9c7554;
+  --comparison-brown-deep: #785238;
+  --comparison-slate: #475569;
+  --comparison-slate-light: #99a5b6;
+  --comparison-slate-medium: #71829a;
+  --comparison-slate-deep: #475569;
+  --comparison-gold: #867021;
+  --comparison-gold-light: #bdab63;
+  --comparison-gold-medium: #ac9138;
+  --comparison-gold-deep: #867021;
+  --comparison-wine: #7d335d;
+  --comparison-wine-light: #bd90ab;
+  --comparison-wine-medium: #a66088;
+  --comparison-wine-deep: #7d335d;
+}
+
+:root[data-theme="dark"] {
+  --comparison-blue: #528ff4;
+  --comparison-blue-light: #b1d6ff;
+  --comparison-blue-medium: #7ab5fb;
+  --comparison-blue-deep: #528ff4;
+  --comparison-rose: #f56891;
+  --comparison-rose-light: #ffc0df;
+  --comparison-rose-medium: #ff92bc;
+  --comparison-rose-deep: #f56891;
+  --comparison-violet: #9978d3;
+  --comparison-violet-light: #dac7fa;
+  --comparison-violet-medium: #bba0eb;
+  --comparison-violet-deep: #9978d3;
+  --comparison-green: #49ad8b;
+  --comparison-green-light: #a4d9c6;
+  --comparison-green-medium: #75c3a7;
+  --comparison-green-deep: #49ad8b;
+  --comparison-brown: #b38b64;
+  --comparison-brown-light: #ddc6aa;
+  --comparison-brown-medium: #cfa87f;
+  --comparison-brown-deep: #b38b64;
+  --comparison-slate: #95a6bd;
+  --comparison-slate-light: #d3dbe8;
+  --comparison-slate-medium: #b2bfd2;
+  --comparison-slate-deep: #95a6bd;
+  --comparison-gold: #c2a846;
+  --comparison-gold-light: #e6d696;
+  --comparison-gold-medium: #d6c16e;
+  --comparison-gold-deep: #c2a846;
+  --comparison-wine: #be719f;
+  --comparison-wine-light: #e6bad5;
+  --comparison-wine-medium: #d490b9;
+  --comparison-wine-deep: #be719f;
+}
+.comparison-contract-legend { display:flex;flex-direction:column;gap:5px;margin:4px 0 6px;font-size:12px;color:var(--theme-secondary);max-height:74px;overflow:auto; }
+.comparison-contract-legend>div { display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px; }
+.comparison-contract-legend strong { color:var(--theme-text);font-weight:550;min-width:100px; }
+.comparison-contract-legend span { display:inline-flex;align-items:center;gap:5px;white-space:nowrap; }
+.comparison-contract-legend i { display:inline-block;width:16px;height:3px;border-radius:2px; }

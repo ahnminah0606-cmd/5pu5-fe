@@ -50,7 +50,7 @@ export default function PriceHistoryTooltip({ currency = 'USD', position, anchor
         <SeriesMark line={{ key: offer.key || billingKeys[offer.billingType], favorite: true, offer, color: offer.color }} />
       </div>
       <div className="price-history-hover-spec">{offer.aggregate === 'provider'
-        ? `${offer.billingType === 'all' ? '전체 계약' : billing[offer.billingType]} · 상품 ${row?.offering_count ?? offer.sampleCount}개 기준`
+        ? `${offer.billingType === 'all' ? '전체 계약' : billing[offer.billingType]}${offer.contractMonths ? ` · ${contractTermLabel(offer.contractMonths)}` : ''} · 상품 ${row?.offering_count ?? offer.sampleCount}개 기준`
         : <>{offer.gpuCount}장{offer.memory == null ? '' : ` · ${offer.memory}GB/장`} · {billing[offer.billingType]}{offer.contractMonths ? ` · ${contractTermLabel(offer.contractMonths)}` : ''}</>}</div>
       <div className="price-history-hover-price"><span>{offer.aggregate === 'provider'
         ? row ? `${row.date} 중앙값` : '현재 중앙값'

@@ -1,4 +1,6 @@
 import PricePublicationStatus from './PricePublicationStatus.jsx';
+import CompanionSummary from './CompanionSummary.jsx';
+import { companionSummaryQuery } from '../utils/companionSummary.js';
 import { priceChange } from '../utils/summaryPresentation.js';
 import './price-improvements.css';
 // # 2026-11-13 | PRICE-001 서버 집계 원본을 유지하고 화면에서만 두 자리로 표시
@@ -27,6 +29,10 @@ export default function PriceSummary({ model, filters, billingType, contractMont
     contract_months: billingType === 'reserved' ? selectedMonths : null,
   };
   const priceState = usePriceData('summary', query, { enabled: filterMetadataState.status === 'success' });
+  const companionQuery = companionSummaryQuery(query);
+  const companionCurrency = display.currency === 'USD' ? 'KRW' : 'USD';
+  const companionState = usePriceData('summary', companionQuery || { currency: companionCurrency },
+    { enabled: filterMetadataState.status === 'success' && Boolean(companionQuery) });
   const state = filterMetadataState.status === 'success' ? priceState : filterMetadataState;
   const summary = state.data;
   const isPreview = priceDataMode === 'demo';
@@ -61,7 +67,11 @@ export default function PriceSummary({ model, filters, billingType, contractMont
     <div className="price-overview-values">
     {display.currency === 'KRW' && !display.storedKrwAvailable
       ? <p className="stored-krw-notice" role="status">원화 미제공<span>현재 가격 응답에 수집 원화가 제공되지 않았어요. 현재 환율로 대신 계산하지 않습니다.</span></p>
-      : <AnimatedPriceValues key={JSON.stringify([query, values])} values={values} currency={display.currency} factor={display.factor} />}
+      : <div className="price-overview-dual-values"><AnimatedPriceValues key={JSON.stringify([query, values])} values={values} currency={display.currency} factor={display.factor} />
+        <CompanionSummary currency={companionCurrency} state={companionQuery ? companionState : { status:'unavailable' }} snapshotDate={summary?.snapshot_date} />
+        {companionState.status === 'success' && companionQuery && Number.isFinite(companionState.data?.median) && summary?.sample_count != null && companionState.data.sample_count != null
+          && summary.sample_count !== companionState.data.sample_count && <span className="price-overview-currency-samples">통화별 유효 표본이 달라요 · {display.currency} {summary.sample_count}개 / {companionCurrency} {companionState.data.sample_count}개</span>}
+      </div>}
     <div className="price-overview-footer">
       <ChartCurrencyToggle {...display} label="가격 표시 통화" /><span className="price-summary-unit">{display.currency} / GPU 1장 / 1시간</span>
     </div>

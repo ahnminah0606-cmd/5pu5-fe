@@ -2,7 +2,11 @@
 import { favoriteOfferingKey } from './favoriteOfferings.js';
 export const comparisonCompanyKey = item => JSON.stringify([item.model, item.providerId || item.providerName]);
 export const comparisonCompanies = items => [...new Map(items.map(item => [comparisonCompanyKey(item), item])).values()];
-const palette = ['violet', 'rose', 'slate', 'brown', 'gold', 'red', 'lavender', 'wine'].map(name => `var(--comparison-${name})`);
+const palette = ['blue', 'rose', 'violet', 'green', 'brown', 'slate', 'gold', 'wine'].map(name => `var(--comparison-${name})`);
+export function comparisonContractColor(color, billingType) {
+  const tone = { on_demand: 'light', ON_DEMAND: 'light', spot: 'medium', SPOT: 'medium', reserved: 'deep', RESERVATION: 'deep' }[billingType];
+  return tone && /^var\(--comparison-[a-z]+\)$/.test(color || '') ? color.replace(')', `-${tone})`) : color;
+}
 export function assignComparisonColors(existing, companyKeys) {
   let result = existing;
   const used = new Set(Object.values(existing));
@@ -61,6 +65,24 @@ export function providerComparisonSeries(targets, results, currentOffers, query 
     });
     if (rows.length) series.push({ id: offer.id, key: 'PROVIDER', label: offer.providerName, favorite: true, color: offer.color,
       offer, rows, snapshotDate: responses.map(result => result.data.snapshotDate).filter(Boolean).sort().at(-1) || null });
+  }
+  return { series, current };
+}
+
+// 데모 전용: 상품 한 개의 관측값들을 계약별로 모은다. 실제 API의 기간별 중앙값에는 쓰지 않는다.
+export function demoProviderContractSeries(targets, results, currentOffers, query = {}, colors = {}) {
+  const series = [], current = [];
+  for (const [billingType, key, label] of [['on_demand','ON_DEMAND','On-Demand'],['spot','SPOT','Spot'],['reserved','RESERVATION','Reserved']]) {
+    if (query.billing_type && !['all', billingType].includes(query.billing_type)) continue;
+    const selected = targets.filter(target => target.billingType === billingType);
+    const grouped = providerComparisonSeries(selected, results, currentOffers, { ...query, billing_type: billingType }, colors);
+    const decorate = offer => ({ ...offer, id: `${offer.id}:${key}`, key, color: comparisonContractColor(offer.color, key) });
+    current.push(...grouped.current.map(decorate));
+    series.push(...grouped.series.map(line => {
+      const offer = decorate(line.offer);
+      return { ...line, id:offer.id, key, label:`${offer.providerName} · ${label}`, color:offer.color, offer,
+        rows:line.rows.map(row => ({ ...row, billing_type:key, reservation_months:query.contract_months ?? null })) };
+    }));
   }
   return { series, current };
 }
