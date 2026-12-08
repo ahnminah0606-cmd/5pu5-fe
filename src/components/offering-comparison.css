@@ -54,6 +54,7 @@
 .comparison-product-price { display: flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .comparison-product-detail { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 92px; border: 0; padding: 16px 12px 16px 52px; color: var(--theme-text); background: transparent; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .comparison-product-detail:focus-visible { outline: 2px solid var(--history-on-demand); outline-offset: -3px; }
+.comparison-product-detail[aria-pressed="true"] { background:var(--theme-selected); box-shadow:inset 3px 0 var(--history-on-demand); }
 .comparison-provider-source { display: block; margin: 8px 4px 12px; color: var(--theme-secondary); font-size: 10px; text-align: right; }
 /* # 2026-11-24 | C안 상세는 두 열 아래에서 자연 높이를 사용하고, 별도 내부 스크롤을 만들지 않는다. */
 .comparison-wide-detail { margin-top: 16px; padding: var(--chart-card-inset); font-size: 13px; scroll-margin-block: calc(var(--dashboard-header-height) + 16px) calc(var(--mobile-toolbar-height, 0px) + env(safe-area-inset-bottom, 0px) + 24px); }

@@ -51,9 +51,11 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
   const [exportError, setExportError] = useState('');
   // 임시 비교 상태는 모델별로 유지하며 localStorage 즐겨찾기에는 쓰지 않는다.
   const [selections, setSelections] = useState([]);
+  const [historyProduct, setHistoryProduct] = useState(null);
   const selectedCompanies = comparisonCompanies(selections.filter(item => item.model === model));
   const companyKeys = new Set(selectedCompanies.map(comparisonCompanyKey));
   const conditionKey = JSON.stringify([model, listFilters, selectedTab]);
+  const activeHistoryProduct = historyProduct?.conditionKey === conditionKey ? historyProduct : null;
   // # 2026-11-24 | C안: 상세는 내부 스크롤 목록 밖, 두 비교 열 아래의 전체 폭에 표시한다.
   const detailPanelId = useId();
   const [detailSelection, setDetailSelection] = useState(null);
@@ -113,7 +115,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
   // 회사 선택은 유지하고, 탭·필터를 바꾸면 그 조건의 최신 상품 구성으로 비교한다.
   const selected = providers.flatMap(provider => companyKeys.has(comparisonCompanyKey({ model, providerId: provider.id, providerName: provider.name }))
     ? provider.configurations.map(row => favoriteOffering(model, provider, row)) : []);
-  const selectedKeys = new Set(selected.map(favoriteOfferingKey));
+  const selectedKeys = new Set((activeHistoryProduct ? [activeHistoryProduct.item] : selected).map(favoriteOfferingKey));
   const offerFor = provider => {
     if (selectedTab !== 'all') return { type: selectedTab, price: provider.prices[selectedTab] };
     const offers = Object.entries(provider.prices).filter(([, price]) => Number.isFinite(price)).sort((a, b) => a[1] - b[1]);
@@ -248,14 +250,30 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
             {searchTerm && !visibleProviders.length ? <div className="provider-search-empty" role="status"><strong>검색한 사업자가 없어요</strong><p>다른 이름으로 검색하거나 계약 조건을 확인해 주세요.</p><button type="button" onClick={() => setProviderSearch('')}>검색 지우기</button></div> : <ul className="comparison-provider-list">
               {visibleProviders.map(provider => <ProviderComparisonGroup key={`${model}:${provider.id || provider.name}`} provider={provider} model={model} billingType={selectedTab} hideUnknown={hideUnknown}
                 selectedKeys={comparisonPicker ? productKeys : selectedKeys} onToggleProduct={comparisonPicker ? onToggleProduct : undefined} detailSelection={activeDetail} detailPanelId={activeDetail ? detailPanelId : undefined} onShowDetails={showDetails}
-                onToggleGroup={offerings => setSelections(current => toggleProviderComparison(current, offerings))} favoriteOfferings={favoriteOfferings} />)}
+                historyProductKey={activeHistoryProduct ? favoriteOfferingKey(activeHistoryProduct.item) : null}
+                onSelectHistory={comparisonPicker ? undefined : (provider, configuration) => {
+                  const item = favoriteOffering(model, provider, configuration);
+                  setHistoryProduct({ conditionKey, provider, configuration, item });
+                  onOfferingView?.(item);
+                }}
+                onSelectGroup={comparisonPicker ? undefined : offerings => {
+                  setHistoryProduct(null);
+                  if (offerings.length) setSelections(current => current.some(item => comparisonCompanyKey(item) === comparisonCompanyKey(offerings[0])) ? current : [...current, ...offerings]);
+                }}
+                onToggleGroup={offerings => {
+                  setHistoryProduct(null);
+                  setSelections(current => activeHistoryProduct && offerings.length && current.some(item => comparisonCompanyKey(item) === comparisonCompanyKey(offerings[0]))
+                    ? current : toggleProviderComparison(current, offerings));
+                }} favoriteOfferings={favoriteOfferings} />)}
             </ul>}
           </PriceDataState>
         </CardContent>
 
       </Card>
-      {!comparisonPicker && <OfferingComparisonHistory model={model} selections={selected} selectedProviders={selectedCompanies} selectionCount={selectedCompanies.length} providers={state.status === 'success' ? providers : []} query={query} ready={metadataReady && state.status === 'success'}
-        onClear={() => setSelections(current => current.filter(item => item.model !== model))} />}
+      {!comparisonPicker && <OfferingComparisonHistory model={model} selections={selected} selectedProviders={selectedCompanies} selectionCount={selectedCompanies.length} product={activeHistoryProduct?.item}
+        onProductDetails={activeHistoryProduct ? event => showDetails(activeHistoryProduct.provider, activeHistoryProduct.configuration, event.currentTarget) : undefined}
+        providers={state.status === 'success' ? providers : []} query={query} ready={metadataReady && state.status === 'success'}
+        onClear={() => { setHistoryProduct(null); setSelections(current => current.filter(item => item.model !== model)); }} />}
     </div>
     {activeDetail && <OfferingDetails key={`${model}:${activeDetail.configuration.id}`} model={model} configuration={activeDetail.configuration}
       provider={activeDetail.provider} wide panelId={detailPanelId} onClose={closeDetails} />}
