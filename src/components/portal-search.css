@@ -155,7 +155,7 @@ html:has(.gpu-room-intro[open]) .portal-mascot :is(.portal-runner,.portal-cat,.p
 }
 
 /* Each placeholder glyph falls just after the mascot's 58% landing impact. */
-.portal-placeholder{position:absolute;left:calc(var(--content-inset) + var(--icon-column) + var(--column-gap));top:50%;transform:translateY(-50%);display:flex;color:#85858f;font-size:16px;line-height:24px;pointer-events:none;text-align:left}
+.portal-placeholder{position:absolute;left:calc(var(--content-inset) + var(--icon-column) + var(--column-gap));top:1px;bottom:1px;display:flex;align-items:center;overflow:hidden;color:#85858f;font-size:16px;line-height:24px;pointer-events:none;text-align:left}
 .portal-placeholder>span{display:inline-block;animation:portal-letter-drop .68s linear both;animation-delay:calc(var(--portal-arrival-duration) * .58 + var(--letter-delay))}
 @keyframes portal-letter-drop{0%{opacity:0;transform:translateY(var(--letter-height)) rotate(var(--letter-tilt));animation-timing-function:cubic-bezier(.65,0,1,.55)}5%{opacity:1}65%{opacity:1;transform:translateY(2px) rotate(5deg) scale(1.06,.84);animation-timing-function:ease-out}79%{transform:translateY(-9px) rotate(-4deg) scale(.97,1.03);animation-timing-function:ease-in}90%{transform:translateY(1px) rotate(2deg);animation-timing-function:ease-out}100%{opacity:1;transform:translateY(0) rotate(0) scale(1)}}
 .portal-placeholder.is-hidden{visibility:hidden}
