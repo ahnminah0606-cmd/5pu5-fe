@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { configurationMatchesQuery, sortProviders, listFilterCount } from '../src/utils/providerListControls.js';
+import { configurationMatchesQuery, sortProviders, listFilterCount, unknownStockCount } from '../src/utils/providerListControls.js';
 
 test('product boundaries are inclusive and unknown prices survive only unrestricted price filters', () => {
   const row = { gpu_count: 2, memory_gb_per_gpu: 80, normalized_price_usd_per_gpu_hour: 4.49 };
@@ -23,4 +23,18 @@ test('filter badge counts groups rather than each changed boundary', () => {
   const ranges = { gpu_count: { min: 1, max: 8 }, price: { min: 0, max: 20 } };
   assert.equal(listFilterCount({ gpuCount: [1, 8], price: [0, 20], contractMonths: 'all' }, ranges), 0);
   assert.equal(listFilterCount({ gpuCount: [2, 4], price: [1, 10], contractMonths: '12' }, ranges), 3);
+});
+
+test('미확인 건수는 현재 계약·가격·수량 조건의 상품 구성 수이며 숨기기 전 응답으로 유지한다', () => {
+  const providers = [{ configurations: [
+    { availability: 'unknown', billing_type: 'on_demand', gpu_count: 1, normalized_price_usd_per_gpu_hour: 5 },
+    { availability: null, billing_type: 'reserved', contract_months: 12, gpu_count: 2, normalized_price_usd_per_gpu_hour: 3 },
+    { availability: 'in_stock', billing_type: 'reserved', contract_months: 12, gpu_count: 2, normalized_price_usd_per_gpu_hour: 3 },
+    { availability: 'unknown', billing_type: 'reserved', contract_months: 36, gpu_count: 8, normalized_price_usd_per_gpu_hour: 2 },
+  ] }];
+  assert.equal(unknownStockCount(providers, {}), 3);
+  assert.equal(unknownStockCount(providers, {}, 'on_demand'), 1);
+  assert.equal(unknownStockCount(providers, { contract_months: 12 }, 'reserved'), 1);
+  assert.equal(unknownStockCount(providers, { gpu_count_max: 2, price_min: 4 }), 1);
+  assert.equal(unknownStockCount(providers, { price_max: 0 }), 0);
 });

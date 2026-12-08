@@ -116,6 +116,10 @@ export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75
           if (result || failure || payload.format !== 'markdown' || typeof payload.answer !== 'string' || !payload.answer.trim()
             || !payload.data || payload.data.schema_version !== 1 || !statuses.includes(payload.data.status)
             || !Array.isArray(payload.data.rows)) throw invalid();
+          if (payload.data.status === 'needs_details' && (!Array.isArray(payload.data.missing_fields)
+            || !payload.data.missing_fields.length || payload.data.missing_fields.some(field => typeof field !== 'string' || !field.trim()))) {
+            throw Object.assign(new Error('AI가 확인할 조건이나 분석 결과를 보내지 못했어요. 질문을 다시 보내 주세요.'), { code: 'EMPTY_CLARIFICATION' });
+          }
           if (payload.memory_reset_reason != null && !['turn_limit', 'token_limit'].includes(payload.memory_reset_reason)) throw invalid();
           if (payload.conversation_id != null && !isConversationId(payload.conversation_id)) throw invalid();
           if (payload.conversation_id) conversation = payload.conversation_id;

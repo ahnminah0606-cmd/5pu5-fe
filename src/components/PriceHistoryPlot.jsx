@@ -4,7 +4,7 @@ import { chartPriceSeries, chartPriceOffer, formatChartPrice, chartDisplayCeilin
 import { historyPlotWindow } from '../utils/historyPeriod.js';
 import PriceHistoryTooltip from './PriceHistoryTooltip.jsx';
 import { historyLabelPositions } from '../utils/historyLabels.js';
-import { historyPath } from '../utils/historyCadence.js';
+import { historyPath, historyGaps } from '../utils/historyCadence.js';
 import { historyPlotLayout } from '../utils/historyPlotLayout.js';
 import { historyLineDash } from '../utils/historyLineStyle.js';
 const timestamp = date => Date.parse(`${date}T00:00:00Z`);
@@ -20,7 +20,7 @@ function HistorySeriesReveal({ entered, width, height, children }) {
   </g>;
 }
 
-export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 1, series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, independentReveal = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
+export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 1, series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, independentReveal = false, connectGaps = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
   const format = value => formatChartPrice(value, currency);
   const rawAxisWindow = historyPlotWindow(axisSeries, snapshotDate, months, interval);
   const rawAxisOffers = axisCurrentOffers;
@@ -114,6 +114,12 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
   }))), { scale: fontScale * 1.2, bottom: Math.min(plotBottom + 22, viewHeight - 40) });
   const renderLayer = lines => <>
     {lines.map(line => <g key={line.id} data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
+      {connectGaps && historyGaps(line.rows,interval).map((gap,index) => <g key={`${gap.before.date}:${gap.after.date}`} data-history-gap={index}
+        role="img" tabIndex="0" aria-label={`${line.label} · ${gap.firstMissing}~${gap.lastMissing} 관측 없음 · 점선 연결`}
+        onFocus={event=>setTooltip({offer:line.offer,gap,position:focusPosition(event),anchor:event.currentTarget})} onBlur={()=>setTooltip(null)}>
+        <path d={`M${x(gap.before.date)},${y(gap.before.median_price)} L${x(gap.after.date)},${y(gap.after.median_price)}`} fill="none" stroke={line.color} strokeWidth="1.6" strokeDasharray="3 5" strokeLinecap="round" opacity=".55" pointerEvents="none" />
+        <path d={`M${x(gap.before.date)},${y(gap.before.median_price)} L${x(gap.after.date)},${y(gap.after.median_price)}`} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke" />
+      </g>)}
       <path data-series-id={line.id} aria-label={line.label} d={path(line.rows)} fill="none" stroke={line.color} strokeWidth={line.favorite ? '2.2' : '2.6'} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={historyLineDash(line)} />
       {line.favorite && <path d={path(line.rows)} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke" />}
     </g>)}
@@ -135,7 +141,8 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
     '--history-current-font-size': `${12 * fontScale}px`,
   }}>
     <svg className="market-history-svg" viewBox={`0 0 ${viewWidth} ${viewHeight}`} data-agent-chart={JSON.stringify({ type:'history',title:description,currency,interval,timeZone,months,
-      series:filtered.map(line=>({label:line.label,rows:line.rows.map(row=>({date:row.date,median_price:row.median_price,x:x(row.date)/viewWidth}))})),
+      series:filtered.map(line=>({label:line.label,rows:line.rows.map(row=>({date:row.date,median_price:row.median_price,x:x(row.date)/viewWidth})),
+        ...(connectGaps?{gaps:historyGaps(line.rows,interval).map(gap=>({from:gap.firstMissing,to:gap.lastMissing,x1:x(gap.before.date)/viewWidth,x2:x(gap.after.date)/viewWidth}))}:{})})),
       currentOffers:currentOffers.map(offer=>({label:offer.aggregate==='provider'?`${offer.providerName} 현재 중앙값`:`${offer.providerName} ${offer.productName}`,price:offer.price,x:currentX(offer)/viewWidth})) })} role={currentOffers.length ? 'group' : 'img'} aria-label={description} aria-description="좌우 방향키로 날짜 탐색" tabIndex={marketDates.length ? 0 : undefined}
       onKeyDown={event => {
         if (!['ArrowLeft','ArrowRight','Home','End','Escape'].includes(event.key) || !marketDates.length) return;
@@ -156,6 +163,9 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
         const target = event.target.closest?.('[data-favorite-line]')?.getAttribute('data-favorite-line');
         const line = favorites.find(item => item.id === target && item.rows.length);
         if (line) {
+          const gapElement=event.target.closest?.('[data-history-gap]');
+          const gap=connectGaps && gapElement ? historyGaps(line.rows,interval)[Number(gapElement.getAttribute('data-history-gap'))] : null;
+          if(gap){setTooltip({offer:line.offer,gap,position});setHoverDate(null);return;}
           const row = line.rows.reduce((best, item) => Math.abs(x(item.date) - px) < Math.abs(x(best.date) - px) ? item : best, line.rows[0]);
           showOffer(line.offer, row, position); return;
         }

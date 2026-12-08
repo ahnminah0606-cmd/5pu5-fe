@@ -6,6 +6,11 @@ test('captures contract, actual observations, unit, cadence, zero and missing va
 test('partial horizontal selection excludes observations outside the selected dates',()=>{const s=chartCaptureText(data,{from:.4,to:.6});assert.ok(s.includes('2026-11-08'));assert.ok(!s.includes('2026-11-01'));assert.ok(!s.includes('2026-11-15'));});
 test('long history sampling retains first, last and extremes without inventing dates',()=>{const rows=Array.from({length:31},(_,i)=>({date:`2026-11-${String(i+1).padStart(2,'0')}`,median_price:i===14?100:i===20?-1:i,x:i/30}));const s=chartCaptureText({...data,series:[{label:'On-Demand',rows}]});for(const day of ['01','15','21','31'])assert.ok(s.includes(`2026-11-${day}:`));assert.ok(s.includes('31개 중 8개'));});
 test('distribution exports actual labels and counts in selected currency',()=>{const s=chartCaptureText({type:'distribution',title:'가격 분포',currency:'KRW',bins:[{label:'₩3,000–₩4,000',count:12},{label:'₩4,000–₩5,000',count:0}]});assert.ok(s.includes('₩3,000–₩4,000: 12개'));assert.ok(s.includes('₩4,000–₩5,000: 0개'));});
+test('점선 구간만 선택해도 관측 누락을 전달하고 중간 가격을 만들지 않는다',()=>{
+ const s=chartCaptureText({...data,series:[{label:'사업자 · Reserved · 1년',rows:[{date:'2026-11-25',median_price:6.4,x:.1},{date:'2026-11-29',median_price:6.95,x:.9}],gaps:[{from:'2026-11-26',to:'2026-11-28',x1:.1,x2:.9}]}]},{from:.3,to:.7});
+ assert.match(s,/2026-11-26~2026-11-28: 관측 없음/);assert.match(s,/점선은 앞뒤 관측 연결/);
+ assert.doesNotMatch(s,/2026-11-27:|\$6|선택 범위에 관측값 없음/);
+});
 test('selects observed series before limiting six, including a seventh-only observation',()=>{
  const series=Array.from({length:7},(_,i)=>({label:`선 ${i+1}`,rows:[{date:'2026-12-03',x:i===6?.8:.1,median_price:i+1}]}));
  const s=chartCaptureText({...data,series},{from:.7,to:.9});

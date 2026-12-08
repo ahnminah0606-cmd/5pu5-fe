@@ -35,19 +35,42 @@ test('빠른 수정은 직렬로 처리하고 마지막 구성을 저장한다',
   assert.deepEqual(store.getSnapshot(), { tabs: [], status: 'ready' });
 });
 
-test('GET 실패 시 서버를 덮어쓰지 않고 PUT 실패 후에는 최신 구성을 재시도한다', async () => {
+test('GET 실패 중에도 추가할 수 있고 복구 뒤 서버 탭을 보존하며 변경분만 합친다', async () => {
   let offline = true;
   const writes = [];
-  const store = createModelTabPreferences({ browserTabs, read: async () => {
-    if (offline) throw Error(); return { saved: true, gpu_models: ['H100'] };
+  const store = createModelTabPreferences({ browserTabs: ['B300'], read: async () => {
+    if (offline) throw Error(); return { saved: true, gpu_models: ['H200', 'B300'] };
   }, write: async tabs => { if (offline) throw Error(); writes.push(tabs); } });
-  await store.load(); store.change(['B300']);
-  assert.equal(store.getSnapshot().status, 'load-error');
+  await store.load(); store.change(['B300', 'H100']);
+  assert.deepEqual(store.getSnapshot(), { tabs: ['B300', 'H100'], status: 'load-error' });
+  assert.deepEqual(writes, []);
   offline = false; await store.retry();
-  offline = true; store.change([]); await tick();
+  assert.deepEqual(store.getSnapshot(), { tabs: ['H200', 'B300', 'H100'], status: 'ready' });
+  offline = true; store.change(['B300', 'H100']); await tick();
   assert.equal(store.getSnapshot().status, 'save-error');
   offline = false; await store.retry();
-  assert.deepEqual(writes, [[]]);
+  assert.deepEqual(writes, [['H200', 'B300', 'H100'], ['B300', 'H100']]);
+});
+test('조회 중 편집·재시도는 명시한 삭제·순서만 합치고 서버 전용 탭을 남긴다', async () => {
+  let finish;
+  const writes = [];
+  const store = createModelTabPreferences({ browserTabs: ['B300', 'H100', 'H200'],
+    read: () => new Promise(resolve => { finish = resolve; }), write: async tabs => writes.push(tabs) });
+  const loading = store.load();
+  store.change(['H200', 'B300', 'H100']);
+  store.change(['H200', 'B300']);
+  finish({ saved: true, gpu_models: ['GB200 NVL72', 'B300', 'H100', 'H200'] });
+  await loading;
+  assert.deepEqual(writes, [['GB200 NVL72', 'H200', 'B300']]);
+});
+test('효과 재시작 때 같은 저장소를 다시 읽을 수 있고 이전 요청은 반영하지 않는다', async () => {
+  const finishes = [], writes = [];
+  const store = createModelTabPreferences({ browserTabs, read: () => new Promise(resolve => finishes.push(resolve)), write: async tabs => writes.push(tabs) });
+  const first = store.load(); store.dispose(); const second = store.load();
+  finishes[0]({ saved: false, gpu_models: [] }); await first;
+  finishes[1]({ saved: true, gpu_models: ['H100'] }); await second;
+  store.change(['H100', 'B300']); await tick();
+  assert.deepEqual(writes, [['H100', 'B300']]);
 });
 
 test('로그아웃 뒤 이전 계정 GET이 끝나도 이관이나 상태 적용이 발생하지 않는다', async () => {

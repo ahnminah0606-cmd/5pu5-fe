@@ -1,3 +1,4 @@
+import { selectionQuestion } from './utils/selectionQuestion.js';
 import ToolDock, { useToolDock } from './components/ToolDock.jsx';
 // # 2026-11-05 | GPU 선택 상태와 양쪽 여백·스크롤 인덱스를 구성하는 메인 화면
 import { useEffect, useRef, useState } from 'react';
@@ -284,7 +285,7 @@ function DashboardApp() {
   function askAboutSelection(text, { sector = null, offeringKeys = [] } = {}) {
     const page = !dashboard ? '5PUS 서비스 소개' : workspace === 'cost' ? '원가 계산' : workspace === 'quotes' ? '견적' : workspace === 'picker' || workspace === 'comparison' ? '상품 비교' : 'GPU 시장 가격';
     setSelectionRequest({ id: crypto.randomUUID(), sector, excerpt: text, offeringKeys, page: agentPages[workspace] || null,
-      prompt: `선택한 화면을 설명해 주세요.\n\n${page} · ${selectedGpu} · ${display.currency}\n\n${text}` });
+      prompt: selectionQuestion({ text, page, model: selectedGpu, currency: display.currency, sector }) });
     if (!dashboard) showDashboard();
     requestTool('agent');
   }

@@ -23,3 +23,11 @@ export function listFilterCount(filters, ranges) {
     return count + Number(Boolean(bounds && filters[key] && !(filters[key][0] === bounds.min && filters[key][1] === bounds.max) && (filters[key][0] !== (key === 'price' && filters.currency === 'KRW' ? Math.floor(bounds.min) : bounds.min) || filters[key][1] !== (key === 'price' && filters.currency === 'KRW' ? Math.ceil(bounds.max) : bounds.max))));
   }, Number(filters.contractMonths !== 'all' && filters.contractMonths != null));
 }
+
+export const isUnknownStock = row => !['in_stock', 'out_of_stock', 'preorder', 'waitlist'].includes(row.availability);
+export function unknownStockCount(providers, query, billingType = 'all') {
+  return providers.reduce((count, provider) => count + (provider.configurations || []).filter(row =>
+    isUnknownStock(row) && (billingType === 'all' || row.billing_type === billingType)
+    && configurationMatchesQuery(row, query)
+    && (row.billing_type !== 'reserved' || query.contract_months == null || row.contract_months === query.contract_months)).length, 0);
+}

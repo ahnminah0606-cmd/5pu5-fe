@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { historyCadence, historyPath } from '../src/utils/historyCadence.js';
+import { historyCadence, historyPath, historyGaps } from '../src/utils/historyCadence.js';
 import { historyPlotWindow } from '../src/utils/historyPeriod.js';
 import { build } from 'esbuild';
 const compiled = await build({ entryPoints: ['src/services/priceApi.js'], bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent' });
@@ -44,4 +44,13 @@ test('일별 결측일에는 선을 끊고 같은 가격의 실제 관측은 유
   assert.equal(rows.length, 3);
   assert.equal(historyPath(rows, x, value => value, 'weekly'), 'M16,4 L17,4 L19,4');
   assert.equal(historyPath([], x, value => value, 'daily'), '');
+});
+test('누락 연결은 실제 앞뒤 관측만 참조하고 중간 가격이나 관측점을 생성하지 않는다',()=>{
+ const rows=[{date:'2026-11-25',median_price:6.4},{date:'2026-11-29',median_price:6.95},{date:'2026-11-30',median_price:6.95}];
+ const before=JSON.stringify(rows),gaps=historyGaps(rows,'daily');
+ assert.equal(gaps.length,1);assert.equal(gaps[0].before,rows[0]);assert.equal(gaps[0].after,rows[1]);
+ assert.equal(gaps[0].firstMissing,'2026-11-26');assert.equal(gaps[0].lastMissing,'2026-11-28');
+ assert.equal(JSON.stringify(rows),before);assert.equal(historyGaps(rows,'weekly').length,0);
+ assert.equal(historyGaps([{date:'2026-11-25',median_price:null},rows[1]],'daily').length,0);
+ assert.deepEqual(historyGaps([],'daily'),[]);
 });

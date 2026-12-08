@@ -13,7 +13,7 @@ function SeriesMark({ line }) {
     <circle cx="14" cy="6" r="3" fill="currentColor" />
   </svg>;
 }
-export default function PriceHistoryTooltip({ currency = 'USD', position, anchor, offer, row, date, interval = 'weekly', timeZone = 'UTC', marketRows = [] }) {
+export default function PriceHistoryTooltip({ currency = 'USD', position, anchor, offer, row, gap, date, interval = 'weekly', timeZone = 'UTC', marketRows = [] }) {
   const format = value => formatChartPrice(value, currency);
   const root = useRef(null);
   const [size, setSize] = useState({ width: 280, height: 160 });
@@ -22,7 +22,7 @@ export default function PriceHistoryTooltip({ currency = 'USD', position, anchor
   useLayoutEffect(() => {
     const rect = root.current.getBoundingClientRect();
     setSize({ width: rect.width, height: rect.height });
-  }, [offer?.id, row?.date, date, marketRows.length, offer?.logo, brokenLogo]);
+  }, [offer?.id, row?.date, gap?.firstMissing,gap?.lastMissing,date, marketRows.length, offer?.logo, brokenLogo]);
   // 키보드로 선택한 점은 페이지가 부드럽게 스크롤되는 동안에도 점 위를 따라감
   useLayoutEffect(() => {
     if (!anchor) { setAnchorPosition(null); return; }
@@ -50,11 +50,14 @@ export default function PriceHistoryTooltip({ currency = 'USD', position, anchor
         <SeriesMark line={{ key: offer.key || billingKeys[offer.billingType], favorite: true, offer, color: offer.color }} />
       </div>
       <div className="price-history-hover-spec">{offer.aggregate === 'provider'
-        ? `${offer.billingType === 'all' ? '전체 계약' : billing[offer.billingType]}${offer.contractMonths ? ` · ${contractTermLabel(offer.contractMonths)}` : ''} · 상품 ${row?.offering_count ?? offer.sampleCount}개 기준`
+        ? `${offer.billingType === 'all' ? '전체 계약' : billing[offer.billingType]}${offer.contractMonths ? ` · ${contractTermLabel(offer.contractMonths)}` : ''}${gap ? '' : ` · 상품 ${row?.offering_count ?? offer.sampleCount ?? '—'}개 기준`}`
         : <>{offer.gpuCount}장{offer.memory == null ? '' : ` · ${offer.memory}GB/장`} · {billing[offer.billingType]}{offer.contractMonths ? ` · ${contractTermLabel(offer.contractMonths)}` : ''}</>}</div>
-      <div className="price-history-hover-price"><span>{offer.aggregate === 'provider'
+      {gap ? <div className="price-history-gap-explanation"><strong>{gap.firstMissing} – {gap.lastMissing} 관측 없음</strong>
+        <p>점선은 앞뒤 실제 관측을 연결한 선입니다.</p>
+        <p>{gap.before.date}: {format(gap.before.median_price)}<br/>{gap.after.date}: {format(gap.after.median_price)}</p>
+      </div> : <div className="price-history-hover-price"><span>{offer.aggregate === 'provider'
         ? row ? `${row.date} 중앙값` : '현재 중앙값'
-        : row ? `${row.date} ${interval === 'daily' ? '일별' : '주간'} 단가` : '현재 단가'}</span><strong>{format(row?.median_price ?? offer.price)}</strong></div>
+        : row ? `${row.date} ${interval === 'daily' ? '일별' : '주간'} 단가` : '현재 단가'}</span><strong>{format(row?.median_price ?? offer.price)}</strong></div>}
       <small>{currency} / GPU 1장 / 1시간</small>
       {row && <small>{timeZone === 'Asia/Seoul' ? '한국 날짜 기준' : 'UTC 기준'}</small>}
       {offer.listingStatus === 'delisted' && <small>목록에서 내려감{offer.fetchedAt ? ` · ${lastCheckedLabel(offer.fetchedAt)}` : ''}</small>}

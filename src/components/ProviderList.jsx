@@ -2,7 +2,7 @@ import './provider-search.css';
 import ProviderListFilter from './ProviderListFilter.jsx';
 import { configurationPrice, displayPrice } from '../utils/priceCurrency.js';
 import StockIndicator from './StockIndicator.jsx';
-import { configurationMatchesQuery, sortProviders, listFilterCount } from '../utils/providerListControls.js';
+import { configurationMatchesQuery, sortProviders, listFilterCount, unknownStockCount, isUnknownStock } from '../utils/providerListControls.js';
 import FavoriteSyncNotice from './FavoriteSyncNotice.jsx';
 // # 2026-11-10 | 사업자 가격순 목록과 10개씩 더보기 표시
 import usePriceData from '../hooks/usePriceData.js';
@@ -88,7 +88,14 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
   const allPriceState = usePriceData('providers', providerPriceQuery(model, listFilters, selectedTab, false), { enabled: metadataReady });
   const hasStockData = allPriceState.status === 'success'
     && (allPriceState.data || []).some(provider => knownStatuses.includes(provider.status));
-  const hideUnknown = hasStockData && stockSelection.key === conditionKey && stockSelection.hidden;
+  const unhiddenProviders = priceDataMode === 'demo'
+    ? demoDistributionProviders(allPriceState.data || [], distributionSelection ? { ...distributionSelection, billingType: selectedTab } : null)
+    : allPriceState.data || [];
+  const unknownCount = allPriceState.status === 'success' ? unknownStockCount(
+    unhiddenProviders.filter(provider => normalizeName(provider.name).includes(searchTerm)),
+    providerPriceQuery(model, listFilters, selectedTab, false), selectedTab) : null;
+  const showStockToggle = hasStockData || unknownCount > 0;
+  const hideUnknown = showStockToggle && stockSelection.key === conditionKey && stockSelection.hidden;
   const query = { ...providerPriceQuery(model, listFilters, selectedTab, hideUnknown), currency:display.currency };
   // 재고 미확인 상품 제외 후 회사 시작가·구성 개수는 PRICE-003의 동일 응답을 사용한다.
   const knownPriceState = usePriceData('providers', query, { enabled: metadataReady && hideUnknown });
@@ -100,7 +107,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
   // 렌더링·개수·가격순 정렬은 같은 상품 구성을 기준으로 한다. 문의 가격도 보존한다.
   const providers = responseProviders.flatMap(provider => {
     const configurations = (provider.configurations || []).filter(row => (selectedTab === 'all' || row.billing_type === selectedTab)
-      && (!hideUnknown || row.availability !== 'unknown')
+      && (!hideUnknown || !isUnknownStock(row))
       && configurationMatchesQuery(row, query)
       && (row.billing_type !== 'reserved' || query.contract_months == null || row.contract_months === query.contract_months));
     if (!configurations.length) return [];
@@ -215,8 +222,8 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
           <input type="search" aria-label="사업자명 검색" placeholder="사업자명 검색" value={providerSearch} onChange={event => setProviderSearch(event.target.value)} />
           {providerSearch && <button type="button" aria-label="사업자 검색 지우기" onClick={() => setProviderSearch('')}>×</button>}
         </div>
-      {hasStockData && <Button variant="ghost" className="provider-stock-toggle" aria-pressed={hideUnknown}
-        onClick={() => setStockSelection({ key: conditionKey, hidden: !hideUnknown })}>재고 미확인 숨기기</Button>}
+      {showStockToggle && <Button variant="ghost" className="provider-stock-toggle" aria-pressed={hideUnknown}
+        onClick={() => setStockSelection({ key: conditionKey, hidden: !hideUnknown })}>{hideUnknown ? '재고 미확인 숨김' : '재고 미확인 숨기기'}{unknownCount != null ? ` (${unknownCount}건)` : ''}</Button>}
       </div>
     </div>
     {searchTerm && state.status === 'success' && <p className="provider-search-count" role="status" aria-live="polite">검색 결과 {visibleProviders.length}곳</p>}

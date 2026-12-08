@@ -28,6 +28,7 @@
 }
 :root[data-theme="dark"] .portal-brand-wordmark { filter: invert(1); }
 .portal-search {
+  --portal-arrival-duration: 3.230769s; /* 기존 4.2초의 1.3배속 */
   --icon-column: 46px;
   --content-inset: 25px;
   --column-gap: 18px;
@@ -83,9 +84,9 @@
 
 /* 굴러오기·비행·착지 후 쉬는 시간은 유지하고, 일어나는 구간만 1.5배 빠르게. */
 .portal-mascot{position:relative;display:grid;place-items:center;flex:0 0 var(--icon-column);width:var(--icon-column);height:48px;padding:0;border:0;background:transparent;--run-start:clamp(-440px,-35vw,-110px)}
-.portal-runner{display:block;width:46px;height:46px;transform-origin:center;animation:portal-roll-arrive 4.2s linear both;pointer-events:none}
-.portal-cat{display:block;width:100%;height:100%;overflow:visible;transform-origin:center 85%;animation:portal-splat 4.2s both}
-.portal-pebble{position:absolute;left:-80px;bottom:6px;width:4px;height:4px;border-radius:50%;background:#909198;pointer-events:none;animation:portal-pebble-fade 4.2s both}
+.portal-runner{display:block;width:46px;height:46px;transform-origin:center;animation:portal-roll-arrive var(--portal-arrival-duration) linear both;pointer-events:none}
+.portal-cat{display:block;width:100%;height:100%;overflow:visible;transform-origin:center 85%;animation:portal-splat var(--portal-arrival-duration) both}
+.portal-pebble{position:absolute;left:-80px;bottom:6px;width:4px;height:4px;border-radius:50%;background:#909198;pointer-events:none;animation:portal-pebble-fade var(--portal-arrival-duration) both}
 @keyframes portal-roll-arrive{
   0%{opacity:0;transform:translate(var(--run-start),0) rotate(-720deg)}
   1.857%{opacity:1;transform:translate(var(--run-start),0) rotate(-720deg)}
@@ -152,3 +153,11 @@ html:has(.gpu-room-intro[open]) .portal-mascot :is(.portal-runner,.portal-cat,.p
 .portal-suggestions button[aria-selected="true"] {
   background: var(--theme-soft);
 }
+
+/* Each placeholder glyph falls just after the mascot's 58% landing impact. */
+.portal-placeholder{position:absolute;left:calc(var(--content-inset) + var(--icon-column) + var(--column-gap));top:50%;transform:translateY(-50%);display:flex;color:#85858f;font-size:16px;line-height:24px;pointer-events:none;text-align:left}
+.portal-placeholder>span{display:inline-block;animation:portal-letter-drop .68s linear both;animation-delay:calc(var(--portal-arrival-duration) * .58 + var(--letter-delay))}
+@keyframes portal-letter-drop{0%{opacity:0;transform:translateY(var(--letter-height)) rotate(var(--letter-tilt));animation-timing-function:cubic-bezier(.65,0,1,.55)}5%{opacity:1}65%{opacity:1;transform:translateY(2px) rotate(5deg) scale(1.06,.84);animation-timing-function:ease-out}79%{transform:translateY(-9px) rotate(-4deg) scale(.97,1.03);animation-timing-function:ease-in}90%{transform:translateY(1px) rotate(2deg);animation-timing-function:ease-out}100%{opacity:1;transform:translateY(0) rotate(0) scale(1)}}
+.portal-placeholder.is-hidden{visibility:hidden}
+html:has(.gpu-room-intro[open]) .portal-placeholder>span{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.portal-placeholder>span{animation:none;transform:none;opacity:1}}

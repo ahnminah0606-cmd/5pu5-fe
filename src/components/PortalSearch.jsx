@@ -56,7 +56,7 @@ export default function PortalSearch({models,onModel,onAsk,onCost}){
    <button className="portal-mascot" type="button" aria-label="오푸냥이와 대화하기" onClick={()=>onAsk(value.trim())}>
     <span className="portal-pebble" aria-hidden="true"/><span className="portal-runner"><svg className="portal-cat" viewBox="160 78 160 160" width="46" height="46" aria-hidden="true"><g transform="translate(88 0)"><g transform="translate(30.4 54) scale(.8)"><g fill="#16181c"><rect className="portal-leg portal-leg-left" x="118" y="180" width="18" height="25" rx="6"/><rect className="portal-leg portal-leg-right" x="174" y="180" width="18" height="25" rx="6"/><rect x="90" y="66" width="124" height="124" rx="18"/><rect x="110" y="55" width="17" height="28" rx="6"/><rect x="177" y="55" width="17" height="28" rx="6"/></g><g stroke="#16181c" strokeWidth="5" strokeLinecap="round"><path d="M68 115H96M208 115H236"/><path d="M68 128H96M208 128H236"/><path d="M68 141H96M208 141H236"/></g><g fill="#fff"><ellipse cx="135" cy="123" rx="4.5" ry="8.5"/><ellipse cx="170" cy="123" rx="4.5" ry="8.5"/></g></g></g></svg></span>
    </button>
-   <input role="combobox" aria-label="GPU 모델 검색 또는 오푸냥이에게 질문" placeholder="제품명"
+   <input role="combobox" aria-label="GPU 모델 검색 또는 오푸냥이에게 질문" placeholder=" "
      aria-autocomplete="list" aria-expanded={expanded} aria-controls={expanded ? listId : undefined}
      aria-activedescendant={expanded && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
      value={value} onChange={event => {
@@ -65,6 +65,7 @@ export default function PortalSearch({models,onModel,onAsk,onCost}){
        setOpen(true);
      }} onFocus={() => setOpen(true)} onBlur={closeSuggestions} onKeyDown={handleKeyDown}
      maxLength={4000} autoComplete="off" />
+   <span className={`portal-placeholder${value ? ' is-hidden' : ''}`} aria-hidden="true">{[...'제품명'].map((letter, index) => <span key={index} style={{ '--letter-delay': `${[0, .11, .25][index]}s`, '--letter-height': `${[-115, -145, -125][index]}px`, '--letter-tilt': `${[-18, 16, -12][index]}deg` }}>{letter}</span>)}</span>
    <button className="portal-submit" type="submit" aria-label="검색" disabled={!value.trim()}>
     <Search size={22} strokeWidth={1.8} aria-hidden="true" />
    </button>
