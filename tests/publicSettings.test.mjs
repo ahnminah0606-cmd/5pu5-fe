@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { resolvePublicSettings } from '../src/services/publicSettings.js';
 
 test('빈 ConfigMap은 기존 Vite 기본값과 로컬 데모를 유지한다', () => {
-  assert.deepEqual(resolvePublicSettings(), { priceDataMode: 'demo', priceApiBaseUrl: '', agentMode: 'demo', agentEndpoint: '', agentDemoWorkspace: false, costApiEnabled: false, costApiBaseUrl: '/api/v1', authEnabled: false, authApiBaseUrl: '/api/v1' });
+  assert.deepEqual(resolvePublicSettings(), { priceDataMode: 'demo', priceApiBaseUrl: '', agentMode: 'demo', agentEndpoint: '', agentDemoWorkspace: false, agentWorkspaceEnabled: false, costApiEnabled: false, costApiBaseUrl: '/api/v1', authEnabled: false, authApiBaseUrl: '/api/v1' });
   const settings = resolvePublicSettings({}, { VITE_PRICE_DATA_MODE: 'api', VITE_PRICE_API_BASE_URL: '/local/prices', VITE_AGENT_MODE: '', VITE_AGENT_ENDPOINT: '/chat', VITE_COST_API_ENABLED: 'true', VITE_COST_API_BASE_URL: '/local/cost', VITE_AUTH_API_BASE_URL: '/local/auth' });
   assert.equal(settings.priceDataMode, 'api'); assert.equal(settings.agentMode, 'api');
   assert.equal(settings.costApiBaseUrl, '/local/cost'); assert.equal(settings.authApiBaseUrl, '/local/auth'); assert.equal(settings.authEnabled, true);
@@ -21,4 +21,11 @@ test('실제 원가·채팅은 인증을 사용하며 잘못된 모드·켜짐 �
   assert.equal(resolvePublicSettings({ costApiEnabled: 'true', authEnabled: 'false' }).authEnabled, true);
   assert.equal(resolvePublicSettings({ agentMode: 'api', authEnabled: 'false' }).authEnabled, true);
   for (const config of [{ costApiEnabled: 'yes' }, { authEnabled: 'TRUE' }, { priceDataMode: 'unknown' }, { agentMode: 'unknown' }]) assert.throws(() => resolvePublicSettings(config), /배포 설정/);
+});
+
+test('운영 AI 화면 동작은 지원 버전 확인 뒤 명시적으로 켠다', () => {
+  assert.equal(resolvePublicSettings({ agentMode: 'api' }).agentWorkspaceEnabled, false);
+  assert.equal(resolvePublicSettings({ agentWorkspaceEnabled: 'true' }).agentWorkspaceEnabled, true);
+  assert.equal(resolvePublicSettings({ agentWorkspaceEnabled: 'false' }, { VITE_AGENT_WORKSPACE_ENABLED: 'true' }).agentWorkspaceEnabled, false);
+  assert.throws(() => resolvePublicSettings({ agentWorkspaceEnabled: 'yes' }), /배포 설정/);
 });

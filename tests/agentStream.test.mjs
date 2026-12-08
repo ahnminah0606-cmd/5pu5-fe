@@ -164,3 +164,18 @@ test('ingress 401 뒤 새 토큰을 받으면 같은 질문을 한 번만 다시
   const denied = createAgentStream({ requireAuth: true, getAccessToken: () => token, onUnauthorized: value => { invalidated = value; }, renewAccessToken, fetchImpl: async () => { count++; return new Response('', { status: 401 }); } });
   await assert.rejects(denied({ endpoint: '/api/v1/chat/stream', message: '질문' }), err => err.status === 401); assert.equal(count, 2); assert.equal(invalidated, 'new');
 });
+
+test('이전 운영 AI에는 화면 필드를 빼고 대화와 질문을 유지하며 새 AI 연결은 명시적으로 켠다', async () => {
+  const bodies = [];
+  const stream = createAgentStream({ fetchImpl: async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return response(wire(events));
+  } });
+  const viewContext = { page: 'prices', filters: { model: 'B300' } };
+  const options = { endpoint: '/chat', message: 'B300 가격 알려 줘', conversationId: rid, viewContext };
+  const oldReply = await stream({ ...options, workspaceEnabled: false });
+  assert.deepEqual(bodies[0], { message: options.message, conversation_id: rid });
+  assert.equal(oldReply.answer, '한글 답변');
+  await stream({ ...options, workspaceEnabled: true });
+  assert.deepEqual(bodies[1], { message: options.message, conversation_id: rid, view_context: viewContext });
+});

@@ -9,7 +9,7 @@ const streamChat = createAgentStream({ requireAuth: true, getAccessToken: authSe
 
 export async function sendAgentMessage({ message, context, conversationId = null, newConversation = false, viewContext = null, signal, onEvent }) {
   await getRuntimeConfig();
-  const { agentEndpoint: endpoint, agentMode: mode, agentDemoWorkspace } = getPublicSettings();
+  const { agentEndpoint: endpoint, agentMode: mode, agentDemoWorkspace, agentWorkspaceEnabled } = getPublicSettings();
   if (mode === 'demo') {
     // 데모 답변은 대화 ID를 서버에 남기지 않는다. 화면 동작은 agentDemoWorkspace를 켰을 때만 흉내 낸다.
     const { sendDemoMessage } = await import('./demoAgent.js');
@@ -17,7 +17,7 @@ export async function sendAgentMessage({ message, context, conversationId = null
   }
   if (mode !== 'api' || !endpoint) throw new Error('채팅 API 연결 설정을 확인해 주세요.');
   // 대화 이력과 화면 필터 원문(context)은 보내지 않는다(서버가 400으로 거부). 화면 상태는 view_context 계약으로만 보낸다.
-  return streamChat({ endpoint, message, conversationId, newConversation, viewContext, signal, onEvent });
+  return streamChat({ endpoint, message, conversationId, newConversation, viewContext, workspaceEnabled: agentWorkspaceEnabled, signal, onEvent });
 }
 
 // GET /api/v1/chat/history 검증. 실패·중단 턴은 질문에만 status가 붙는다. 근거·추천·화면 동작은 이력에 없다.

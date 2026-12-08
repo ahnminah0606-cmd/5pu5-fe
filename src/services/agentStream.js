@@ -42,9 +42,9 @@ export function sourcesFromEvidence(data) {
 }
 
 export function createAgentStream({ fetchImpl = globalThis.fetch, timeoutMs = 75000, getAccessToken = () => null, onUnauthorized = () => {}, renewAccessToken = async () => null, requireAuth = false } = {}) {
-  return async function streamChat({ endpoint, message, conversationId = null, newConversation = false, viewContext = null, signal, onEvent = () => {} }) {
+  return async function streamChat({ endpoint, message, conversationId = null, newConversation = false, viewContext = null, workspaceEnabled = true, signal, onEvent = () => {} }) {
     if (typeof message !== 'string' || !message.trim() || Array.from(message.trim()).length > 4000) throw new Error('질문은 1~4000자로 입력해 주세요.');
-    const body = JSON.stringify(chatRequestBody({ message, conversationId, newConversation, viewContext }));
+    const body = JSON.stringify(chatRequestBody({ message, conversationId, newConversation, viewContext: workspaceEnabled ? viewContext : null }));
     if (signal?.aborted) throw abortError();
     let token = getAccessToken();
     if (requireAuth && !token) {
