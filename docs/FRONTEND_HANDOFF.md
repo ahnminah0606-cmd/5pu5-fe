@@ -1,3 +1,5 @@
+**2026-12-08 UnpricedOffer 수량 미확인 확인:** AI dev 732f851의 UnpricedOffer.gpu_count는 int 또는 null이며 answer.md.j2가 null을 ‘수량 미확인’, 명시된 수량을 ‘8장’처럼 출력한다. FE SSE는 data.unpriced_offers의 null과 Markdown 답변을 변환 없이 보존하고 표시하므로 별도 카드나 1장 기본값을 추가하지 않는다. 한글 바이트 분할 SSE와 Markdown 본문 표시 회귀 테스트 2개를 추가했고 관련 24개 테스트를 통과했다. 실제 운영에서 새 응답을 받는지는 AI 배포와 별개다. FE 실행 코드·Sites 빌드는 바뀌지 않았다.
+
 **2026-12-08 운영 AI 호환:** 현재 infra AI 이미지 afdaf0a는 view_context 없는 계약이다. 운영 배포용 브랜치에 agentWorkspaceEnabled 기본 false를 추가해 질문·대화 ID는 유지하고 미지원 화면 필드를 보내지 않는다. 지원 AI(dfbc877 이후) 운영 배포 후 런타임 agentWorkspaceEnabled를 true로 켠다. 데모 화면 동작은 기존 agentDemoWorkspace를 사용한다. 깨끗한 CI checkout의 테스트 준비에 node_modules/.cache 생성을 추가했다.
 
 **2026-12-08 main 반영 준비:** 사용자 요청으로 뉴짭2 최신 UI와 통합 기능(35f7ad5)을 운영에 반영한다. 별도 feat/opunyang-main-release-20261208 브랜치에서 public/runtime-config.json을 {}로 되돌려 이미지의 API 기본값과 infra 운영 설정을 사용한다. 기존 feat/opunyang-preview-integration 및 뉴짭2 데모 설정은 바꾸지 않는다. 실제 배포 상태는 FE main 이미지 발행과 infra 배포 PR/워크플로 완료 여부로 따로 확인한다.

@@ -6,6 +6,13 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { remarkAgentSupportingDetails } from '../src/utils/agentSupportingDetails.js';
 const render = text => renderToStaticMarkup(React.createElement(ReactMarkdown,{remarkPlugins:[remarkGfm,remarkAgentSupportingDetails],skipHtml:true},text));
+test('가격 미공개 상품의 수량 미확인 문구와 명시된 장수는 답변 본문에 유지된다', () => {
+ const html = render('**시간당 비교가가 없는 상품** · 2건 (가격 통계 제외)\n\n- Provider / H100 · 수량 미확인 · 개별 견적\n- Provider / H200 · 8장 · 개별 견적\n\n**근거**\n출처 확인');
+ assert.match(html, /H100 · 수량 미확인/);
+ assert.match(html, /H200 · 8장/);
+ assert.ok(html.indexOf('수량 미확인') < html.indexOf('<details>'));
+ assert.doesNotMatch(html, /null장|None장|undefined장|H100 · 1장/);
+});
 test('근거와 한계만 하나로 접고 가격표·결론은 본문에 남긴다',()=>{
  const html=render('## 요약\n가격은 $5입니다.\n\n|상품|가격|\n|---|---|\n|테스트|$5|\n\n## 근거\n- [공식 출처](https://example.com)\n\n## 한계\n리전은 미확인입니다.\n\n## 결론\n조건을 확인해 주세요.');
  assert.equal((html.match(/<details>/g)||[]).length,1);

@@ -82,6 +82,19 @@ test('근거 부족도 정상 완료이며 가격 문자열·null은 변환하�
   assert.equal(reply.sources[0].title,'P · G');
   assert.deepEqual(sourcesFromEvidence({rows:[{source_url:'javascript:alert(1)'},null]}),[]);
 });
+test('UnpricedOffer의 미확인 수량은 null로 보존하고 AI의 수량 표시를 그대로 전달한다', async () => {
+  const unpriced = count => ({ provider: 'Provider', product: 'H100', gpu_count: count,
+    billing_type: 'custom', contract_months: null, region: null,
+    availability_label: '실시간 재고 미확인', source_url: 'https://example.com/quote', fetched_at: '2026-12-08' });
+  for (const [count, label] of [[null, '수량 미확인'], [8, '8장']]) {
+    const data = { ...evidence, status: 'insufficient_collected_evidence', unpriced_offers: [unpriced(count)] };
+    const answer = `**시간당 비교가가 없는 상품**\n\n- Provider / H100 · ${label} · 개별 견적`;
+    const reply = await run([['result', { ...result, answer, data }], ['done', { outcome: 'completed' }]], undefined, 1);
+    assert.equal(reply.evidence.unpriced_offers[0].gpu_count, count);
+    assert.equal(reply.answer, answer);
+    assert.doesNotMatch(reply.answer, /null장|None장|undefined장/);
+  }
+});
 test('Spring 응답은 HTTP와 success 모두 확인하고 상세 오류 유지',async()=>{
   assert.deepEqual(await readApiResponse(new Response(JSON.stringify({success:true,data:[]}))),[]);
   for(const status of [200,400]) {
