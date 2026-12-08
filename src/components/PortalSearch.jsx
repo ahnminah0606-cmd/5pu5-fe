@@ -1,0 +1,104 @@
+import {useId, useState} from 'react';
+import {Search} from 'lucide-react';
+import './portal-search.css';
+export default function PortalSearch({models,onModel,onAsk}){
+ const [value, setValue] = useState('');
+ const [open, setOpen] = useState(false);
+ const [activeIndex, setActiveIndex] = useState(-1);
+ const listId = useId();
+ const query = value.trim().toLowerCase();
+ const prefixes = query ? models.filter(model => model.toLowerCase().startsWith(query)) : [];
+ const matches = prefixes.length || query.length < 2
+   ? prefixes
+   : models.filter(model => model.toLowerCase().includes(query));
+ const expanded = open && matches.length > 0;
+
+ function closeSuggestions() {
+   setOpen(false);
+   setActiveIndex(-1);
+ }
+ function selectModel(model) {
+   setValue(model);
+   closeSuggestions();
+   onModel(model);
+ }
+ function submit(event) {
+   event.preventDefault();
+   if (!query) return;
+   const model = matches[activeIndex] ?? matches[0];
+   if (model) {
+     selectModel(model);
+   } else {
+     closeSuggestions();
+     onAsk(value.trim());
+   }
+ }
+ function handleKeyDown(event) {
+   if (event.nativeEvent.isComposing) return;
+   if (event.key === 'Escape') {
+     closeSuggestions();
+     return;
+   }
+   if (!matches.length || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+   event.preventDefault();
+   setOpen(true);
+   const last = matches.length - 1;
+   setActiveIndex(index => event.key === 'ArrowDown'
+     ? (index + 1) % matches.length
+     : (index <= 0 ? last : index - 1));
+ }
+ return <div id="search-home" className="portal-home" aria-label="5PUS 검색과 바로가기">
+  <div className="portal-brand">
+   <img className="portal-brand-wordmark" src="/assets/5PUS-master.svg" width="2400" height="1000" alt="5PUS" />
+   <img className="portal-brand-hat" src="/assets/story/santa-cap.png" width="420" height="306" alt="" />
+  </div>
+  <form className="portal-search" role="search" onSubmit={submit}>
+   <button className="portal-mascot" type="button" aria-label="오푸냥이와 대화하기" onClick={()=>onAsk(value.trim())}>
+    <span className="portal-pebble" aria-hidden="true"/><span className="portal-runner"><svg className="portal-cat" viewBox="160 78 160 160" width="46" height="46" aria-hidden="true"><g transform="translate(88 0)"><g transform="translate(30.4 54) scale(.8)"><g fill="#16181c"><rect className="portal-leg portal-leg-left" x="118" y="180" width="18" height="25" rx="6"/><rect className="portal-leg portal-leg-right" x="174" y="180" width="18" height="25" rx="6"/><rect x="90" y="66" width="124" height="124" rx="18"/><rect x="110" y="55" width="17" height="28" rx="6"/><rect x="177" y="55" width="17" height="28" rx="6"/></g><g stroke="#16181c" strokeWidth="5" strokeLinecap="round"><path d="M68 115H96M208 115H236"/><path d="M68 128H96M208 128H236"/><path d="M68 141H96M208 141H236"/></g><g fill="#fff"><ellipse cx="135" cy="123" rx="4.5" ry="8.5"/><ellipse cx="170" cy="123" rx="4.5" ry="8.5"/></g></g></g></svg></span>
+   </button>
+   <input role="combobox" aria-label="GPU 모델 검색 또는 오푸냥이에게 질문" placeholder="제품명"
+     aria-autocomplete="list" aria-expanded={expanded} aria-controls={expanded ? listId : undefined}
+     aria-activedescendant={expanded && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
+     value={value} onChange={event => {
+       setValue(event.target.value);
+       setActiveIndex(-1);
+       setOpen(true);
+     }} onFocus={() => setOpen(true)} onBlur={closeSuggestions} onKeyDown={handleKeyDown}
+     maxLength={4000} autoComplete="off" />
+   <button className="portal-submit" type="submit" aria-label="검색" disabled={!value.trim()}>
+    <Search size={22} strokeWidth={1.8} aria-hidden="true" />
+   </button>
+   {expanded && <div className="portal-suggestions" id={listId} role="listbox" aria-label="추천 GPU 모델">
+     {matches.map((model, index) => {
+       const start = model.toLowerCase().indexOf(query);
+       return <button type="button" key={model} id={`${listId}-${index}`} role="option"
+         tabIndex={-1} aria-selected={index === activeIndex} aria-label={model}
+         onMouseDown={event => event.preventDefault()} onClick={() => selectModel(model)}>
+         <Search size={19} aria-hidden="true" />
+         <span>{model.slice(0, start)}<strong>{model.slice(start, start + query.length)}</strong>{model.slice(start + query.length)}</span>
+       </button>;
+     })}
+   </div>}
+  </form>
+  <nav className="portal-shortcut-row" aria-label="바로가기">
+   <a href="#price-history" aria-label="가격 대시보드 바로가기" title="가격 대시보드">
+    <svg viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true">
+     <rect x="4" y="21" width="5" height="7" rx="1.5" fill="currentColor" opacity=".4" />
+     <rect x="13" y="16" width="5" height="12" rx="1.5" fill="currentColor" opacity=".72" />
+     <rect x="22" y="12" width="5" height="16" rx="1.5" fill="currentColor" />
+     <path d="M5 16.5 13 10a2 2 0 0 1 2-.3l2.8 1a2 2 0 0 0 2-.3L26 5" stroke="#111" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+     <circle cx="26" cy="5" r="2.5" fill="#111" />
+    </svg>
+   </a>
+   <a href="#gpu-news" aria-label="GPU 뉴스 바로가기" title="GPU 뉴스">
+    <svg viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true">
+     <g stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M27 27H7a3 3 0 0 1-3-3V5h20v19a3 3 0 0 0 6 0V10h-6" />
+      <path d="M8 10h12M17 15h3M17 19h3M8 23h12" />
+     </g>
+     <rect x="8" y="14" width="7" height="6" rx="1.2" fill="currentColor" />
+    </svg>
+   </a>
+  </nav>
+ </div>;
+}

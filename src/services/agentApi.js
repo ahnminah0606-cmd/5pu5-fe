@@ -11,7 +11,7 @@ export async function sendAgentMessage({ message, context, signal, onEvent }) {
   const { agentEndpoint: endpoint, agentMode: mode } = getPublicSettings();
   if (mode === 'demo') {
     const { sendDemoMessage } = await import('./demoAgent.js');
-    return sendDemoMessage({ message, context, signal });
+    return sendDemoMessage({ message, context, signal, onEvent });
   }
   if (mode !== 'api' || !endpoint) throw new Error('채팅 API 연결 설정을 확인해 주세요.');
   // 대화 이력·context·conversation_id는 실제 요청에 보내지 않음 (422 방지)

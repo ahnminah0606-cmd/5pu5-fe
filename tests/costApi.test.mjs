@@ -64,6 +64,17 @@ test('퍼센트 소수 네 자리는 API 비율 소수 여섯 자리로 보내 �
   assert.equal(costCalculateRequest({ ...draft, availability: '98.12345' }).valid, false);
 });
 
+test('PATCH는 해당 기록 경로에 변경 필드만 보내고 서버 전략·가격·warnings를 돌려준다', async()=>{
+ const calls=[];
+ const record={calculation_id:12,label:'기록',selected_strategy:'custom',selected_price_krw:15000,result:{...result,warnings:[{code:'CHECK',field:null,message:'확인'}]}};
+ const api=createCostApi({getAccessToken:()=> 'token',fetchImpl:async(url,options)=>{calls.push({url,options});return response(record);}});
+ const actual=await api.patch(12,{selected_strategy:'custom',selected_price_krw:15000});
+ assert.equal(calls[0].url,'/api/v1/me/cost-calculations/12');assert.equal(calls[0].options.method,'PATCH');
+ assert.deepEqual(JSON.parse(calls[0].options.body),{selected_strategy:'custom',selected_price_krw:15000});
+ assert.equal(calls[0].options.headers.Authorization,'Bearer token');assert.deepEqual(actual,record);
+ await assert.rejects(api.patch('../bad',{label:'x'}));assert.equal(calls.length,1);
+});
+
 test('계산·저장·기록 상세의 code/field/message 경고를 보존하고 이전 응답은 빈 목록으로 읽는다', async () => {
   const warnings = [
     { code: 'MONTHLY_OPEX_NOT_ENTERED', field: 'monthly_opex.labor_krw', message: '운영인건비를 확인해 주세요.' },

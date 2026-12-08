@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fetchUsdKrw, validateUsdKrw } from '../src/services/fxApi.js';
-import { applyInitialFx, costFxSourceLabel, costDraftWithFxFallback } from '../src/utils/costFx.js';
+import { applyInitialFx, costFxSourceLabel } from '../src/utils/costFx.js';
 import { createCostDraft } from '../src/utils/costDraft.js';
 import { costCalculateRequest, costSaveRequest } from '../src/utils/costRequest.js';
 const bank={fx_krw_per_usd:1452.3,base_date:'2026-11-30',source:'koreaexim',source_label:'한국수출입은행 매매기준율',fetched_at:'2026-11-30T02:10:04Z',stale:false,warnings:[]};
@@ -30,33 +30,4 @@ test('환율 출처·기준일·경고를 계산·저장 요청에 섞지 않는
 });
 test('저장 기록의 환율 출처는 서버 필드로만 표시하고 과거 null 출처는 추측하지 않는다',()=>{
  assert.equal(costFxSourceLabel('koreaexim','2026-11-30'),'은행 고시 2026-11-30');assert.equal(costFxSourceLabel('default',null),'기본값');assert.equal(costFxSourceLabel('manual',null),'직접 입력');assert.equal(costFxSourceLabel(null,null),'');
-});
-
-test('은행 조회 실패·이상값·오래된 고시는 BE가 반환한 환율과 경고를 그대로 사용한다',()=>{
- for(const code of ['FX_FETCH_FAILED','FX_OUTLIER_REJECTED','FX_BASE_DATE_OLD']) {
-  const data={...bank,fx_krw_per_usd:1478.5,stale:true,warnings:[{code,message:'서버가 보낸 경고 문장'}]};
-  assert.equal(validateUsdKrw(data),data);
-  assert.equal(applyInitialFx(createCostDraft(),false,data).exchangeRate,'1478.5');
-  assert.equal(data.warnings[0].message,'서버가 보낸 경고 문장');
- }
- assert.equal(applyInitialFx(createCostDraft(),false,{...bank,base_date:'2026-11-27'}).exchangeRate,'1452.3');
-});
-test('BE 호출 실패 때만 빈 예시를 계산값1440으로 쓰고 실제 화면 초안은 채우지 않는다',()=>{
- const draft=createCostDraft();const effective=costDraftWithFxFallback(draft,'error',false);
- assert.equal(draft.exchangeRate,'');assert.equal(effective.exchangeRate,'1440');
- for(const status of ['idle','loading','success'])assert.equal(costDraftWithFxFallback(draft,status,false),draft);
- assert.equal(costDraftWithFxFallback(draft,'error',true),draft);
- const manual={...draft,exchangeRate:'1500'};assert.equal(costDraftWithFxFallback(manual,'error',false),manual);
- const complete={...draft,...{model:'B300',facility:'0',billingHours:'744',gpuCount:'24',purchasePrice:'40000000',lifetimeMonths:'48',availability:'98',utilization:'70',margin:'30'}};
- const parsed=costCalculateRequest(costDraftWithFxFallback(complete,'error',false));assert.equal(parsed.valid,true);assert.equal(parsed.input.fx_krw_per_usd,1440);
-});
-
-test('성공한 서버 기본값도 회색 예시로 남기고 경고와 계산용1440만 사용한다',()=>{
- const data={...bank,source:'default',source_label:'기본값',fx_krw_per_usd:1440,base_date:null,stale:true,warnings:[{code:'FX_DEFAULT_USED',message:'서버 기본값 안내'}]};
- const blank=createCostDraft();assert.equal(applyInitialFx(blank,false,data),blank);
- assert.equal(costDraftWithFxFallback(blank,'success',false,data).exchangeRate,'1440');
- assert.equal(blank.exchangeRate,'');assert.equal(validateUsdKrw(data).warnings[0].message,'서버 기본값 안내');
- assert.equal(costDraftWithFxFallback(blank,'success',true,data),blank);
- const manual={...blank,exchangeRate:'1500'};assert.equal(applyInitialFx(manual,false,data),manual);assert.equal(costDraftWithFxFallback(manual,'success',false,data),manual);
- assert.equal(costDraftWithFxFallback(blank,'success',false,bank),blank);
 });

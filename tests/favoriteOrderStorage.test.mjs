@@ -1,11 +1,10 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { favoriteOfferingKey as key } from '../src/utils/favoriteOfferings.js';
 import { favoriteOrderStorageKey } from '../src/utils/favoriteOrder.js';
-await mkdir('node_modules/.cache', { recursive: true });
 const directory = await mkdtemp(`${process.cwd()}/node_modules/.cache/favorite-order-`);
 after(() => rm(directory, { recursive: true, force: true }));
 await writeFile(`${directory}/hooks.mjs`, `

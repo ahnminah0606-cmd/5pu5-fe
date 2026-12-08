@@ -48,7 +48,23 @@ export function createDemoAnswer(message, context) {
   return '최저가·약정 비교·가격 추이 중 궁금한 내용을 질문해 주세요.';
 }
 
-export async function sendDemoMessage({ message, context, conversationId, signal }) {
+function waitForDemoStage(ms, signal) {
+  return new Promise((resolve, reject) => {
+    const abort = () => { clearTimeout(timer); signal?.removeEventListener('abort', abort); reject(new DOMException('Aborted', 'AbortError')); };
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', abort); resolve(); }, ms);
+    signal?.addEventListener('abort', abort, { once: true });
+    if (signal?.aborted) abort();
+  });
+}
+
+export async function sendDemoMessage({ message, context, conversationId, signal, onEvent = () => {}, wait = waitForDemoStage }) {
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  // 명시적인 데모에서만 단계 표시를 시연한다. 실제 API 실패의 대체 경로가 아니다.
+  for (const stage of ['accepted', 'analyzing', 'querying', 'generating']) {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    onEvent('status', { stage });
+    await wait(900, signal);
+  }
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   // 화면 확인용 연계 질문은 Agent의 팀 질문 목록에서 고른다.
   return { answer: createDemoAnswer(message, context), conversationId: conversationId || crypto.randomUUID(), sources: [], suggestedQuestions: [], memoryResetReason: null };

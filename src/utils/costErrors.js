@@ -4,6 +4,7 @@ const inputFields = {
   gpu_count: 'gpuCount', unit_price_krw: 'purchasePrice', useful_life_months: 'lifetimeMonths',
   availability_rate: 'availability', paid_utilization_rate: 'utilization', target_margin_rate: 'margin',
   billing_hours: 'billingHours', fx_krw_per_usd: 'exchangeRate', monthly_opex: 'monthlyCosts',
+  label: 'label', selected_price_krw: 'customPrice', selected_strategy: 'strategy',
   ...Object.fromEntries(Object.entries(costOpexKeys).map(([key, field]) => [`monthly_opex.${field}`, key])),
 };
 

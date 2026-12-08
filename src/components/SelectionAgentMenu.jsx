@@ -46,6 +46,15 @@ function regionText(area) {
 }
 export default function SelectionAgentMenu({ onAsk }) {
   const [menu,setMenu]=useState(null);
+  const [copyState,setCopyState]=useState('');
+  const copyTimer=useRef(null);
+  useEffect(()=>()=>clearTimeout(copyTimer.current),[]);
+  async function copyText(){
+    const selected=textRef.current;if(!selected)return;
+    try{await navigator.clipboard.writeText(selected);cancel();setCopyState('글씨를 복사했어요.');}
+    catch{setCopyState('복사하지 못했어요. 브라우저의 클립보드 권한을 확인해 주세요.');}
+    clearTimeout(copyTimer.current);copyTimer.current=setTimeout(()=>setCopyState(''),3500);
+  }
   const [selecting,setSelecting]=useState(false);
   const [area,setArea]=useState(null);
   const [text,setText]=useState('');
@@ -58,7 +67,7 @@ export default function SelectionAgentMenu({ onAsk }) {
     document.body.classList.remove('agent-region-selecting');
   };
   useEffect(()=>{
-    const interactive='input,textarea,select,button,a,[contenteditable],[role="button"],[role="slider"],[role="combobox"],.agent-chat,.selection-agent-menu,header,nav,[role="banner"]';
+    const interactive='input,textarea,select,button,a,[contenteditable],[role="button"],[role="slider"],[role="combobox"],.agent-chat,.tool-dock-chrome,.selection-agent-menu,header,nav,[role="banner"]';
     const down=event=>{
       if(event.button!==0||event.pointerType==='touch')return;
       const target=event.target instanceof Element?event.target:event.target?.parentElement;
@@ -110,12 +119,14 @@ export default function SelectionAgentMenu({ onAsk }) {
   return <>
     {area&&<div className="agent-region-overlay has-area" aria-label="선택한 질문 영역">
       <div className="agent-region-box" style={{left:area.left,top:area.top,width:area.width,height:area.height}}><i/><i/><i/><i/>
-        {!selecting&&!menu&&<span className="agent-region-rightclick-hint">우클릭해 오냥스에게 물어보세요</span>}
+        {!selecting&&!menu&&<span className="agent-region-rightclick-hint">우클릭해 오푸냥이에게 물어보세요</span>}
       </div>
     </div>}
-    {menu&&<div ref={panel} className="selection-agent-menu" role="menu" aria-label="오냥스에게 물어보기" style={{left:menu.x,top:menu.y}}>
-      <button type="button" role="menuitem" disabled={!text} onClick={()=>{const selected=textRef.current;cancel();onAsk(selected);}}><img className="selection-agent-mascot" src="/assets/story/mascot.svg" width="22" height="22" alt="" draggable="false"/><span>오냥스에게 물어보기</span></button>
+    {menu&&<div ref={panel} className="selection-agent-menu" role="menu" aria-label="오푸냥이에게 물어보기" style={{left:menu.x,top:menu.y}}>
+      <button type="button" role="menuitem" disabled={!text} onClick={()=>{const selected=textRef.current;cancel();onAsk(selected);}}><img className="selection-agent-mascot" src="/assets/story/mascot.svg" width="22" height="22" alt="" draggable="false"/><span>오푸냥이에게 물어보기</span></button>
+      <button type="button" role="menuitem" disabled={!text} onClick={copyText}><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>글씨 복사</span></button>
       {!text&&<small>텍스트가 있는 영역을 선택해 주세요.</small>}
     </div>}
+    {copyState&&<div className="selection-copy-notice" role="status">{copyState}</div>}
   </>;
 }

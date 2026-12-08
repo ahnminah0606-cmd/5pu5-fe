@@ -1,0 +1,47 @@
+[
+  {
+    "id": "aws-p6-b300-regions",
+    "model": "B300",
+    "title": "AWS, EC2 P6-B300 제공 리전 확대",
+    "source": "AWS",
+    "date": "2026-08-28",
+    "summary": "AWS가 P6-B300 인스턴스의 하이데라바드와 상파울루 리전 제공을 발표했습니다. 지원 리전과 인스턴스 구성은 원문에서 확인할 수 있습니다.",
+    "url": "https://aws.amazon.com/about-aws/whats-new/2026/08/amazon-ec2-p6-b300-instances-available-additional-regions/"
+  },
+  {
+    "id": "blackwell-ultra-technical",
+    "model": "GB300 NVL72",
+    "title": "NVIDIA, Blackwell Ultra의 메모리·NVLink 구성 소개",
+    "source": "NVIDIA 기술 블로그",
+    "date": "2025-03-19",
+    "summary": "Blackwell Ultra 플랫폼의 구성과 추론 워크로드를 설명한 기술 자료입니다. GPU 메모리와 NVLink 연결 등 상세 사양을 소개합니다.",
+    "url": "https://developer.nvidia.com/blog/nvidia-blackwell-ultra-for-the-era-of-ai-reasoning/"
+  },
+  {
+    "id": "blackwell-ultra-announcement",
+    "model": "GB300 NVL72",
+    "title": "NVIDIA, Blackwell Ultra 플랫폼 발표",
+    "source": "NVIDIA",
+    "date": "2025-03-18",
+    "summary": "NVIDIA가 GB300 NVL72와 HGX B300을 포함한 Blackwell Ultra 플랫폼을 발표했습니다. 이 기사는 발표 당시의 제공 계획을 담고 있습니다.",
+    "url": "https://investor.nvidia.com/news/press-release-details/2025/NVIDIA-Blackwell-Ultra-AI-Factory-Platform-Paves-Way-for-Age-of-AI-Reasoning/default.aspx"
+  },
+  {
+    "id": "nebius-blackwell-ultra",
+    "model": "GB300 NVL72",
+    "title": "Nebius, GB300 NVL72 기반 클라우드 제공 계획 발표",
+    "source": "Nebius",
+    "date": "2025-03-18",
+    "summary": "Nebius가 Blackwell Ultra 플랫폼을 도입하고 GB300 NVL72 기반 인스턴스를 제공할 계획이라고 발표했습니다. 현재 재고나 가격을 뜻하는 자료는 아닙니다.",
+    "url": "https://nebius.com/newsroom/nebius-to-offer-nvidia-blackwell-ultra-powered-instances"
+  },
+  {
+    "id": "dgx-superpod-b300",
+    "model": "B300",
+    "title": "NVIDIA, DGX B300 기반 SuperPOD 공개",
+    "source": "NVIDIA",
+    "date": "2025-03-18",
+    "summary": "기업의 AI 인프라 구축을 위한 Blackwell Ultra 기반 DGX SuperPOD 발표입니다. 시스템 구성과 도입 계획은 공식 발표를 기준으로 확인할 수 있습니다.",
+    "url": "https://nvidianews.nvidia.com/news/blackwell-ultra-dgx-superpod-supercomputer-ai-factories"
+  }
+]

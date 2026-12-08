@@ -1,1 +1,6 @@
-{}
+{
+  "priceDataMode": "demo",
+  "agentMode": "demo",
+  "authEnabled": "false",
+  "costApiEnabled": "false"
+}

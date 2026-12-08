@@ -32,7 +32,8 @@ export async function createMarketReport({ model, groups, mode, query = {}, hide
     const prices=distributionPrices(providers,filter,{demo:mode==='demo'});
     summary.push([model,labels[type],monthsFor(type,months),currency,
       price(stats.min),price(stats.p25),price(stats.median),price(stats.p75),price(stats.max),
-      missingKrw?null:prices.length,missingKrw?'원화 미제공':stats.median==null?'가격 미제공':null]);
+      missingKrw?null:stats.sample_count??null,missingKrw?null:stats.provider_count??null,
+      missingKrw?'원화 미제공':stats.sample_count===0?'현재 표본 없음 (표본 0개)':stats.median==null?'가격 미제공':null]);
     if(missingKrw)continue;
     for(const row of observations.rows||[]){
       if(row.billing_type!==historyTypes[type] || (type==='reserved' && months!=null && row.reservation_months!==months)
@@ -85,8 +86,8 @@ export async function createMarketReport({ model, groups, mode, query = {}, hide
     '단가 (USD/GPU/시간)','전체 가격 (USD/시간)','재고','가격 상태','마지막 확인 (UTC)'],configurations,
     [25,21,38,16,20,15,15,18,15,25,25,17,20,25],{4:'#,##0',5:'#,##0.##',6:'#,##0.##',7:'#,##0.##',9:'#,##0',10:amount,11:amount,14:'yyyy-mm-dd hh:mm:ss'});
   productsSheet.views=[{state:'frozen',ySplit:1,xSplit:1,showGridLines:true}];
-  table('요약',['GPU 모델','계약 유형','약정 (개월)','통화','최저가','하위 25%','중앙값','상위 25%','최고가','분포 표본 (개)','비고'],summary,
-    [21,18,14,10,15,15,15,15,15,19,20],{5:amount,6:amount,7:amount,8:amount,9:amount,10:'#,##0'});
+  table('요약',['GPU 모델','계약 유형','약정 (개월)','통화','최저가','25% 가격','중앙값','75% 가격','최고가','표본 상품','사업자','비고'],summary,
+    [21,18,14,10,15,15,15,15,15,19,14,30],{5:amount,6:amount,7:amount,8:amount,9:amount,10:'#,##0',11:'#,##0'});
   const historySheet=table('추이',['GPU 모델',`관측일 (${cadence.timeZone||cadence.dateLabel})`,'계약 유형','약정 (개월)','통화','최저가','중앙값','최고가','상품 수','사업자 수','사업자명'],history,
     [21,24,18,14,10,15,15,15,14,14,42],{2:'yyyy-mm-dd',6:amount,7:amount,8:amount,9:'#,##0',10:'#,##0'});
   historySheet.getColumn(11).alignment={vertical:'middle',wrapText:true};
@@ -107,7 +108,7 @@ export async function createMarketReport({ model, groups, mode, query = {}, hide
     ['추이 기간 (개월)',periodMonths],['관측 간격',cadence.label],['날짜 기준',cadence.dateLabel],
     ['원화 제공',missingKrw?'미제공 · 수집 원화 응답이 없어 가격을 비워 둡니다. 환율로 대체하지 않습니다.':'해당 없음'],
     ['빈칸 기준','빈 가격은 미제공이며 0원이 아닙니다. 약정 빈칸은 해당 없음 또는 기간 미확인, 필터 빈칸은 제한 없음입니다.'],
-    ['요약 기준','서버 요약 응답. 분포 표본 수는 현재 상품 목록 기준이므로 요약 통계의 표본 수와 다를 수 있습니다.'],
+    ['요약 기준','통계·표본 상품·사업자 수 모두 같은 서버 요약 응답 기준입니다. 표본 수 미제공은 빈칸으로 두며 현재 상품 목록 건수로 대체하지 않습니다.'],
     ['분포 기준','중복을 제외한 확정 가격 구성. 재고 숨김은 목록·분포에 적용되며 시장 요약·추이에는 적용되지 않습니다.'],
     ['출처','5PUS 가격 요약·시장 추이·상품 목록 응답. 상품 구성 시트에는 현재 조회된 사업자명과 개별 상품 구성을 포함합니다.'],
     ['수집 기준일',groups.map(group=>group.history.snapshotDate).filter(Boolean).sort().at(-1)||null],

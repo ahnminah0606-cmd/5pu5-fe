@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { additionalCostFields, billingHoursError, createCostDraft, costExampleValues, enteredCostDraft, monthlyCostFields, monthlyCostTotal, operatingFields } from '../utils/costDraft.js';
 import { readCostInvoice, CostInvoiceError } from '../services/readCostInvoice.js';
 import './cost-calculator-workspace.css';
@@ -11,6 +12,7 @@ import GroupedNumberInput from './GroupedNumberInput.jsx';
 import CostRecords from './CostRecords.jsx';
 import { restoreCostRecord, costBillForSave } from '../utils/costHistory.js';
 import { costErrorFeedback } from '../utils/costErrors.js';
+import { createCostRecordEditor } from '../utils/costRecordEditor.js';
 import { costInvoiceProvenance } from '../utils/costInvoiceProvenance.js';
 import { agentPanelDefault, agentPanelMinimum, agentPanelMaximum, clampAgentPanelWidth, draggedAgentPanelWidth } from '../utils/agentPanelWidth.js';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from './ui/select.jsx';
@@ -34,9 +36,11 @@ function CostNumberField({ id, label, unit, value, onChange, disabled, min = 0, 
 
 export default function CostCalculatorWorkspace({ active = true, models, defaultModel, resultsOpen = false, onResultsOpenChange = () => {}, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
   const id = useId();
+  const [resultTab,setResultTab]=useState('result');
   const [draft, setDraft] = useState(createCostDraft);
   const [presetKeys, setPresetKeys] = useState(() => new Set());
-  const [showHistory, setShowHistory] = useState(false), [restored, setRestored] = useState(null), [historyError, setHistoryError] = useState('');
+  const [restored, setRestored] = useState(null);
+  const [historyError, setHistoryError] = useState('');
   const [invoiceDragging, setInvoiceDragging] = useState(false);
   const invoiceDragDepth = useRef(0);
   const resultsButton = useRef(null), resultPanel = useRef(null), resizeGesture = useRef(null);
@@ -44,12 +48,7 @@ export default function CostCalculatorWorkspace({ active = true, models, default
   useEffect(() => {const fit = () => setViewportWidth(window.innerWidth);window.addEventListener('resize',fit);return () => window.removeEventListener('resize',fit);}, []);
   function stopResize() {resizeGesture.current = null;onResizeStateChange?.(false);}
   useEffect(() => {if (!resultsOpen || viewportWidth <= 600) stopResize();return () => {resizeGesture.current = null;onResizeStateChange?.(false);};},[resultsOpen, viewportWidth <= 600, onResizeStateChange]);
-  const historyButton = useRef(null), historyDialog = useRef(null);
-  useEffect(() => {
-    const dialog = historyDialog.current;
-    if (showHistory && !dialog.open) dialog.showModal();
-    else if (!showHistory && dialog.open) dialog.close();
-  }, [showHistory]);
+  const resultTabButton = useRef(null);
   const [invoice, setInvoice] = useState({ status: 'idle' });
   const [bill, setBill] = useState(null);
   const [hoursTouched, setHoursTouched] = useState(false);
@@ -67,10 +66,13 @@ export default function CostCalculatorWorkspace({ active = true, models, default
     setFxInfo({label:fx.data.source === 'default' ? null : [fx.data.base_date,fx.data.source_label].filter(Boolean).join(' '),warnings:fx.data.warnings});
   },[fx.data,fx.status]);
   const [errors, setErrors] = useState({}), [calculation, setCalculation] = useState({ status: 'idle' });
-  const [saveState, setSaveState] = useState({ status: 'idle' }), [recordsRevision, setRecordsRevision] = useState(0);
-  const [label, setLabel] = useState(''), [strategy, setStrategy] = useState('balanced'), [customPrice, setCustomPrice] = useState('');
-  const calculationRequest = useRef(null), saveRequest = useRef(null);
-  const calculationBusy = useRef(false), saveBusy = useRef(false);
+  const [recordsRevision, setRecordsRevision] = useState(0);
+  const [recordState, setRecordState] = useState({ savedRecord: null, values: { label:'', strategy:'balanced', customPrice:'' }, errors:{}, status:'idle', message:'' });
+  const recordEditor = useMemo(() => createCostRecordEditor({ patch: session.api.patch, onChange: setRecordState,
+    onSaved: () => setRecordsRevision(value => value + 1) }), [session.api]);
+  const editorScope = useRef(null);
+  const calculationRequest = useRef(null);
+  const calculationBusy = useRef(false);
   const fileInput = useRef(null);
   const readId = useRef(0);
   const additionalFields = useRef(null);
@@ -88,11 +90,13 @@ export default function CostCalculatorWorkspace({ active = true, models, default
     return costInvoiceProvenance(bill, key, draft[key]);
   }
   useEffect(() => {
-    calculationRequest.current?.abort(); saveRequest.current?.abort();
-    calculationBusy.current = false; saveBusy.current = false;
-    setCalculation({ status: 'idle' }); setSaveState({ status: 'idle' }); setErrors({});
-    return () => { calculationRequest.current?.abort(); saveRequest.current?.abort(); };
-  }, [inputKey]);
+    calculationRequest.current?.abort();
+    calculationBusy.current = false;
+    setCalculation({ status: 'idle' }); setErrors({});
+    if (editorScope.current !== inputKey) { editorScope.current = inputKey; recordEditor.reset(); }
+    return () => { calculationRequest.current?.abort(); };
+  }, [inputKey, recordEditor]);
+  useEffect(() => () => recordEditor.dispose(), [recordEditor]);
   function errorMessage(error) {
     const feedback = costErrorFeedback(error);
     setErrors(feedback.errors);
@@ -104,30 +108,24 @@ export default function CostCalculatorWorkspace({ active = true, models, default
     setRestored(null);
     const parsed = costCalculateRequest({ ...enteredDraft, model }); setErrors(parsed.errors); setHoursTouched(true);
     if (!parsed.valid) return;
+    if (billNeedsFile) { setCalculation({ key:inputKey, status:'error', message:'엑셀 원본을 함께 저장하려면 파일을 다시 불러와 주세요.' }); onResultsOpenChange(true); return; }
+    let request;
+    try { request = costSaveRequest(parsed.input, { strategy:recordState.values.strategy, customPrice:recordState.values.customPrice, bill:costBillForSave(bill) }); }
+    catch (error) { setCalculation({key:inputKey,status:'error',message:error.message}); onResultsOpenChange(true); return; }
     onResultsOpenChange(true);
     calculationRequest.current?.abort(); const controller = new AbortController(); calculationRequest.current = controller;
     calculationBusy.current = true;
-    setCalculation({ key: inputKey, status: 'loading' }); setSaveState({ status: 'idle' });
+    recordEditor.reset();
+    setCalculation({ key: inputKey, status: 'loading' });
     try {
-      const result = await session.api.calculate(parsed.input, controller.signal);
-      if (!controller.signal.aborted) { setCalculation({ key: inputKey, status: 'success', result, input: parsed.input, bill }); setStrategy('balanced'); }
+      const record = await session.api.save(request, controller.signal);
+      if (!controller.signal.aborted) {
+        editorScope.current = inputKey; recordEditor.reset(record);
+        setCalculation({ key: inputKey, status: 'success', result:record.result, input:record.input, bill:record.bill });
+        setRecordsRevision(value => value + 1);
+      }
     } catch (error) { if (!controller.signal.aborted) setCalculation({ key: inputKey, status: 'error', message: errorMessage(error) }); }
     finally { if (calculationRequest.current === controller) calculationBusy.current = false; }
-  }
-  async function save() {
-    if (currentCalculation.status !== 'success' || saveBusy.current) return;
-    if (billNeedsFile) { setSaveState({ status:'error', message:'엑셀 원본을 함께 저장하려면 파일을 다시 불러와 주세요.' }); return; }
-    let request;
-    try { request = costSaveRequest(currentCalculation.input, { label, strategy, customPrice, bill: costBillForSave(currentCalculation.bill) }); }
-    catch (error) { setSaveState({ status: 'error', message: error.message }); return; }
-    saveRequest.current?.abort(); const controller = new AbortController(); saveRequest.current = controller;
-    saveBusy.current = true;
-    setSaveState({ status: 'loading' });
-    try {
-      await session.api.save(request, controller.signal);
-      if (!controller.signal.aborted) { setSaveState({ status: 'success' }); setRecordsRevision(value => value + 1); }
-    } catch (error) { if (!controller.signal.aborted) setSaveState({ status: 'error', message: errorMessage(error) }); }
-    finally { if (saveRequest.current === controller) saveBusy.current = false; }
   }
   function update(key, value) {
     if (key === 'exchangeRate') {fxProtected.current = true;setFxInfo(value === '' ? null : {label:'직접 입력',warnings:[]});}
@@ -148,7 +146,7 @@ export default function CostCalculatorWorkspace({ active = true, models, default
     setInvoice({ status: 'idle' });
     setBill(null);
     setHoursTouched(false);
-    setLabel(''); setStrategy('balanced'); setCustomPrice('');
+    recordEditor.reset();
   }
   async function importInvoice(event) {
     const file = event.target.files?.[0];
@@ -190,28 +188,27 @@ export default function CostCalculatorWorkspace({ active = true, models, default
       const saved = restoreCostRecord(record, models);
       fxProtected.current = true;setFxInfo(saved.fxLabel ? {label:saved.fxLabel,warnings:[]} : null);
       readId.current += 1;
-      calculationRequest.current?.abort();saveRequest.current?.abort();
+      calculationRequest.current?.abort();
       setDraft(saved.draft);setPresetKeys(new Set());setBill(saved.bill);setHoursTouched(false);setInvoice({status:'idle'});
-      setLabel(saved.label);setStrategy(saved.strategy);setCustomPrice(saved.customPrice);
-      setCalculation({status:'idle'});setSaveState({status:'idle'});setErrors({});setHistoryError('');
-      setRestored({ ...saved, status:'success', key:JSON.stringify([saved.draft, [], saved.draft.model, saved.bill, session.revision, saved.draft.exchangeRate]) });
-      setShowHistory(false);onResultsOpenChange(true);historyButton.current?.focus();
+      const key = JSON.stringify([saved.draft, [], saved.draft.model, saved.bill, session.revision, saved.draft.exchangeRate]);
+      editorScope.current = key; recordEditor.reset(record);
+      setCalculation({status:'idle'});setErrors({});setHistoryError('');
+      setRestored({ ...saved, status:'success', key });
+      setResultTab('result');
+      onResultsOpenChange(true);
+      resultTabButton.current?.focus({preventScroll:true});
     } catch (error) { setHistoryError(error.message); }
   }
   return <section className="cost-workspace" aria-labelledby={`${id}-title`}>
     <header className="cost-workspace-heading">
       <h1 id={`${id}-title`}>원가계산</h1>
-      <div className="cost-heading-actions"><button ref={resultsButton} type="button" className="cost-heading-button" aria-expanded={resultsOpen} aria-controls={`${id}-results`} onClick={() => onResultsOpenChange(!resultsOpen)}>결과 보기</button><button ref={historyButton} type="button" className="cost-heading-button" aria-expanded={showHistory} aria-controls={`${id}-history`} onClick={() => setShowHistory(value => !value)}>불러오기</button><button type="button" className="cost-heading-button" onClick={reset}>입력 초기화</button></div>
+      <div className="cost-heading-actions">
+        <button ref={resultsButton} type="button" className="cost-heading-button" aria-expanded={resultsOpen} aria-controls={`${id}-results`} onClick={() => {setResultTab('result');onResultsOpenChange(true);}}>결과 보기</button>
+        <button type="button" className="cost-heading-button" onClick={reset}>입력 초기화</button>
+      </div>
     </header>
     <p className="cost-preset-note">실제 비용·환율·운영 조건을 입력해 주세요.</p>
     <p className="cost-card-note cost-fx-basis-note">원가 환율은 당일 은행 고시 기준이며 직접 수정할 수 있어요. 대시보드는 수집 전날까지의 고시 환율을 사용하므로 값이 다를 수 있습니다.</p>
-    <dialog ref={historyDialog} id={`${id}-history`} className="cost-history-dialog" aria-labelledby={`${id}-history-title`} onCancel={() => setShowHistory(false)} onClose={() => {setShowHistory(false);historyButton.current?.focus({preventScroll:true});}}>
-      {showHistory && <>
-      <div className="cost-history-heading"><h2 id={`${id}-history-title`}>계산 히스토리</h2><button type="button" className="cost-text-button" onClick={() => {setShowHistory(false);historyButton.current?.focus();}}>닫기</button></div>
-      {costApiEnabled && session.status === 'signed-in' ? <CostRecords key={session.revision} api={session.api} revision={recordsRevision} onRestore={loadRecord} /> : <p className="cost-card-note">{costApiEnabled ? '로그인한 뒤 저장한 계산 기록을 불러올 수 있어요.' : '저장한 기록 불러오기는 로그인과 원가 API가 연결된 환경에서 사용할 수 있어요.'}</p>}
-      {historyError && <p role="alert" className="cost-field-error">{historyError}</p>}
-    </>}
-    </dialog>
     {activeRestored && <p className="cost-restored-notice" role="status">‘{activeRestored.label}’의 입력값과 저장 당시 계산 결과를 불러왔어요. 값을 수정하면 다시 계산해 주세요.</p>}
     <div className="cost-workspace-grid">
       <div className="cost-input-stack">
@@ -278,7 +275,7 @@ export default function CostCalculatorWorkspace({ active = true, models, default
             {currentCalculation.status === 'loading' ? '계산 중…' : '계산하기'}</button></div>
         </section>
       </div>
-      <aside ref={resultPanel} id={`${id}-results`} className="cost-result-panel" hidden={!resultsOpen} aria-labelledby={`${id}-result-title`} onKeyDown={event => {if (event.key === 'Escape') {event.stopPropagation();onResultsOpenChange(false);resultsButton.current?.focus({preventScroll:true});}}}>
+      {createPortal(<aside ref={resultPanel} id={`${id}-results`} className="cost-result-panel" hidden={!resultsOpen} aria-labelledby={`${id}-result-title`} onKeyDown={event => {if (event.key === 'Escape') {event.stopPropagation();onResultsOpenChange(false);resultsButton.current?.focus({preventScroll:true});}}}>
         {viewportWidth > 600 && onPanelWidthChange && <div className="agent-panel-resize-handle cost-result-resize-handle" role="separator" tabIndex={0} aria-label="계산 결과 사이드바 너비 조절" aria-orientation="vertical" aria-controls={`${id}-results`}
           aria-valuemin={agentPanelMinimum} aria-valuemax={agentPanelMaximum(viewportWidth)} aria-valuenow={panelWidth} aria-valuetext={`${Math.round(panelWidth)}픽셀`}
           title="끌어서 너비 조절 · 방향키로 조절 · 두 번 누르면 기본 너비"
@@ -288,16 +285,23 @@ export default function CostCalculatorWorkspace({ active = true, models, default
           onPointerCancel={stopResize} onLostPointerCapture={stopResize} onDoubleClick={() => onPanelWidthChange(clampAgentPanelWidth(agentPanelDefault,window.innerWidth))}
           onKeyDown={event => {const step=event.shiftKey?64:24;const value={ArrowLeft:panelWidth+step,ArrowRight:panelWidth-step,Home:agentPanelMinimum,End:agentPanelMaximum(viewportWidth)}[event.key];if(value===undefined)return;event.preventDefault();event.stopPropagation();onPanelWidthChange(clampAgentPanelWidth(value,viewportWidth));}}><span aria-hidden="true"/></div>}
         <header className="cost-result-panel-header"><img src="/assets/5PUS-master.svg" alt="5PUS" width="56" height="24"/><h2 id={`${id}-result-title`}>계산 결과</h2><button type="button" aria-label="계산 결과 닫기" onClick={() => {onResultsOpenChange(false);resultsButton.current?.focus({preventScroll:true});}}>×</button></header>
-        <div className="cost-result-panel-content"><section className="cost-card cost-result-card" aria-labelledby={`${id}-result-title`}>
-          {currentCalculation.status === 'success' ? <CostCalculationResult result={currentCalculation.result} input={currentCalculation.input}
-            label={label} setLabel={value => { setLabel(value); setSaveState({ status: 'idle' }); }} strategy={strategy} setStrategy={value => { setStrategy(value); setSaveState({ status: 'idle' }); }} customPrice={customPrice} setCustomPrice={value => { setCustomPrice(value); setSaveState({ status: 'idle' }); }} saveState={saveState} onSave={save} saveDisabled={billNeedsFile} saveHint={billNeedsFile ? '엑셀 원본을 함께 저장하려면 파일을 다시 불러와 주세요.' : ''} />
+        <div className="cost-panel-tabs" role="group" aria-label="원가계산 보기">{[['result','계산 결과'],['trends','추이'],['records','저장 기록']].map(([key,label])=><button key={key} ref={key === 'result' ? resultTabButton : undefined} type="button" aria-pressed={resultTab===key} onClick={()=>setResultTab(key)}>{label}</button>)}</div>
+        <div className="cost-result-panel-content"><div hidden={resultTab!=='result'}><section className="cost-card cost-result-card" aria-labelledby={`${id}-result-title`}>
+          {currentCalculation.status === 'success' ? <CostCalculationResult result={recordState.savedRecord?.result || currentCalculation.result} input={currentCalculation.input}
+            {...recordState.values} patchState={recordState}
+            setLabel={value => recordEditor.edit('label', value)}
+            setStrategy={value => { recordEditor.edit('strategy', value); if (value !== 'custom') recordEditor.commit('strategy'); }}
+            setCustomPrice={value => recordEditor.edit('customPrice', value)}
+            onLabelCommit={() => recordEditor.commit('label')} onPriceCommit={() => recordEditor.commit('strategy')} />
             : currentCalculation.status === 'loading' ? <p role="status">계산 결과를 불러오는 중…</p>
             : currentCalculation.status === 'error' ? <p role="alert" className="cost-field-error">{currentCalculation.message}</p>
             : <div className="cost-result-empty" role="status">
             <p>{costApiEnabled ? '운영비와 GPU 운영 조건을 입력한 뒤 계산해 주세요.' : '계산 결과가 여기에 표시돼요.'}</p>
           </div>}
-        </section></div>
-      </aside>
+        </section></div><div hidden={resultTab==='result'}><CostRecords key={session.revision} api={costApiEnabled && session.status==='signed-in'?session.api:null} revision={recordsRevision} onRestore={loadRecord} view={resultTab} onSelectRecord={()=>setResultTab('records')}/>
+          {resultTab === 'records' && historyError && <p role="alert" className="cost-field-error">{historyError}</p>}
+        </div></div>
+      </aside>, document.body)}
     </div>
   </section>;
 }

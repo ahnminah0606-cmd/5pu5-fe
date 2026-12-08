@@ -1,4 +1,3 @@
-import OfferingEvidence from './OfferingEvidence.jsx';
 // # 2026-11-09 | 회사별 상세 상품 펼치기. GPU 수량과 1장당 메모리를 구분해 선택
 import { useEffect, useId, useState } from 'react';
 import usePriceData from '../hooks/usePriceData.js';
@@ -137,7 +136,6 @@ export function OfferingDetails({ model, configuration, panelId, onClose, resolv
           ['상품 전체 · 1시간 (USD)', money(data.node_price_usd_per_hour)], ['재고', <StockIndicator value={data.availability} />],
         ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl></div>}
-      {data && <OfferingEvidence rows={data.evidence} />}
     </PriceDataState>
   </section>;
 }

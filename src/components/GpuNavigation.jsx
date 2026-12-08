@@ -1,13 +1,18 @@
-// # 2026-11-05 | 5PUS 로고와 GPU 모델 탭 표시 및 선택·키보드 이동 처리
+// GPU 모델 탭과 계정 도구를 표시한다.
 import { useEffect, useRef, useState } from 'react';
+import { House } from 'lucide-react';
 import GpuFilterPanel from './GpuFilterPanel.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import AccountMenu from './AccountMenu.jsx';
 import { GPU_MODELS } from '../utils/gpuModels.js';
 import useAuthSession from '../hooks/useAuthSession.js';
 import { authEnabled } from '../services/authSession.js';
+import NewsBell from './NewsBell.jsx';
+import ModelTabs from './ModelTabs.jsx';
 
-export default function GpuNavigation({ models = GPU_MODELS, selectedGpu, onGpuChange, onHome, filtersByModel, onApplyFilters }) {
+const loginProfileIcon = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg>;
+
+export default function GpuNavigation({ models = GPU_MODELS, selectedGpu, onGpuChange, onHome, filtersByModel, onApplyFilters, snapshot }) {
   // # 2026-11-05 | 마우스로 연 박스 안에서 필터 초안을 편집하고 적용 시 닫기
   const [hoveredModel, setHoveredModel] = useState(null);
   const session = useAuthSession();
@@ -23,41 +28,26 @@ export default function GpuNavigation({ models = GPU_MODELS, selectedGpu, onGpuC
     closeTimer.current = setTimeout(() => setHoveredModel(null), 150);
   }
 
-  function handleKeyDown(event, index) {
-    let next;
-    if (event.key === 'ArrowRight') next = (index + 1) % models.length;
-    if (event.key === 'ArrowLeft') next = (index - 1 + models.length) % models.length;
-    if (event.key === 'Home') next = 0;
-    if (event.key === 'End') next = models.length - 1;
-    if (next === undefined) return;
-    event.preventDefault();
-    onGpuChange(models[next]);
-    event.currentTarget.parentElement.children[next].focus();
-  }
-
   return (
     <header className="gpu-navigation" onMouseLeave={closeLater}>
-      <button className="gpu-navigation-brand" type="button" aria-label="5PUS 홈" onClick={onHome}>
-        <img src="/assets/5PUS-master.svg" alt="5PUS" width="76" height="32" />
-      </button>
-      <div className="gpu-navigation-tabs" role="tablist" aria-label="GPU 모델">
-        {models.map((model, index) => (
-          <button key={model} type="button" role="tab" aria-selected={selectedGpu === model}
-            onMouseEnter={() => { keepOpen(); setHoveredModel(model); }}
-            aria-controls="main-content" tabIndex={selectedGpu === model || (!models.includes(selectedGpu) && index === 0) ? 0 : -1}
-            className={`gpu-navigation-tab${selectedGpu === model ? ' active' : ''}`}
-            onClick={() => onGpuChange(model)} onKeyDown={event => handleKeyDown(event, index)}>
-            {model}
-          </button>
-        ))}
-      </div>
+      {snapshot && <a className="gpu-header-wordmark" href="#dashboard" aria-label="5PUS 홈">
+        <img src="/assets/5PUS-master.svg" alt="" width="76" height="28" />
+      </a>}
+      {onHome && <button className="gpu-navigation-brand" type="button" aria-label="5PUS 홈" onClick={onHome}>
+        <House size={20} aria-hidden="true" />
+      </button>}
+      <ModelTabs models={models} selected={selectedGpu} onSelect={onGpuChange}
+        onHover={model => { keepOpen(); setHoveredModel(model); }} onMenuOpen={() => { keepOpen(); setHoveredModel(null); }} />
       <div className="gpu-navigation-actions">
+        {snapshot}
+        <NewsBell />
         <ThemeToggle />
+        {!authEnabled && <a className="gpu-account-button gpu-profile-button" href="/previews/auth/index.html" aria-label="로그인" title="로그인">{loginProfileIcon}</a>}
         {authEnabled && (session.status === 'signed-in' ? (
           <AccountMenu session={session} />
         ) : (
-          <button type="button" className="gpu-account-button" onClick={() => session.requireLogin()}
-            disabled={session.status === 'checking' || session.status === 'loading'}>로그인</button>
+          <button type="button" className="gpu-account-button gpu-profile-button" aria-label="로그인" title="로그인" onClick={() => session.requireLogin()}
+            disabled={session.status === 'checking' || session.status === 'loading'}>{loginProfileIcon}</button>
         ))}
       </div>
       {hoveredModel && models.includes(hoveredModel) && (

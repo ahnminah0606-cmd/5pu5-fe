@@ -1,0 +1,55 @@
+.home-updates { position:absolute;z-index:6;left:max(24px,calc((100% - 1280px)/2));right:max(24px,calc((100% - 1280px)/2));bottom:48px;font-family:'SUIT Variable',system-ui,sans-serif;background:var(--theme-surface); }
+.home-news-bar { display:flex;align-items:center;gap:14px;min-height:52px;box-sizing:border-box;padding:12px 0;border-top:1px solid var(--theme-line);border-bottom:1px solid var(--theme-line);font-size:14px; }
+.home-market-bar { display:flex;align-items:center;gap:22px;min-height:60px;padding:10px 0;box-sizing:border-box; }
+.home-market-heading { display:grid;gap:4px;flex:none; }
+.home-market-heading strong { color:var(--theme-text);font-size:14px;font-weight:600; }
+.home-market-heading>span { color:var(--theme-secondary);font-size:11px; }
+.home-market-quotes { display:flex;align-items:center;flex:1;min-width:0;gap:12px; }
+.home-model-quote { display:flex;align-items:baseline;justify-content:center;gap:10px;flex:1;min-width:0;min-height:36px;padding:6px 10px;border:0;border-left:1px solid var(--theme-line);background:transparent;color:var(--theme-text);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap; }
+.home-model-quote strong { font-size:20px;font-weight:600;font-variant-numeric:tabular-nums; }
+.home-model-quote small { color:var(--theme-secondary);font-size:11px; }
+.home-model-quote:hover { background:var(--theme-soft); }
+.home-market-all { flex:none;padding:8px 0;border:0;background:transparent;color:var(--theme-text);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap; }
+.home-news-label { flex:none;padding:4px 6px;border-radius:3px;background:var(--theme-text);color:var(--theme-surface);font-size:11px;line-height:1;font-weight:700;letter-spacing:.02em; }
+.news-model-badge { flex:none;display:inline-flex;align-items:center;min-height:23px;box-sizing:border-box;padding:3px 7px;border-radius:4px;background:color-mix(in srgb,var(--history-on-demand) 8%,var(--theme-surface));color:var(--history-on-demand);font-size:12px;font-weight:500;white-space:nowrap; }
+.home-news-headline { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;color:var(--theme-text);font-weight:500; }
+.home-news-headline:hover { text-decoration:underline;text-underline-offset:3px; }
+.home-news-source { flex:none;color:var(--theme-secondary);font-size:12px;white-space:nowrap; }
+.home-news-all { flex:none;border:0;background:transparent;padding:5px 0;color:var(--theme-text);font:inherit;font-size:12px;white-space:nowrap;cursor:pointer; }
+.home-news-pages { flex:none;margin-left:4px;color:var(--theme-secondary);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums; }
+.home-news-controls { display:flex;gap:2px; }
+.home-news-controls button { display:grid;place-items:center;flex:none;width:28px;height:28px;border:0;border-radius:4px;background:transparent;color:var(--theme-secondary);cursor:pointer; }
+.home-news-controls button:hover { background:var(--theme-soft);color:var(--theme-text); }
+.news-workspace { width:100%;max-width:1100px;margin:0 auto;padding:48px 0 64px;font-family:'SUIT Variable',system-ui,sans-serif; }
+.news-workspace-heading { display:flex;align-items:center;justify-content:space-between;gap:24px;padding-bottom:28px; }
+.news-workspace-heading p { margin:0 0 8px;color:var(--theme-secondary);font-size:12px;letter-spacing:.08em; }
+.news-workspace-heading h1 { margin:0 0 12px;color:var(--theme-text);font-size:32px;line-height:1.3;font-weight:650; }
+.news-workspace-heading span { color:var(--theme-secondary);font-size:14px; }
+.news-curated-label { flex:none;padding:7px 10px;border-radius:5px;background:var(--theme-soft); }
+.news-workspace-controls { display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 0;border-top:1px solid var(--theme-line);border-bottom:1px solid var(--theme-line); }
+.news-model-filters { display:flex;align-items:center;gap:6px;flex-wrap:wrap; }
+.news-model-filters button { border:0;border-radius:6px;background:transparent;padding:9px 12px;color:var(--theme-secondary);font:inherit;font-size:14px;cursor:pointer; }
+.news-model-filters button[aria-pressed=true] { color:var(--theme-text);background:var(--theme-soft);font-weight:600; }
+.news-search { display:flex;align-items:center;gap:8px;min-width:180px;padding:9px 12px;border-radius:6px;background:var(--theme-soft);color:var(--theme-secondary); }
+.news-search input { width:100%;min-width:0;padding:0;border:0;background:transparent;color:var(--theme-text);font:inherit;font-size:14px; }
+.news-result-count { margin:22px 0 4px;color:var(--theme-secondary);font-size:13px; }
+.news-article { padding:27px 0;border-bottom:1px solid var(--theme-line); }
+.news-article-meta { display:flex;align-items:center;gap:12px;color:var(--theme-secondary);font-size:12px; }
+.news-article-meta time { margin-left:auto; }
+.news-article h2 { margin:13px 0 10px;font-size:20px;font-weight:600;line-height:1.5; }
+.news-article h2 a { display:flex;align-items:center;justify-content:space-between;gap:20px;text-decoration:none;color:var(--theme-text); }
+.news-article h2 a:hover { color:var(--history-on-demand); }
+.news-article h2 svg { flex:none;color:var(--theme-secondary); }
+.news-article>p { margin:0;max-width:900px;color:var(--theme-secondary);font-size:15px;line-height:1.8; }
+.news-source-note { margin:28px 0 0;color:var(--theme-secondary);font-size:12px;line-height:1.7; }
+.news-empty { padding:48px 0;color:var(--theme-secondary);font-size:15px; }
+.news-empty button { margin-top:12px;padding:9px 13px;border:1px solid var(--theme-line);border-radius:6px;background:var(--theme-soft);color:var(--theme-text);font:inherit;cursor:pointer; }
+@media(max-width:1000px) { .home-news-source{display:none}.news-workspace-controls{flex-wrap:wrap}.news-search{flex:1}.news-workspace{padding-top:32px} }
+@media(max-width:1200px) { .home-model-quote small{display:none}.home-market-bar{gap:12px}.home-model-quote{gap:6px;padding-inline:6px}.home-model-quote strong{font-size:17px} }
+@media(max-width:900px) { .home-market-heading>span{max-width:160px}.home-market-quotes{gap:2px}.home-model-quote{flex-direction:column;align-items:center;gap:2px}.home-market-heading>span{font-size:10px} }
+@media(max-width:600px) { .home-updates{left:16px;right:16px;bottom:72px}.home-market-bar{display:none} }
+@media(max-width:600px) { .home-news-bar{left:16px;right:16px;gap:8px;bottom:72px;font-size:12px}.home-news-bar .news-model-badge{display:none}.home-news-all{display:none}.news-workspace-heading h1{font-size:26px} }
+/* 홈 가격·뉴스 행의 세로 여유 */
+@media(min-width:601px){.home-market-bar{min-height:84px;padding-block:18px}.home-model-quote{min-height:48px;padding-block:12px}.home-news-bar{min-height:72px;padding-block:20px}}
+.home-model-quote{flex-direction:column;align-items:center;gap:5px;white-space:normal;text-align:center}.home-model-name{font-size:13px;font-weight:600}.home-model-min{display:flex;align-items:baseline;justify-content:center;gap:7px}.home-model-min>small{font-size:11px;color:var(--theme-secondary)}.home-model-metrics{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--theme-secondary);font-variant-numeric:tabular-nums}.home-model-metrics b{font-weight:500;color:var(--theme-text)}.home-news-article{flex:1;min-width:0}.home-news-article .home-news-headline{display:block}.home-news-article p{margin:6px 0 0;font-size:12px;line-height:1.6;color:var(--theme-secondary);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@media(min-width:601px){.home-market-bar{min-height:128px}.home-news-bar{min-height:96px}}

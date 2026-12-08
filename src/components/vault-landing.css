@@ -1,0 +1,22 @@
+.gpu-room-intro[open]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#020305;color:#c5cbd3;overflow:hidden;outline:none;transition:opacity .65s ease;opacity:1}
+.gpu-room-intro::backdrop{background:transparent}
+.gpu-room-intro canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity 1.2s ease;touch-action:none}
+.gpu-room-intro:not([data-phase="loading"]) canvas{opacity:1}
+.gpu-room-intro[data-phase="reveal"]{opacity:0;pointer-events:none;transition:opacity .55s ease-out}
+.gpu-room-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:#fff}
+.gpu-room-intro[data-phase="flash"] .gpu-room-flash{animation:gpu-room-flash-in .45s cubic-bezier(.16,.55,.35,1) both}
+.gpu-room-intro[data-phase="reveal"] .gpu-room-flash{opacity:1}
+@keyframes gpu-room-flash-in{
+  from{opacity:.15;clip-path:circle(0 at var(--catch-x) var(--catch-y))}
+  to{opacity:1;clip-path:circle(145vmax at var(--catch-x) var(--catch-y))}
+}
+.gpu-room-hunt-hint{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);margin:0;padding:7px 12px;color:#c9ced1;background:rgba(3,5,8,.65);border-radius:6px;white-space:nowrap;font:14px/1.5 'SUIT Variable',sans-serif;pointer-events:none;animation:gpu-hunt-hint-in 1.3s ease both}
+@keyframes gpu-hunt-hint-in{from{opacity:0}to{opacity:1}}
+.gpu-room-key-catch:not(:focus-visible){clip-path:inset(50%);width:1px;height:1px;overflow:hidden;position:absolute;pointer-events:none}
+.gpu-room-key-catch:focus-visible{position:absolute;bottom:75px;left:50%;transform:translateX(-50%);padding:10px 16px;background:#171c20;color:white;border:1px solid #a6b3c2;border-radius:6px}
+.gpu-room-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:25px;background:#020305;font:12px 'SUIT Variable',sans-serif;color:#76818e}
+.gpu-room-loading img{width:115px;filter:invert(1);opacity:.75}
+.gpu-room-skip{position:absolute;right:28px;bottom:25px;padding:10px 14px;background:#05090e55;border:1px solid #a6b3c21c;color:#919ba7;font:12px 'SUIT Variable',sans-serif;border-radius:4px;cursor:pointer}
+.gpu-room-skip:hover{color:#f0f2f5;background:#151a22}.gpu-room-skip:focus-visible{outline:2px solid #adbdce;outline-offset:4px}
+html:has(.gpu-room-intro[open]){overflow:hidden}
+@media(prefers-reduced-motion:reduce){.gpu-room-intro,.gpu-room-intro *{transition:none!important}}

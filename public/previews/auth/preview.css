@@ -1,0 +1,62 @@
+@font-face{font-family:'SUIT Variable';src:url('/assets/fonts/SUIT-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}:root{--theme-panel:#fff;--theme-surface:#fff;--theme-soft:#f6f6f8;--theme-text:#111318;--theme-secondary:#6f727a;--theme-muted:#868a95;--theme-line:#e5e6eb;--theme-panel-line:#eceef2;--theme-negative:#b42332;color-scheme:light}:root[data-theme=dark]{--theme-panel:#1d1f25;--theme-surface:#131418;--theme-soft:#26282e;--theme-text:#f3f3f5;--theme-secondary:#b0b3be;--theme-muted:#9599a6;--theme-line:#353842;--theme-panel-line:#3e424c;--theme-negative:#ff9aab;color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:var(--theme-soft);color:var(--theme-text);font-family:'SUIT Variable',sans-serif}.auth-preview-page{padding:64px 24px;text-align:center}.auth-preview-page>p{color:var(--theme-secondary)}.auth-preview-open{padding:12px 18px;border:0;border-radius:10px;background:#3165f5;color:white;font:inherit;margin:16px}.auth-preview-page>a{display:block;color:#3165f5}.auth-dialog{text-align:left}.auth-preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;font-size:11px;color:var(--theme-muted)}.auth-preview-toolbar>button{border:0;background:transparent;color:var(--theme-secondary);padding:8px;font:inherit;cursor:pointer}.auth-dialog .cost-account [role=status]{margin-top:16px;padding:12px 14px;background:var(--theme-soft);font-size:13px;line-height:1.6}
+.auth-dialog { width:min(448px,calc(100vw - 32px));max-height:calc(100svh - 32px);overflow-y:auto;margin:auto;padding:32px;border:1px solid var(--theme-panel-line);border-radius:24px;background:var(--theme-panel);color:var(--theme-text);box-shadow:0 24px 80px #10182724;font-family:'SUIT Variable','Apple SD Gothic Neo',system-ui,sans-serif; }
+.auth-dialog::backdrop { background:#10182766;backdrop-filter:blur(5px); }
+.auth-dialog>header { display:flex;align-items:center;justify-content:space-between;gap:16px; }
+.auth-dialog-brand { display:flex;align-items:center;gap:12px; }
+.auth-dialog-brand img { display:block;width:76px;height:24px;object-fit:contain; }
+.auth-dialog h2 { margin:0;font-size:14px;line-height:1.5;color:var(--theme-secondary);font-weight:500; }
+.auth-dialog>header>button { display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--theme-secondary);font-size:26px;line-height:1;cursor:pointer; }
+.auth-dialog>header>button:hover { background:var(--theme-soft); }
+.auth-dialog .cost-account { margin:24px 0 0;padding:0;border:0;background:transparent; }
+.auth-dialog .auth-form-intro>strong { display:block;font-size:25px;font-weight:650;line-height:1.4;letter-spacing:-.025em; }
+.auth-dialog .auth-form-intro>p { margin:10px 0 0;color:var(--theme-secondary);font-size:14px;line-height:1.7; }
+.auth-dialog .auth-mode-tabs { display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:20px;padding:4px;border-radius:12px;background:var(--theme-soft); }
+.auth-dialog .auth-mode-tabs>button { min-height:40px;padding:8px 12px;border:0;border-radius:9px;background:transparent;color:var(--theme-secondary);font:inherit;font-size:14px;font-weight:600;cursor:pointer; }
+.auth-dialog .auth-mode-tabs>button[aria-pressed="true"] { background:var(--theme-surface);color:var(--theme-text);box-shadow:0 1px 5px #10182710; }
+.auth-dialog .cost-account form { display:grid;gap:16px;margin-top:20px; }
+.auth-dialog .cost-account form label { display:grid;gap:8px;font-size:14px;font-weight:500;line-height:1.5;color:var(--theme-text); }
+.auth-dialog .cost-account input { width:100%;min-width:0;min-height:52px;padding:14px 16px;box-sizing:border-box;border:1px solid var(--theme-line);border-radius:12px;background:var(--theme-soft);color:var(--theme-text);font:inherit;font-size:16px;font-weight:400;line-height:1.4;transition:border-color 140ms ease,box-shadow 140ms ease; }
+.auth-dialog .cost-account input::placeholder { color:var(--theme-muted);font-size:14px;opacity:1; }
+.auth-dialog .cost-account input:focus { outline:none;border-color:#3165f5;box-shadow:0 0 0 3px #3165f51a; }
+.auth-dialog .cost-account form>button { min-height:50px;margin-top:6px;padding:13px 20px;border:0;border-radius:12px;background:#3165f5;color:#fff;font:inherit;font-size:16px;font-weight:650;line-height:1.5;cursor:pointer;transition:background-color 140ms ease; }
+.auth-dialog .cost-account form>button:hover:not(:disabled) { background:#2455db; }
+.auth-dialog .cost-account button:disabled { opacity:.55;cursor:default; }
+.auth-dialog .cost-account [role="alert"] { margin-top:16px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,#d72845 7%,var(--theme-panel));color:var(--theme-negative,#b42332);font-size:13px;line-height:1.6; }
+.auth-dialog .cost-account [role="status"] { margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--theme-soft);font-size:13px;line-height:1.6; }
+.auth-dialog button:focus-visible { outline:2px solid #3165f5;outline-offset:3px; }
+.auth-mode-switch { margin-top:12px; }
+:root[data-theme="dark"] .auth-dialog-brand img { filter:invert(1); }
+:root[data-theme="dark"] .auth-dialog { box-shadow:0 24px 80px #0006; }
+@media(max-width:480px) { .auth-dialog{padding:24px;border-radius:20px}.auth-dialog .auth-form-intro>strong{font-size:23px}.auth-dialog .cost-account{margin-top:20px} }
+@media(prefers-reduced-motion:reduce) { .auth-dialog input,.auth-dialog form>button{transition:none} }
+
+.auth-dialog { width:min(448px,calc(100vw - 32px));max-height:calc(100svh - 32px);overflow-y:auto;margin:auto;padding:32px;border:1px solid var(--theme-panel-line);border-radius:24px;background:var(--theme-panel);color:var(--theme-text);box-shadow:0 24px 80px #10182724;font-family:'SUIT Variable','Apple SD Gothic Neo',system-ui,sans-serif; }
+.auth-dialog::backdrop { background:#10182766;backdrop-filter:blur(5px); }
+.auth-dialog>header { display:flex;align-items:center;justify-content:space-between;gap:16px; }
+.auth-dialog-brand { display:flex;align-items:center;gap:12px; }
+.auth-dialog-brand img { display:block;width:76px;height:24px;object-fit:contain; }
+.auth-dialog h2 { margin:0;font-size:14px;line-height:1.5;color:var(--theme-secondary);font-weight:500; }
+.auth-dialog>header>button { display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--theme-secondary);font-size:26px;line-height:1;cursor:pointer; }
+.auth-dialog>header>button:hover { background:var(--theme-soft); }
+.auth-dialog .cost-account { margin:24px 0 0;padding:0;border:0;background:transparent; }
+.auth-dialog .auth-form-intro>strong { display:block;font-size:25px;font-weight:650;line-height:1.4;letter-spacing:-.025em; }
+.auth-dialog .auth-form-intro>p { margin:10px 0 0;color:var(--theme-secondary);font-size:14px;line-height:1.7; }
+.auth-dialog .auth-mode-tabs { display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:20px;padding:4px;border-radius:12px;background:var(--theme-soft); }
+.auth-dialog .auth-mode-tabs>button { min-height:40px;padding:8px 12px;border:0;border-radius:9px;background:transparent;color:var(--theme-secondary);font:inherit;font-size:14px;font-weight:600;cursor:pointer; }
+.auth-dialog .auth-mode-tabs>button[aria-pressed="true"] { background:var(--theme-surface);color:var(--theme-text);box-shadow:0 1px 5px #10182710; }
+.auth-dialog .cost-account form { display:grid;gap:16px;margin-top:20px; }
+.auth-dialog .cost-account form label { display:grid;gap:8px;font-size:14px;font-weight:500;line-height:1.5;color:var(--theme-text); }
+.auth-dialog .cost-account input { width:100%;min-width:0;min-height:52px;padding:14px 16px;box-sizing:border-box;border:1px solid var(--theme-line);border-radius:12px;background:var(--theme-soft);color:var(--theme-text);font:inherit;font-size:16px;font-weight:400;line-height:1.4;transition:border-color 140ms ease,box-shadow 140ms ease; }
+.auth-dialog .cost-account input::placeholder { color:var(--theme-muted);font-size:14px;opacity:1; }
+.auth-dialog .cost-account input:focus { outline:none;border-color:#3165f5;box-shadow:0 0 0 3px #3165f51a; }
+.auth-dialog .cost-account form>button { min-height:50px;margin-top:6px;padding:13px 20px;border:0;border-radius:12px;background:#3165f5;color:#fff;font:inherit;font-size:16px;font-weight:650;line-height:1.5;cursor:pointer;transition:background-color 140ms ease; }
+.auth-dialog .cost-account form>button:hover:not(:disabled) { background:#2455db; }
+.auth-dialog .cost-account button:disabled { opacity:.55;cursor:default; }
+.auth-dialog .cost-account [role="alert"] { margin-top:16px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,#d72845 7%,var(--theme-panel));color:var(--theme-negative,#b42332);font-size:13px;line-height:1.6; }
+.auth-dialog .cost-account [role="status"] { margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--theme-soft);font-size:13px;line-height:1.6; }
+.auth-dialog button:focus-visible { outline:2px solid #3165f5;outline-offset:3px; }
+.auth-mode-switch { margin-top:12px; }
+:root[data-theme="dark"] .auth-dialog-brand img { filter:invert(1); }
+:root[data-theme="dark"] .auth-dialog { box-shadow:0 24px 80px #0006; }
+@media(max-width:480px) { .auth-dialog{padding:24px;border-radius:20px}.auth-dialog .auth-form-intro>strong{font-size:23px}.auth-dialog .cost-account{margin-top:20px} }
+@media(prefers-reduced-motion:reduce) { .auth-dialog input,.auth-dialog form>button{transition:none} }

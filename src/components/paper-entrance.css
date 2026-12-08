@@ -1,0 +1,34 @@
+.paper-entrance[open] {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+}
+.paper-entrance::backdrop { background: transparent; }
+.paper-entrance canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.paper-entrance:not([data-ready]) { background: #fff; }
+.paper-entrance .paper-skip {
+  position: absolute;
+  right: 32px;
+  bottom: 26px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255,255,255,.85);
+  color: #60656c;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.paper-entrance[data-pulling] .paper-skip { visibility: hidden; }
+html:has(.paper-entrance[open]) { overflow: hidden; }
+
+.paper-entrance canvas { cursor: grab; }
+.paper-entrance canvas:active { cursor: grabbing; }

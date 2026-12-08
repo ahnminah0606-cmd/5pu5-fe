@@ -1,7 +1,8 @@
 // 실제 모드는 PRICE-002 원본, 데모 모드만 명시적으로 요청한 시연 시계열을 사용한다.
 import { useEffect, useState } from 'react';
 import { useChartCurrency } from './ChartCurrencyToggle.jsx';
-import useFavoriteHistory from '../hooks/useFavoriteHistory.js';
+import useProviderHistory from '../hooks/useProviderHistory.js';
+import { providerHistorySeries } from '../utils/providerHistory.js';
 import { favoriteGraphOffers, favoriteHistoryTargets } from '../utils/favoriteGraph.js';
 import { favoriteOfferingKey } from '../utils/favoriteOfferings.js';
 import { assignComparisonColors, comparisonCompanies, comparisonCompanyKey, providerComparisonSeries } from '../utils/providerComparison.js';
@@ -13,7 +14,7 @@ import PricePeriodPicker from './PricePeriodPicker.jsx';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardAction } from './ui/card.jsx';
 import { Button } from './ui/button.jsx';
 
-export default function OfferingComparisonHistory({ model, selections, selectionCount = comparisonCompanies(selections).length, providers, query, ready, onClear }) {
+export default function OfferingComparisonHistory({ model, selections, selectedProviders = comparisonCompanies(selections), selectionCount = comparisonCompanies(selections).length, providers, query, ready, onClear }) {
   const display = useChartCurrency();
   const [months, setMonths] = useState(1), [retry, setRetry] = useState(0);
   // 비슷한 난수 색 대신 명도·색상이 다른 팔레트를 사용하고 재선택 시에도 같은 색을 유지한다.
@@ -30,16 +31,18 @@ export default function OfferingComparisonHistory({ model, selections, selection
   const cadence = historyCadence(priceDataMode);
   const historyQuery = { ...filters, period_months: months, interval: cadence.interval, tz: cadence.timeZone, statistic: 'median' };
   const preview = priceDataMode === 'demo';
-  const fetched = useFavoriteHistory(targets, historyQuery, !preview && ready && selections.length > 0, retry, { retainMatchingResults: true });
+  const fetched = useProviderHistory(selectedProviders, historyQuery, !preview && ready && selectedProviders.length > 0, retry);
   const validProviders = providers.map(provider => ({ ...provider, configurations: provider.configurations.filter(row => row.billing_type !== 'custom'
     && (preview || ['valid', 'VALID', 'confirmed'].includes(row.price_status))) }));
   const currentOffers = favoriteGraphOffers(validProviders, selections, model, hues, { term: query.contract_months });
   const history = preview ? { status: ready ? 'success' : 'loading', results: demoComparisonHistories(targets, currentOffers, months) } : fetched;
-  const { series, current } = providerComparisonSeries(targets, history.results, currentOffers, query, colors);
+  const demoSeries = providerComparisonSeries(targets, preview ? history.results : [], currentOffers, query, colors);
+  const series = preview ? demoSeries.series : providerHistorySeries(selectedProviders, history.results, colors);
+  const current = preview ? demoSeries.current : [];
   const snapshotDate = series.map(line => line.snapshotDate).filter(Boolean).sort().at(-1) || null;
-  const pending = selectionCount > 0 && (!ready || (selections.length > 0 && history.status === 'loading'));
+  const pending = selectionCount > 0 && (!ready || (selectedProviders.length > 0 && history.status === 'loading'));
   const failures = history.results.filter(result => result.status === 'error').length;
-  const noHistory = history.status === 'success' && selections.length > 0 && !series.length && !failures;
+  const noHistory = history.status === 'success' && selectedProviders.length > 0 && !series.length && !failures;
   return <Card as="section" className="offering-comparison-chart" aria-labelledby="offering-comparison-title">
     <CardHeader className="comparison-panel-heading"><CardTitle id="offering-comparison-title">선택 사업자 가격 추이</CardTitle>
       <CardAction><PricePeriodPicker className="comparison-periods" value={months} label="사업자 비교 조회 기간" onChange={setMonths} /></CardAction>
@@ -47,9 +50,9 @@ export default function OfferingComparisonHistory({ model, selections, selection
     </CardHeader>
     <CardContent className="comparison-chart-body">
     <div className="comparison-chart-status" role="status" aria-live="polite">{pending ? '선택한 사업자의 가격 이력을 불러오는 중…' : !selectionCount ? ''
-      : !selections.length ? '선택한 사업자가 현재 목록 조건에 없어요.'
-        : failures || history.status === 'error' ? <>일부 상품의 이력을 불러오지 못해 해당 사업자의 추이선은 표시하지 않습니다. <button type="button" onClick={() => setRetry(value => value + 1)}>다시 시도</button></>
-          : noHistory ? current.length ? '가격 이력이 없어 현재 중앙값만 표시합니다.' : '선택한 사업자의 공개 가격 이력이 없어요.' : preview ? '' : `사업자별 ${cadence.label} 중앙값 · ${cadence.dateLabel}`}</div>
+      : !selectedProviders.length ? '비교할 사업자를 선택하세요.'
+        : failures || history.status === 'error' ? <>일부 사업자의 이력을 불러오지 못해 해당 사업자의 추이선은 표시하지 않습니다. <button type="button" onClick={() => setRetry(value => value + 1)}>다시 시도</button></>
+          : noHistory ? current.length ? '가격 이력이 없어 현재 중앙값만 표시합니다.' : '선택한 사업자의 공개 가격 이력이 없어요.' : preview ? '' : `사업자·계약 유형별 ${cadence.label} 중앙값 · ${cadence.dateLabel}`}</div>
     <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} compact keepEmptyFrame fillContainer independentReveal key={JSON.stringify([model, historyQuery])} series={series} currentOffers={current} snapshotDate={snapshotDate} months={months}
       emptyMessage={!selectionCount ? '비교할 사업자를 선택하세요' : ''}
       interval={cadence.interval} timeZone={cadence.timeZone} description={`${model} 선택 사업자 가격 추이`} overlayKey={JSON.stringify([series, current])} />

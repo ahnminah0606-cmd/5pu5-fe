@@ -5,7 +5,7 @@ import JSZip from 'jszip';
 import {createMarketReport} from '../src/services/exportMarketReport.js';
 
 const cadence={label:'일별',dateLabel:'한국 날짜 기준',timeZone:'Asia/Seoul',interval:'daily'};
-function group(){return {type:'on_demand',months:null,summary:{min:0,median:5,max:10},providers:[{id:'p',configurations:[
+function group(){return {type:'on_demand',months:null,summary:{min:0,median:5,max:10,sample_count:99,provider_count:7},providers:[{id:'p',configurations:[
   {id:'zero',billing_type:'on_demand',normalized_price_usd_per_gpu_hour:0,price_status:'valid'},
   {id:'quote',billing_type:'on_demand',normalized_price_usd_per_gpu_hour:null,price_status:'valid'},
   {id:'starting',billing_type:'on_demand',normalized_price_usd_per_gpu_hour:2,price_status:'starting'},
@@ -23,7 +23,7 @@ test('데이터 엑셀은 첫 행부터 표이며 병합·차트 없이 숫자�
  assert.deepEqual(b.worksheets.map(s=>s.name),['상품 구성','요약','추이','가격대 분포','조회 조건']);
  const s=b.getWorksheet('요약');
  assert.equal(s.getCell('A1').value,'GPU 모델');assert.equal(s.getCell('A2').value,'B300');
- assert.equal(s.getCell('E2').value,0);assert.equal(s.getCell('F2').value,null);assert.equal(s.getCell('G2').value,5);assert.equal(s.getCell('J2').value,1);
+ assert.equal(s.getCell('E2').value,0);assert.equal(s.getCell('F2').value,null);assert.equal(s.getCell('G2').value,5);assert.equal(s.getCell('J2').value,99);assert.equal(s.getCell('K2').value,7);
  assert.equal(s.views[0].ySplit,1);assert.ok(s.autoFilter);
  assert.equal(b.getWorksheet('추이').getCell('G2').value,0);
  assert.equal(b.getWorksheet('추이').getCell('B2').value.toISOString(),'2026-11-27T00:00:00.000Z');
@@ -49,11 +49,24 @@ test('현재 목록의 상품을 사업자명과 한 행씩 내보내고 계약�
 });
 test('수집 원화 미제공은 가격 빈칸·설명으로 남기고 고정 환율 대체를 거부',async()=>{
  const {workbook:b}=await open({mode:'demo',currency:'KRW',factor:null});
- const s=b.getWorksheet('요약');assert.equal(s.getCell('G2').value,null);assert.equal(s.getCell('K2').value,'원화 미제공');
+ const s=b.getWorksheet('요약');assert.equal(s.getCell('G2').value,null);assert.equal(s.getCell('L2').value,'원화 미제공');
  assert.equal(b.getWorksheet('추이').rowCount,1);assert.equal(b.getWorksheet('가격대 분포').rowCount,1);
  assert.match(b.getWorksheet('조회 조건').getCell('B2').value,/예시 데이터/);
  await assert.rejects(open({mode:'api',currency:'KRW',factor:1440}));
  await assert.rejects(open({mode:'demo',currency:'KRW',factor:1440}));
+});
+
+test('요약의 표본·사업자 수는 같은 API 응답을 쓰며 미제공·0개를 목록 건수로 메우지 않는다',async()=>{
+ const g=group();g.summary={min:null,p25:null,median:null,p75:null,max:null,sample_count:0,provider_count:0};
+ const {workbook:b}=await open({groups:[g]});const s=b.getWorksheet('요약');
+ assert.equal(s.getCell('F1').value,'25% 가격');assert.equal(s.getCell('H1').value,'75% 가격');
+ assert.equal(s.getCell('J1').value,'표본 상품');assert.equal(s.getCell('K1').value,'사업자');
+ assert.equal(s.getCell('J2').value,0);assert.equal(s.getCell('K2').value,0);
+ assert.equal(s.getCell('L2').value,'현재 표본 없음 (표본 0개)');
+ delete g.summary.sample_count;delete g.summary.provider_count;
+ const missing=(await open({groups:[g]})).workbook.getWorksheet('요약');
+ assert.equal(missing.getCell('J2').value,null);assert.equal(missing.getCell('K2').value,null);
+ assert.equal(missing.getCell('L2').value,'가격 미제공');
 });
 test('빈 이력은 제목 행만 두고 조회 조건의 숫자 필터를 보존',async()=>{
  const g=group();g.history.rows=[];

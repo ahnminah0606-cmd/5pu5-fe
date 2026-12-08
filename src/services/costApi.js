@@ -45,6 +45,7 @@ export function createCostApi({ baseUrl = '/api/v1', getAccessToken = () => null
     login: (email, password, signal) => request('/auth/login', { method: 'POST', body: { email, password }, auth: false, signal }),
     calculate: async (input, signal) => validateCostResult(await request('/cost/calculate', { method: 'POST', body: input, signal })),
     save: async (input, signal) => { const record = await request('/me/cost-calculations', { method: 'POST', body: input, signal }); return { ...record, result: validateCostResult(record?.result) }; },
+    patch: async (id, changes, signal) => { const record = await request(recordPath(id), { method: 'PATCH', body: changes, signal }); return { ...record, result: validateCostResult(record?.result) }; },
     list: (page = 0, signal) => request(`/me/cost-calculations?page=${page}&size=20`, { signal }),
     detail: async (id, signal) => { const record = await request(recordPath(id), { signal }); return { ...record, result: validateCostResult(record?.result) }; },
     remove: (id, signal) => request(recordPath(id), { method: 'DELETE', signal }),

@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { remarkAgentSupportingDetails } from '../utils/agentSupportingDetails.js';
 import AgentSuggestions from './AgentSuggestions.jsx';
+import AgentProgress from './AgentProgress.jsx';
 import { agentEntryQuestions, agentEntryQuestion, agentFollowupQuestions } from '../utils/agentQuestionCatalog.js';
 import { GPU_MODELS } from '../utils/gpuModels.js';
 import useAuthSession from '../hooks/useAuthSession.js';
@@ -18,7 +19,7 @@ const answerComponents = {
   table: ({ children }) => <div className="agent-answer-table" tabIndex={0} role="region" aria-label="답변 표"><table>{children}</table></div>,
 };
 
-export default function AgentChat({ selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, onHomeSelect, onCostSelect, costSelected = false, comparisonSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
+export default function AgentChat({ selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, homeSelected, onHomeSelect, onCostSelect, costSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
   const session = useAuthSession();
   const authorized = isAgentPreview || session.status === 'signed-in';
   const [input, setInput] = useState('');
@@ -138,8 +139,8 @@ export default function AgentChat({ selectionRequest, onSelectionConsumed, model
       {!authorized ? <div className="agent-chat-faq"><p>{session.status === 'checking' ? '로그인 상태를 확인하고 있어요…' : '채팅을 이용하려면 로그인해 주세요.'}</p><button type="button" onClick={session.requireLogin}>로그인</button></div> : <>
       <div className="agent-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
         {chat.messages.map(message => <div key={message.id} className={`agent-message agent-message-${message.role}`}>
-          {message.role === 'assistant' && <img className="agent-answer-mascot" src="/assets/story/mascot.svg" width="28" height="28" alt="오냥스" draggable="false" />}
-          {message.role === 'assistant' && message.status === 'streaming' && !message.content && chat.stage !== '질문을 보내고 있어요…' && <div className="agent-typing" role="status" aria-label={chat.stage || '답변 준비 중'}><span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" /></div>}
+          {message.role === 'assistant' && <img className="agent-answer-mascot" src="/assets/story/mascot.svg" width="28" height="28" alt="오푸냥이" draggable="false" />}
+          {message.role === 'assistant' && message.progress && <AgentProgress progress={message.progress} preview={isAgentPreview} />}
           {message.content && (message.role === 'assistant'
             ? <div className="agent-answer"><ReactMarkdown remarkPlugins={[remarkGfm, remarkAgentSupportingDetails]} components={answerComponents} skipHtml>{message.content}</ReactMarkdown></div>
             : <p>{message.content}</p>)}
@@ -173,7 +174,7 @@ export default function AgentChat({ selectionRequest, onSelectionConsumed, model
             event.preventDefault();
             if (!chat.pending && input.trim()) event.currentTarget.form?.requestSubmit();
           }
-        }} disabled={chat.pending} rows={1} maxLength={4000} aria-label="질문 입력" placeholder="오냥스와 대화하세요" />
+        }} disabled={chat.pending} rows={1} maxLength={4000} aria-label="질문 입력" placeholder="오푸냥이와 대화하세요" />
         {chat.pending
           ? <button type="button" onClick={event => { event.preventDefault(); chat.stop(); }} aria-label="답변 중단">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
@@ -188,8 +189,8 @@ export default function AgentChat({ selectionRequest, onSelectionConsumed, model
     </section>}
     {/* # 2026-11-20 | Gmail처럼 오른쪽 끝에 고정된 한 개의 도구 탭. 둥근 하단 버튼은 대체 */}
     <aside className="agent-rail" aria-label="화면과 도구">
-      {onHomeSelect && <button className="agent-rail-tab home-rail-tab" type="button" aria-label="홈 · 가격 비교 보기" aria-pressed={!costSelected && !comparisonSelected}
-        aria-controls="workspace-prices" onClick={onHomeSelect}>
+      {onHomeSelect && <button className="agent-rail-tab home-rail-tab" type="button" aria-label="검색 홈" aria-pressed={homeSelected}
+        aria-controls="search-home" onClick={onHomeSelect}>
         {/* # 2026-11-24 | 홈을 맨 위에 두고 Agent·즐겨찾기·원가계산 순으로 배치한다. */}
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9" />
