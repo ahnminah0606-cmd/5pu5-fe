@@ -1,6 +1,7 @@
 // # 2026-11-05 | React 앱 실행과 공통 스타일 연결 및 잘못된 주소 처리
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import { NewsFeedProvider } from './hooks/useNewsFeed.jsx';
 import { getRuntimeConfig } from './services/runtimeConfig.js';
 import { getPublicSettings } from './services/publicSettings.js';
 import './styles.css';
@@ -23,7 +24,7 @@ if (!['/', '/index.html'].includes(window.location.pathname)) {
       await getRuntimeConfig();
       getPublicSettings();
       const [{ default: App }, { default: AuthDialog }] = await Promise.all([import('./App.jsx'), import('./components/AuthDialog.jsx')]);
-      root.render(<React.StrictMode><App /><AuthDialog /></React.StrictMode>);
+      root.render(<React.StrictMode><NewsFeedProvider><App /><AuthDialog /></NewsFeedProvider></React.StrictMode>);
     } catch (error) {
       root.render(<main className="app-startup"><p role="alert">{error.message || '화면을 불러올 수 없어요.'}</p><button type="button" onClick={start}>다시 시도</button></main>);
     } finally { starting = false; }

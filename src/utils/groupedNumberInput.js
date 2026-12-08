@@ -6,8 +6,9 @@ export function formatGroupedNumber(value){
   const grouped=integer.replace(/\B(?=(\d{3})+(?!\d))/g,',');
   return grouped+(fraction===undefined?'':`.${fraction}`);
 }
-export function groupedNumberEdit(text,selection=text.length){
+export function groupedNumberEdit(text,selection=text.length,{integerOnly=false}={}){
   const value=text.replace(/,/g,'');
+  if(integerOnly && !/^-?\d*$/.test(value))return null;
   if(!/^-?\d*(?:\.\d*)?$/.test(value))return null;
   const logical=text.slice(0,selection).replace(/,/g,'').length;
   const formatted=formatGroupedNumber(value);

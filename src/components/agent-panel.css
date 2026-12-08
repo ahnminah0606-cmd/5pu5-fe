@@ -196,6 +196,10 @@
   .agent-rail .agent-rail-tab:not(.home-rail-tab):not(.favorites-rail-tab):not(.cost-rail-tab) { grid-column: 3; }
   .agent-rail .agent-rail-tab.favorites-rail-tab { grid-column: 4; }
   .agent-rail .agent-rail-tab.cost-rail-tab { grid-column: 5; margin-top: 0; }
+  /* # 2026-12-04 | 견적 탭이 있으면 여섯 칸으로 늘린다. 첫 칸은 그대로 테마 버튼 자리로 비워 두고 견적 탭을 마지막 칸에 둔다. */
+  .gpu-preview-shell .agent-rail:has(.quote-rail-tab) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .agent-rail .agent-rail-tab.quote-rail-tab:not(.home-rail-tab):not(.favorites-rail-tab):not(.cost-rail-tab) { grid-column: 6; margin-top: 0; }
+  .gpu-preview-shell:has(.quote-rail-tab) > .gpu-navigation .theme-toggle { left: calc(100% / 12 - 22px); }
   .agent-rail-tooltip { top: auto; right: auto; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); }
   .gpu-preview-shell.is-agent-open .agent-rail { display: none; }
   .gpu-preview-shell .agent-chat {
@@ -263,6 +267,29 @@
 .agent-chat .agent-related-questions button { font-size:13px;line-height:1.65; }
 .agent-chat .agent-typing { padding-left:0; }
 
+/* 받은 단계만 조용한 세로 목록으로 표시. 실패·중단 후에도 마지막 단계를 보존한다. */
+.agent-chat .agent-progress { margin:0 0 20px;font-size:14px;line-height:1.65; }
+.agent-progress-heading { display:flex;align-items:baseline;justify-content:space-between;gap:16px;color:var(--theme-text);font-weight:500; }
+.agent-progress-elapsed { flex-shrink:0;color:var(--theme-muted);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums; }
+.agent-progress-preview { display:block;margin-top:3px;color:var(--theme-muted);font-size:12px; }
+.agent-chat .agent-progress-steps { list-style:none;margin:14px 0 0;padding:0; }
+.agent-chat .agent-progress-step { display:flex;align-items:flex-start;gap:10px;padding:0;margin:0;color:var(--theme-secondary); }
+.agent-chat .agent-progress-step + .agent-progress-step { margin-top:12px; }
+.agent-progress-step[data-state="active"] { color:var(--theme-text); }
+.agent-progress-icon { display:inline-flex;align-items:center;justify-content:center;width:18px;height:23px;flex:0 0 18px;color:var(--theme-muted); }
+.agent-progress-icon[data-state="active"] { color:var(--history-on-demand); }
+.agent-progress-icon[data-state="failed"] { color:var(--theme-text); }
+.agent-progress-spinner { display:block;width:14px;height:14px;box-sizing:border-box;border:1.5px solid var(--theme-line);border-top-color:currentColor;border-right-color:currentColor;border-radius:50%;animation:agent-progress-spin 850ms linear infinite; }
+.agent-progress-step-body { flex:1;min-width:0; }
+.agent-progress-step-label { display:flex;align-items:baseline;justify-content:space-between;gap:12px; }
+.agent-progress-step-status { flex-shrink:0;color:var(--theme-muted);font-size:12px; }
+.agent-progress-step[data-state="active"] .agent-progress-step-status { color:var(--history-on-demand); }
+.agent-progress-detail { margin-top:3px;color:var(--theme-muted);font-size:13px;overflow-wrap:anywhere; }
+.agent-progress-waiting { display:flex;align-items:flex-start;gap:10px;margin-top:14px;color:var(--theme-secondary); }
+.agent-chat .agent-progress-outcome { margin:12px 0 0;padding:0;background:none;color:var(--theme-secondary);font-size:13px;white-space:normal; }
+@keyframes agent-progress-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .agent-progress-spinner { animation:none; } }
+
 /* 근거·한계는 하나의 기본 접힘 영역에서 확인한다. */
 .agent-chat .agent-answer .agent-supporting-details { margin:24px 0 0;color:var(--theme-secondary);font-size:12px;line-height:1.75; }
 .agent-chat .agent-supporting-details > summary { width:fit-content;padding:6px 0;cursor:pointer;font-size:13px;font-weight:400;color:var(--theme-secondary); }
@@ -282,3 +309,32 @@
 
 .agent-chat > .agent-related-questions { flex-shrink:0;width:100%;box-sizing:border-box;margin:0;padding:8px 12px 6px;max-height:45%;overflow-y:auto; }
 .agent-chat > .agent-related-questions > button:not(.agent-other-model-toggle) { width:100%; }
+
+.agent-chat .agent-related-questions>summary{display:flex;align-items:center;justify-content:flex-start;position:relative;min-height:32px;box-sizing:border-box;gap:8px;list-style:none;cursor:pointer;color:var(--theme-muted);font-size:12px;line-height:1.6;padding:2px 0;margin:0 0 6px}
+.agent-related-questions>summary::-webkit-details-marker{display:none}
+.agent-related-questions>summary svg{position:absolute;left:50%;top:50%;width:24px;height:24px;color:var(--theme-secondary);transform:translate(-50%,-50%);transition:transform .15s ease}
+.agent-related-questions[open]>summary svg{transform:translate(-50%,-50%) rotate(180deg)}
+.agent-related-questions>summary:focus-visible{outline:2px solid #3165f5;outline-offset:3px;border-radius:3px}
+.agent-chat .agent-related-questions:not([open])>summary{margin-bottom:0}
+
+.agent-chat .agent-related-questions>button:not(.agent-other-model-toggle){background:var(--theme-soft);border-color:transparent}
+.agent-chat .agent-related-questions>button:not(.agent-other-model-toggle):hover{background:var(--theme-selected)}
+.agent-related-questions:not([open])>:not(summary){display:none!important}
+
+.agent-workspace-run {
+  margin-block:8px; padding:12px 14px; border:1px solid var(--theme-line);
+  border-radius:12px; background:var(--theme-panel); font-size:13px;
+}
+.agent-run-heading, .agent-workspace-run li { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+.agent-run-heading > span { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px; font-weight:650; }
+.agent-run-heading svg { color:var(--history-on-demand); }
+.agent-workspace-run[data-state="failed"] svg { color:var(--theme-text); }
+.agent-workspace-run small { font-size:12px; color:var(--theme-secondary); font-weight:400; white-space:nowrap; }
+.agent-run-heading button { border:0; border-radius:6px; background:var(--theme-soft); color:var(--theme-text); padding:4px 8px; cursor:pointer; }
+.agent-workspace-run ol { list-style:none; padding:0; margin:8px 0 0; }
+.agent-workspace-run li + li { margin-top:4px; }
+.agent-workspace-run p { margin:8px 0 0; line-height:1.5; }
+@media (prefers-reduced-motion:no-preference) {
+  .agent-workspace-run[data-state="running"] svg { animation:agent-run-spin 1.4s linear infinite; }
+  @keyframes agent-run-spin { to { transform:rotate(360deg); } }
+}

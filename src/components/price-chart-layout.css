@@ -15,7 +15,7 @@
   inset: 0 0 auto;
   --nav-filter-width: min(780px, calc(100% - var(--agent-rail-width) - var(--dashboard-gutter) * 2));
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   column-gap: 20px;
   padding-block: 8px;
   padding-left: max(var(--dashboard-gutter), calc((100% - var(--agent-rail-width) - var(--dashboard-max-width)) / 2));
@@ -23,9 +23,7 @@
 }
 /* 화면 상단으로 되밀 때 페이지와 고정 도구의 기준선이 갈라지지 않도록 한다. */
 html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior-y: none; }
-.gpu-preview-shell .gpu-navigation-brand { grid-column: 1; grid-row: 1; justify-self: start; transform: none; height: 38px; min-height: 38px; }
-.gpu-preview-shell .gpu-navigation-brand img { height: 28px; transform: translateX(-12px); }
-.gpu-preview-shell .gpu-navigation-tabs { grid-column: 2; grid-row: 1; width: min(100%, 752px); height: 38px; justify-self: center; transform: none; }
+.gpu-preview-shell .gpu-navigation-tabs { grid-column: 1; grid-row: 1; width: min(100%, 752px); height: 38px; justify-self: center; transform: none; }
 .gpu-preview-shell .gpu-navigation-tab { flex: 1 0 104px; min-width: 104px; min-height: 38px; height: 38px; border-radius: 6px; }
 /* 제품 탭을 필터 폭 안에 모아 끝 탭에서도 바로 아래로 이동할 수 있게 한다. */
 .gpu-preview-shell .gpu-hover-panel {
@@ -110,8 +108,7 @@ html:has(.gpu-preview-shell), body:has(.gpu-preview-shell) { overscroll-behavior
   .gpu-preview-shell { --dashboard-gutter: 16px; }
   .price-dashboard-content .gpu-section-stack { --chart-card-inset: 16px; }
   /* blur가 자식 fixed 버튼을 상단바 안에 가두지 않도록 모바일에서는 해제한다. */
-  .gpu-preview-shell > .gpu-navigation { grid-template-columns: 60px minmax(0, 1fr); column-gap: 12px; padding-right: 108px; backdrop-filter: none; -webkit-backdrop-filter: none; z-index: 53; }
-  .gpu-preview-shell .gpu-navigation-brand img { width: 56px; transform: translateX(-9px); }
+  .gpu-preview-shell > .gpu-navigation { grid-template-columns: minmax(0, 1fr); column-gap: 12px; padding-right: 108px; backdrop-filter: none; -webkit-backdrop-filter: none; z-index: 53; }
   .gpu-preview-shell .gpu-workspace-page .price-dashboard-content { padding: 16px 0; }
   .price-chart-grid { gap: 12px; }
   .price-chart-grid > .price-distribution, .price-history-card { padding: var(--chart-card-inset); }

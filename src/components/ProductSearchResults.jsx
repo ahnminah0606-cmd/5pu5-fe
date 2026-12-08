@@ -1,0 +1,98 @@
+import { useId, useState } from 'react';
+import { ChevronLeft, Search, ChartNoAxesCombined, Newspaper, Layers, Star, Calculator } from 'lucide-react';
+import usePriceData from '../hooks/usePriceData.js';
+import { useNewsFeed } from '../hooks/useNewsFeed.jsx';
+import { useChartCurrency } from './ChartCurrencyToggle.jsx';
+import { formatChartPrice } from '../utils/chartCurrency.js';
+import { configurationPrice } from '../utils/priceCurrency.js';
+import { filterNews } from '../services/newsArticles.js';
+import PriceDataState from './PriceDataState.jsx';
+import './product-search-results.css';
+
+export default function ProductSearchResults({ model, models, favorites, onSearch, onBack, onDashboard, onProviders, onProvider, onNews, onCost, onProduct }) {
+  const [value, setValue] = useState(model);
+  const suggestions = useId();
+  const display = useChartCurrency();
+  const summary = usePriceData('summary', { gpu_model: model, region: 'all', billing_type: 'on_demand' });
+  const providers = usePriceData('providers', { gpu_model: model, region: 'all', billing_type: 'all', include_unknown_stock: true });
+  const { articles, failed, markRead } = useNewsFeed();
+  const news = filterNews(articles ?? [], { model }).sort((a, b) => b.date.localeCompare(a.date));
+  const saved = favorites.filter(item => item.model === model);
+  const price = value => formatChartPrice(value, display.currency);
+  function submit(event) {
+    event.preventDefault();
+    const exact = models.find(name => name.toLowerCase() === value.trim().toLowerCase());
+    const match = exact ?? models.find(name => name.toLowerCase().startsWith(value.trim().toLowerCase()));
+    if (value.trim() && match) onSearch(match);
+  }
+  return <section className="product-search-results" aria-labelledby="product-search-title">
+    <header className="product-results-header">
+      <button type="button" className="product-results-back" aria-label="검색 화면으로 돌아가기" title="뒤로 가기" onClick={onBack}><ChevronLeft size={27} aria-hidden="true" /></button>
+      <form role="search" className="product-results-search" onSubmit={submit}>
+        <Search size={20} aria-hidden="true" />
+        <input aria-label="검색 결과에서 GPU 모델 검색" value={value} onChange={event => setValue(event.target.value)} list={suggestions} autoComplete="off" />
+        <datalist id={suggestions}>{models.map(name => <option key={name} value={name} />)}</datalist>
+        <button type="submit" aria-label="제품 다시 검색" disabled={!value.trim()}><Search size={21} aria-hidden="true" /></button>
+      </form>
+    </header>
+    <h1 id="product-search-title">{model}<span>검색 결과</span></h1>
+    <nav className="product-results-sections" aria-label="제품 정보 바로가기">
+      {[['market', '가격 대시보드'], ['providers', '상품·사업자'], ['news', '관련 기사'], ['saved', '즐겨찾기']].map(([id, label]) =>
+        <button key={id} type="button" onClick={() => document.getElementById(`product-result-${id}`)?.scrollIntoView({ block: 'start', behavior: 'instant' })}>{label}</button>)}
+    </nav>
+    <div className="product-results-layout">
+      <div className="product-results-main">
+        <section id="product-result-market" className="product-result-section" aria-labelledby="product-result-market-title">
+          <p className="product-result-breadcrumb"><ChartNoAxesCombined size={17} aria-hidden="true" />5PUS · 가격 대시보드</p>
+          <h2 id="product-result-market-title"><button type="button" onClick={onDashboard}>{model} 시장 가격과 추이</button></h2>
+          <p className="product-result-description">현재 가격 범위와 중앙값, 가격 분포와 변화를 한눈에 살펴보세요.</p>
+          <PriceDataState state={summary}>
+            <dl className="product-result-prices">{[['최저가', 'min'], ['중앙값', 'median'], ['최고가', 'max']].map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{price(summary.data?.[key])}</dd></div>)}</dl>
+            <p className="product-result-basis">On-Demand · 전체 지역 · {display.currency} / GPU 1장 / 1시간{summary.data?.snapshot_date ? ` · 기준일 ${summary.data.snapshot_date}` : ''}</p>
+          </PriceDataState>
+          <button type="button" className="product-result-link" onClick={onDashboard}>가격 분포·추이 보기</button>
+        </section>
+        <section id="product-result-providers" className="product-result-section" aria-labelledby="product-result-providers-title">
+          <p className="product-result-breadcrumb"><Layers size={17} aria-hidden="true" />5PUS · 상품 비교</p>
+          <h2 id="product-result-providers-title"><button type="button" onClick={onProviders}>{model} 상품과 사업자 비교</button></h2>
+          <PriceDataState state={providers}>
+            {providers.data?.length ? <>
+              <p className="product-result-description">사업자 {providers.data.length}곳 · 상품 구성 {providers.data.reduce((count, provider) => count + (provider.configurations?.length ?? 0), 0)}개 · 전체 계약</p>
+              <div className="product-result-providers">{providers.data.slice(0, 5).map(provider => {
+                const prices = (provider.configurations ?? []).map(row => configurationPrice(row, display.currency)).filter(Number.isFinite);
+                return <button type="button" key={provider.id} onClick={() => onProvider(provider.id)}>
+                  <span>{provider.name}<small>{provider.configurations?.length ?? 0}개 상품 구성</small></span>
+                  <strong>{prices.length ? `${price(Math.min(...prices))}~` : display.currency === 'KRW' ? '원화 없음' : '견적 문의'}</strong>
+                </button>;
+              })}</div>
+            </> : <p className="product-result-description">현재 조회할 수 있는 상품이 없어요.</p>}
+          </PriceDataState>
+          <button type="button" className="product-result-link" onClick={onProviders}>전체 상품 비교하기</button>
+        </section>
+        <section id="product-result-news" className="product-result-section" aria-labelledby="product-result-news-title">
+          <p className="product-result-breadcrumb"><Newspaper size={17} aria-hidden="true" />5PUS · GPU 뉴스</p>
+          <h2 id="product-result-news-title">{model} 관련 기사</h2>
+          {articles === null ? <p role="status" className="product-result-description">{failed ? '관련 기사를 불러오지 못했어요.' : '관련 기사를 찾고 있어요.'}</p>
+            : news.length ? <div className="product-result-news-list">{news.map(article => <article key={article.id}>
+              {article.image?.src && <img src={article.image.src} alt={article.image.alt || ''} loading="lazy" onError={event => { event.currentTarget.hidden = true; }} />}
+              <div><p>{article.source}<time dateTime={article.date}>{article.date.replaceAll('-', '.')}</time></p>
+                <h3><a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => markRead(article.id)}>{article.title}</a></h3><span>{article.summary}</span></div>
+            </article>)}</div> : <p className="product-result-description">등록된 {model} 관련 기사가 아직 없어요.</p>}
+          <button type="button" className="product-result-link" onClick={onNews}>관련 뉴스 페이지 보기</button>
+        </section>
+        <section id="product-result-saved" className="product-result-section" aria-labelledby="product-result-saved-title">
+          <p className="product-result-breadcrumb"><Star size={17} aria-hidden="true" />내 즐겨찾기</p>
+          <h2 id="product-result-saved-title">저장한 {model} 상품</h2>
+          {saved.length ? <div className="product-result-saved">{saved.map(item => <button key={item.id} type="button" onClick={() => onProduct(item)}>{item.providerName}<span>{item.name || model} · {item.gpu_count} GPU</span></button>)}</div> : <p className="product-result-description">저장한 {model} 상품이 없어요. 상품 옆 별을 누르면 여기에 모아 볼 수 있어요.</p>}
+        </section>
+      </div>
+      <aside className="product-results-aside" aria-label="검색한 제품">
+        <span className="product-result-model-badge">GPU</span><h2>{model}</h2><p>가격부터 관련 소식까지,<br />이 제품의 정보를 모았어요.</p>
+        <button type="button" onClick={onDashboard}><ChartNoAxesCombined size={18} aria-hidden="true" />가격 대시보드</button>
+        <button type="button" onClick={onProviders}><Layers size={18} aria-hidden="true" />상품 비교</button>
+        <button type="button" onClick={onNews}><Newspaper size={18} aria-hidden="true" />관련 기사</button>
+        <button type="button" onClick={onCost}><Calculator size={18} aria-hidden="true" />원가계산</button>
+      </aside>
+    </div>
+  </section>;
+}

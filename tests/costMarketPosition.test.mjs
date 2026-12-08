@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { costMarketPosition } from '../src/utils/costMarketPosition.js';
 import { costSaveRequest } from '../src/utils/costRequest.js';
 import { build } from 'esbuild';
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 const result = { cost_per_gpu_hour_krw: 1000, strategies: [{ strategy: 'balanced', price_krw: 3500, price_usd: 999 }],
   market: { billing_type: 'on_demand', snapshot_date: '2026-11-27', sample_count: 10, provider_count: 3,
@@ -38,7 +38,6 @@ test('표본 없음·누락·잘못된 시장은 추정하지 않고 동일 가�
   const partial = costMarketPosition({ ...result, market: { ...result.market, prices_krw: { min: 2000, max: 6000 } } }, 'balanced');
   assert.equal(partial.status, 'ready'); assert.equal(partial.comparison, '시장 가격 범위 안에 있어요.');
 });
-await mkdir('node_modules/.cache', { recursive: true });
 const directory = await mkdtemp(`${process.cwd()}/node_modules/.cache/cost-market-`);
 after(() => rm(directory, { recursive: true, force: true }));
 await build({ stdin: { contents: `import {createElement} from 'react';import {renderToStaticMarkup} from 'react-dom/server';

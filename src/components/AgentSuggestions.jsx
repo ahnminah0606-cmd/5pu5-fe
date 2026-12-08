@@ -7,8 +7,8 @@ export default function AgentSuggestions({ message, latestId, pending, onSelect,
   const [choosingModel, setChoosingModel] = useState(false);
   const questions = visibleSuggestions(message, latestId, pending, fallbackQuestions);
   if (!questions.length) return null;
-  return <div className="agent-related-questions" role="group" aria-label="연관 질문">
-    <p>이어서 물어보세요</p>
+  return <details className="agent-related-questions" open>
+    <summary>이어서 물어보세요<svg aria-hidden="true" width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2"><path d="m5 8 5 5 5-5"/></svg></summary>
     {questions.map(question => {
       const label = typeof question === 'string' ? question : question.label;
       const prompt = typeof question === 'string' ? question : question.prompt;
@@ -18,5 +18,5 @@ export default function AgentSuggestions({ message, latestId, pending, onSelect,
     {choosingModel && <div className="agent-followup-models" role="group" aria-label="질문할 GPU 모델 선택">
       {GPU_MODELS.map(model => <button type="button" key={model} onClick={() => { setChoosingModel(false); onSelect(agentEntryQuestion(model, 'market').prompt); }}>{model}</button>)}
     </div>}
-  </div>;
+  </details>;
 }

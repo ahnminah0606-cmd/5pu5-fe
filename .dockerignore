@@ -8,3 +8,5 @@
 !src/**
 !public/
 !public/**
+!dev/
+!dev/localChatAuth.js

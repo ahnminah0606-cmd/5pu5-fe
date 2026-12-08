@@ -23,15 +23,18 @@ export function normalizeServerFavorite(row) {
     name: row.name, gpu_count: row.gpu_count, memory_gb_per_gpu: row.memory_gb_per_gpu, billing_type: row.billing_type,
     contract_months: row.contract_months, listing_status: row.listing_status, fetched_at: row.fetched_at, created_at: row.created_at };
 }
-export function createFavoriteApi({ baseUrl = '/api/v1', getAccessToken = () => null, onUnauthorized = () => {}, fetchImpl = fetch } = {}) {
+export function createFavoriteApi({ baseUrl = '/api/v1', getAccessToken = () => null, onUnauthorized = () => {}, renewAccessToken = async () => null, fetchImpl = fetch } = {}) {
   async function request(path = '', method = 'GET', signal) {
-    const token = getAccessToken();
+    let token = getAccessToken();
     if (!token) { onUnauthorized(null); throw new FavoriteApiError('로그인이 필요해요.', 401); }
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20000);
     try {
-      const response = await fetchImpl(`${baseUrl.replace(/\/$/, '')}/me/favorites${path}`, { method, credentials: 'omit', cache: 'no-store',
+      const send = () => fetchImpl(`${baseUrl.replace(/\/$/, '')}/me/favorites${path}`, { method, credentials: 'omit', cache: 'no-store',
         signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
+      let response = await send();
+      // 401이면 갱신 토큰으로 새 access 토큰을 받아 한 번만 다시 보낸다.
+      if (response.status === 401) { const fresh = await renewAccessToken(token); if (fresh && fresh !== token) { token = fresh; response = await send(); } }
       if (response.status === 401) {
         if (getAccessToken() === token) onUnauthorized(token);
         throw new FavoriteApiError('로그인이 만료됐어요. 다시 로그인해 주세요.', 401);

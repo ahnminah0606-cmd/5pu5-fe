@@ -16,10 +16,14 @@ export function resolvePublicSettings(config = {}, env = {}) {
   const agentEndpoint = value('agentEndpoint', 'VITE_AGENT_ENDPOINT', '');
   const agentMode = mode('agentMode', 'VITE_AGENT_MODE', agentEndpoint ? 'api' : 'demo');
   const costApiEnabled = flag('costApiEnabled', 'VITE_COST_API_ENABLED');
+  // 2026-12-08 | 데모 채팅에서 화면 동작·추천 질문을 흉내 낼지(services/demoWorkspace.js). 공개 데모는 false.
+  const agentDemoWorkspace = flag('agentDemoWorkspace', 'VITE_AGENT_DEMO_WORKSPACE');
+  // 운영 AI가 view_context 계약을 지원할 때만 켠다. 이전 AI는 추가 필드를 거부한다.
+  const agentWorkspaceEnabled = flag('agentWorkspaceEnabled', 'VITE_AGENT_WORKSPACE_ENABLED');
   return Object.freeze({
     priceDataMode: mode('priceDataMode', 'VITE_PRICE_DATA_MODE', 'demo'),
     priceApiBaseUrl: value('priceApiBaseUrl', 'VITE_PRICE_API_BASE_URL', ''),
-    agentMode, agentEndpoint, costApiEnabled,
+    agentMode, agentEndpoint, agentDemoWorkspace, agentWorkspaceEnabled, costApiEnabled,
     costApiBaseUrl: value('costApiBaseUrl', 'VITE_COST_API_BASE_URL', '/api/v1') || '/api/v1',
     authEnabled: flag('authEnabled', 'VITE_AUTH_ENABLED') || costApiEnabled || agentMode === 'api',
     authApiBaseUrl: value('authApiBaseUrl', 'VITE_AUTH_API_BASE_URL', '/api/v1') || '/api/v1',

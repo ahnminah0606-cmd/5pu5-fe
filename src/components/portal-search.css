@@ -1,0 +1,152 @@
+.data-story-intro:has(.portal-home){height:calc(100svh - var(--dashboard-header-height,54px));min-height:650px}.data-story-intro:has(.portal-home) .data-story-sticky{position:relative;top:0;height:100%;min-height:650px}
+.portal-home{position:absolute;z-index:8;left:50%;top:calc(clamp(52px,8vh,120px) + 90px);transform:translateX(-50%);width:min(800px,calc(100% - 80px));font-family:'SUIT Variable',system-ui,sans-serif;text-align:center}.portal-home-label{margin-bottom:22px;font-size:15px;font-weight:500;letter-spacing:-.02em;color:var(--theme-secondary)}
+.portal-brand {
+  position: relative;
+  width: clamp(210px, 24vw, 270px);
+  aspect-ratio: 4.05;
+  margin: 0 auto clamp(22px, 3vh, 30px);
+  pointer-events: none;
+}
+/* The master includes whitespace on all sides. Anchor the cap to the ink. */
+.portal-brand-wordmark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 130%;
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -50%);
+}
+.portal-brand-hat {
+  position: absolute;
+  left: 81%;
+  bottom: 86%;
+  width: 30%;
+  height: auto;
+  transform: rotate(9deg);
+  transform-origin: 40% 85%;
+}
+:root[data-theme="dark"] .portal-brand-wordmark { filter: invert(1); }
+.portal-search {
+  --icon-column: 46px;
+  --content-inset: 25px;
+  --column-gap: 18px;
+  --outline: 1px;
+  position: relative;
+  margin-inline: 30px;
+  display: flex;
+  align-items: center;
+  gap: var(--column-gap);
+  min-height: 65px;
+  padding: 7px 12px 7px var(--content-inset);
+  border: var(--outline) solid #dedee3;
+  border-radius: 40px;
+  background: var(--theme-surface);
+  box-sizing: border-box;
+}
+.portal-search:has(.portal-suggestions) {
+  border-radius: 26px 26px 0 0;
+}
+.portal-search:focus-within{box-shadow:none}.portal-search>img{object-fit:contain;flex-shrink:0}.portal-search input{flex:1;min-width:0;padding-inline:0;border:0;outline:0;background:transparent;color:var(--theme-text);font:inherit;font-size:17px;line-height:1.6}.portal-search input::placeholder{color:var(--theme-muted);font-size:15px}.portal-search button{font:inherit;cursor:pointer}.portal-ai{display:flex;align-items:center;gap:7px;flex:none;min-height:40px;padding:8px 13px;border:0;border-radius:24px;background:var(--theme-soft);color:var(--theme-text);font-size:13px!important;font-weight:600!important}.portal-ai img{object-fit:contain}.portal-submit{display:grid;place-items:center;flex:none;width:42px;height:42px;border:0;border-radius:50%;background:transparent;color:var(--theme-secondary)}.portal-submit:not(:disabled):hover{background:var(--theme-soft)}.portal-submit:disabled{color:var(--theme-muted);cursor:default}.portal-search-hint{margin:16px 0 0;font-size:13px;line-height:1.6;color:var(--theme-secondary)}
+.portal-shortcuts{display:flex;align-items:flex-start;justify-content:center;gap:24px;margin:28px auto 0}.portal-shortcuts button{display:flex;flex-direction:column;align-items:center;gap:10px;width:76px;padding:0;border:0;background:transparent;color:var(--theme-text);font:inherit;cursor:pointer}.portal-shortcuts button>span{display:grid;place-items:center;width:54px;height:54px;border:1px solid var(--theme-line);border-radius:18px;background:var(--theme-surface);color:#3165f5;box-shadow:0 3px 8px #00000004;transition:background .15s,transform .15s}.portal-shortcuts button:hover>span{background:var(--theme-soft);transform:translateY(-2px)}.portal-shortcuts strong{font-size:13px;font-weight:500;white-space:nowrap}.portal-home button:focus-visible{outline:2px solid #3165f5;outline-offset:4px}
+.portal-suggestions {
+  position: absolute;
+  top: 100%;
+  inset-inline: calc(-1 * var(--outline));
+  padding-block: 6px;
+  border: var(--outline) solid #dedee3;
+  border-radius: 0 0 26px 26px;
+  background: var(--theme-surface);
+  box-shadow: 0 12px 32px #0001;
+  z-index: 10;
+}
+.portal-suggestions button {
+  display: grid;
+  grid-template-columns: var(--icon-column) 1fr;
+  align-items: center;
+  column-gap: var(--column-gap);
+  width: 100%;
+  padding: 12px var(--content-inset);
+  border: 0;
+  background: transparent;
+  color: var(--theme-text);
+  font-size: 18px;
+  text-align: left;
+}
+.portal-suggestions button > svg { justify-self: center; }
+.portal-suggestions button:last-child { border-radius: 0 0 20px 20px; }
+.portal-suggestions button:hover{background:var(--theme-soft)}
+@media(max-width:700px){.portal-home{width:calc(100% - 32px);top:190px}.portal-search{--content-inset:16px;--column-gap:10px}.portal-search>img{width:48px}.portal-search input::placeholder{font-size:13px}.portal-ai{font-size:0!important;padding:8px}.portal-shortcuts{gap:8px}.portal-shortcuts button{width:64px}.portal-search-hint{font-size:12px}}
+
+
+
+
+/* 굴러오기·비행·착지 후 쉬는 시간은 유지하고, 일어나는 구간만 1.5배 빠르게. */
+.portal-mascot{position:relative;display:grid;place-items:center;flex:0 0 var(--icon-column);width:var(--icon-column);height:48px;padding:0;border:0;background:transparent;--run-start:clamp(-440px,-35vw,-110px)}
+.portal-runner{display:block;width:46px;height:46px;transform-origin:center;animation:portal-roll-arrive 4.2s linear both;pointer-events:none}
+.portal-cat{display:block;width:100%;height:100%;overflow:visible;transform-origin:center 85%;animation:portal-splat 4.2s both}
+.portal-pebble{position:absolute;left:-80px;bottom:6px;width:4px;height:4px;border-radius:50%;background:#909198;pointer-events:none;animation:portal-pebble-fade 4.2s both}
+@keyframes portal-roll-arrive{
+  0%{opacity:0;transform:translate(var(--run-start),0) rotate(-720deg)}
+  1.857%{opacity:1;transform:translate(var(--run-start),0) rotate(-720deg)}
+  16.095%{transform:translate(-96px,0) rotate(0deg)}
+  18%{transform:translate(-92px,-2px) rotate(20deg)}
+  22.222%{transform:translate(-82px,-33px) rotate(160deg)}
+  26.444%{transform:translate(-72px,-58px) rotate(300deg)}
+  30.667%{transform:translate(-62px,-76px) rotate(440deg)}
+  34.889%{transform:translate(-51px,-87px) rotate(580deg)}
+  39.111%{transform:translate(-41px,-90px) rotate(720deg)}
+  43.333%{transform:translate(-31px,-83px) rotate(860deg)}
+  47.556%{transform:translate(-20px,-65px) rotate(1000deg)}
+  51.778%{transform:translate(-10px,-38px) rotate(1140deg)}
+  56%,100%{opacity:1;transform:translate(0,0) rotate(1440deg)}
+}
+@keyframes portal-splat{
+  0%,55.8%{transform:scale(1,1);animation-timing-function:ease-in}
+  58%{transform:scale(1.3,.1) skewX(-8deg)}
+  61%,71%{transform:scale(1.25,.12) skewX(-8deg);animation-timing-function:ease-out}
+  75%{transform:rotate(-10deg) scale(1.1,.43) skewX(-8deg);animation-timing-function:ease-in-out}
+  77.667%{transform:rotate(-7deg) scale(1.15,.32) skewX(-5deg)}
+  81.667%{transform:rotate(-9deg) scale(1.05,.59);animation-timing-function:ease-in}
+  83.667%{transform:rotate(-5deg) scale(1.05,.55);animation-timing-function:cubic-bezier(.16,.8,.2,1)}
+  86.333%{transform:rotate(2deg) scale(.93,1.1);animation-timing-function:ease-out}
+  88.333%{transform:rotate(-1deg) scale(1.025,.97)}
+  90.333%,100%{transform:rotate(0deg) scale(1,1)}
+}
+@keyframes portal-pebble-fade{0%{opacity:0}3%,20%{opacity:1}35%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.portal-runner,.portal-cat{animation:none;transform:none}.portal-pebble{display:none}}
+/* Start the original portal arrival when the vault actually reveals the home. */
+html:has(.gpu-room-intro[open]) .portal-mascot :is(.portal-runner,.portal-cat,.portal-pebble){animation-play-state:paused}
+
+/* The search home has its own shortcut to the two market dashboard sections. */
+.gpu-preview-shell .gpu-workspace-page > main[hidden] { display: none; }
+.portal-shortcut-row {
+  display: flex;
+  justify-content: flex-start;
+  gap: 53px;
+  padding-inline-start: 35px;
+  margin-top: 22px;
+}
+.portal-shortcut-row > a {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  box-sizing: border-box;
+  border: 1px solid #e6e6e9;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 6%);
+  color: var(--history-on-demand);
+}
+.portal-shortcut-row > a:hover {
+  border-color: #d2d2d6;
+  box-shadow: 0 3px 7px rgb(0 0 0 / 10%);
+}
+.portal-shortcut-row > a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.portal-suggestions button[aria-selected="true"] {
+  background: var(--theme-soft);
+}

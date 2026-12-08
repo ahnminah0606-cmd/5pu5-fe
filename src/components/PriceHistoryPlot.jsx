@@ -64,7 +64,12 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
   useEffect(() => {
     setEntered(false);
     if (!hasRows) return;
-    const observer = new IntersectionObserver(([entry]) => setEntered(entry.isIntersecting), { threshold: .2 });
+    // 첫 진입에서만 재생해 스크롤 경계에서 선이 사라지거나 다시 그려지지 않게 한다.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setEntered(true);
+      observer.disconnect();
+    }, { threshold: .2 });
     if (root.current) observer.observe(root.current);
     return () => observer.disconnect();
   }, [hasRows]);

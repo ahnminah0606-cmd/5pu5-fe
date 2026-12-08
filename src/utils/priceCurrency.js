@@ -18,6 +18,7 @@ export function displayPrice(value, currency = 'USD') {
   return Number.isFinite(value) ? currency === 'KRW' ? `₩${Math.round(value).toLocaleString('en-US')}` : `$${value.toFixed(2)}` : currency === 'KRW' ? '원화 없음' : '견적 문의';
 }
 export function currencyQuery(resource, query, currency) {
-  if (['models', 'collectionStatus'].includes(resource)) { const { currency: ignored, ...rest } = query; return rest; }
+  // 2026-12-08 | 통화 점검·환율 추이(BE #123)도 가격 통화가 없는 조회다.
+  if (['models', 'collectionStatus', 'currencyChecks', 'fxHistory'].includes(resource)) { const { currency: ignored, ...rest } = query; return rest; }
   return { ...query, currency: query.currency || currency };
 }

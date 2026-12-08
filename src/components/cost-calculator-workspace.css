@@ -129,7 +129,7 @@
 .cost-account > p, .cost-account p { margin: 8px 0 0; color: var(--theme-secondary); font-size: 13px; }
 .cost-account form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 16px; }
 .cost-account form label { flex: 1 1 180px; display: grid; gap: 6px; font-size: 14px; }
-.cost-account input, .cost-save-row input, .cost-strategies .cost-field > input { width: 100%; min-width: 0; border: 1px solid var(--theme-line); border-radius: 6px; background: var(--theme-soft); color: var(--theme-text); padding: 10px 12px; font: inherit; }
+.cost-account input, .cost-record-name input, .cost-strategies .cost-field > input { width: 100%; min-width: 0; border: 1px solid var(--theme-line); border-radius: 6px; background: var(--theme-soft); color: var(--theme-text); padding: 10px 12px; font: inherit; }
 .cost-account button, .cost-save-row > button, .cost-records button { border: 1px solid var(--theme-line); border-radius: 6px; background: var(--theme-soft); color: var(--theme-text); min-height: 40px; padding: 8px 12px; font: inherit; font-size: 14px; cursor: pointer; }
 .cost-account button:disabled, .cost-save-row > button:disabled, .cost-records button:disabled { cursor: default; opacity: .55; }
 .cost-submit-row .cost-primary-button, .cost-save-row > button { background: var(--cost-action); color: #fff; cursor: pointer; }
@@ -272,15 +272,10 @@
 .cost-heading-button { border:1px solid var(--theme-line);border-radius:8px;min-height:40px;min-width:96px;padding:9px 16px 7px;background:var(--theme-surface);color:var(--theme-text);font:inherit;font-size:14px;cursor:pointer; }
 .cost-heading-button:hover { background:var(--theme-soft); }
 .cost-heading-button:focus-visible { outline:2px solid var(--cost-accent);outline-offset:2px; }
-.cost-history-dialog { width:min(800px,calc(100% - 40px));max-height:calc(100dvh - 64px);margin:auto;padding:24px;box-sizing:border-box;overflow:auto;border:1px solid var(--theme-line);border-radius:20px;background:var(--theme-surface);color:var(--theme-text);box-shadow:0 24px 80px rgb(0 0 0 / .16); }
-.cost-history-dialog::backdrop { background:rgb(8 11 15 / .3);backdrop-filter:blur(4px); }
-.cost-history-heading { display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:16px;border-bottom:1px solid var(--theme-line); }
-.cost-history-heading h2 { margin:0;font-size:18px; }
-.cost-history-dialog .cost-records { margin-top:16px;border:0;padding:0; }
 .cost-restored-notice { margin:0 0 24px;padding:14px 16px;border-radius:8px;background:var(--theme-soft);color:var(--theme-secondary);font-size:14px;line-height:1.6; }
 .cost-workspace .cost-input-wrap input::placeholder { color:#9299a5;opacity:1; }
 :root[data-theme="dark"] .cost-workspace .cost-input-wrap input::placeholder { color:#929aa8; }
-@media(max-width:700px) { .cost-heading-actions{gap:12px}.cost-history-dialog{width:calc(100% - 24px);max-height:calc(100dvh - 32px);padding:20px;border-radius:16px} }
+@media(max-width:700px) { .cost-heading-actions{gap:12px} }
 
 /* 계산 결과는 오른쪽 독립 패널에서 스크롤하고 입력값은 본문에 유지한다. */
 .cost-workspace-grid { grid-template-columns:minmax(0,1fr); }
@@ -332,3 +327,26 @@
 .cost-workspace .cost-input-wrap > input { font-family:'Cost Input Digits','SUIT Variable','Apple SD Gothic Neo',system-ui,sans-serif; }
 
 .cost-fx-basis-note{position:relative;top:-2px;left:2px;font-size:12px}
+/* 기존 top:-2px 표시 위치를 보존하면서 입력 카드까지 실제 간격을 16px로 확보한다. */
+@media (min-width:601px) { .cost-fx-basis-note { margin-bottom:14px; } }
+
+/* 원가 기록: 추이와 저장 목록을 나란히 배치 */
+.cost-history-layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;align-items:start;gap:20px}
+.cost-history-layout>div{min-width:0}.cost-history-layout .cost-records{margin:0!important;padding:18px!important;border:1px solid var(--theme-line)!important;border-radius:12px;max-height:calc(100dvh - 225px);overflow:auto}
+.cost-history-tabs{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:12px}.cost-history-tabs button{border:0;background:transparent;color:var(--theme-secondary);padding:10px 14px;border-radius:7px;font:inherit;font-size:14px;cursor:pointer}.cost-history-tabs button[aria-pressed=true]{background:var(--theme-soft);color:var(--theme-text)}.cost-history-tabs label{font-size:13px;color:var(--theme-secondary)}.cost-history-tabs select{margin-left:8px;padding:8px;border:1px solid var(--theme-line);border-radius:6px;background:var(--theme-surface);color:var(--theme-text)}
+.cost-history-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cost-trend-card{border:1px solid var(--theme-line);border-radius:10px;padding:16px;min-width:0}.cost-trend-card.is-primary{grid-column:1/-1}.cost-trend-card header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}.cost-trend-card h3{font-size:14px;margin:0}.cost-trend-card strong{font-size:20px;font-weight:600;color:#3165ff}.cost-trend-card.is-primary strong{font-size:28px}.cost-trend-card small{font-size:12px;color:var(--theme-secondary)}.cost-trend-card svg{display:block;width:100%;height:190px;overflow:visible}.cost-trend-card.is-primary svg{height:230px}.cost-trend-card svg text{font-size:12px;fill:var(--theme-secondary)}.cost-trend-card circle{cursor:pointer}.cost-trend-card circle:focus{outline:none;stroke:var(--theme-text);stroke-width:3}
+.cost-history-layout .cost-record-list>li{position:relative;flex-wrap:wrap;gap:4px;padding:12px 0}.cost-record-day{width:100%;padding:8px 10px;margin:4px 0 6px;border-radius:6px;background:var(--theme-soft);font-size:12px;color:var(--theme-secondary)}.cost-history-layout .cost-record-list>li>button:first-of-type{flex:1;display:grid;gap:6px;text-align:left;background:transparent;border:0}.cost-history-layout .cost-record-list small{font-size:12px}.cost-history-layout .cost-record-list span{font-size:13px}.cost-history-layout .cost-record-list>li>button:last-child:not(:first-of-type){font-size:12px;padding:4px 8px;min-height:28px}.cost-history-layout .cost-record-detail{overflow-wrap:anywhere}
+@media(max-width:900px){.cost-history-layout{grid-template-columns:minmax(0,1fr)}.cost-history-layout .cost-records{max-height:none}.cost-history-charts{grid-template-columns:1fr}.cost-history-tabs{flex-wrap:wrap}}
+.cost-history-layout.records-closed{grid-template-columns:minmax(0,1fr)}.cost-history-list-toggle{display:block;margin:0 0 12px auto;color:#3165ff!important;border-color:#c2d0ff!important;background:var(--theme-surface)!important}.cost-history-layout [hidden]{display:none!important}
+.cost-history-layout .cost-records>.cost-card-heading{position:sticky;top:-18px;z-index:1;background:var(--theme-surface);padding-block:12px;gap:10px}.cost-history-layout .cost-record-detail{margin-top:0;border:0;padding-top:0}.cost-history-layout .cost-record-detail>.cost-card-heading{margin-top:16px}.cost-history-layout .cost-records:has(.cost-record-detail){scroll-behavior:smooth}
+.cost-panel-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:12px 16px;padding:4px;border-radius:10px;background:var(--theme-soft);flex-shrink:0}.cost-panel-tabs button{border:0;border-radius:7px;padding:10px 4px;background:transparent;color:var(--theme-secondary);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}.cost-panel-tabs button[aria-pressed=true]{background:var(--theme-surface);color:var(--theme-text);box-shadow:0 1px 4px #00000012}.cost-result-panel-content [hidden]{display:none!important}.cost-history-layout[data-view]{display:block}.cost-history-layout[data-view=trends]>.cost-records,.cost-history-layout[data-view=records]>div{display:none!important}.cost-history-layout[data-view] .cost-history-list-toggle{display:none}.cost-history-layout[data-view] .cost-history-charts{grid-template-columns:minmax(0,1fr)}.cost-history-layout[data-view] .cost-history-tabs{flex-direction:column;align-items:stretch}.cost-history-layout[data-view] .cost-trend-card header{display:block}.cost-history-layout[data-view] .cost-trend-card header>div{margin-top:8px}.cost-history-layout[data-view] .cost-records{max-height:none;border:0!important;padding:0!important}.cost-history-layout[data-view] .cost-records>.cost-card-heading>button[aria-label="저장 기록 닫기"]{display:none}.cost-history-layout[data-view] .cost-trend-card svg{height:auto;min-height:110px}.cost-history-layout[data-view] .cost-trend-card.is-primary svg{min-height:140px}
+
+/* # 2026-12-04 | 견적이 쓰는 원가 기록 표시와 견적으로 이어지는 버튼 */
+.cost-record-quote-count { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--history-spot) 16%, transparent); color: var(--theme-text); font-size: 12px; font-style: normal; font-weight: 600; vertical-align: middle; }
+.cost-record-locked { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.cost-records .cost-record-locked .cost-text-button { min-height: 0; padding: 2px 0; border: 0; background: none; color: var(--cost-action); font-size: 12px; }
+.cost-record-in-use { margin-top: 16px; padding: 12px 14px; border-left: 3px solid currentColor; border-radius: 0 8px 8px 0; background: color-mix(in srgb, #c43636 7%, var(--theme-surface)); }
+.cost-record-in-use p { margin: 0 0 6px; }
+.cost-record-in-use ul { margin: 0 0 8px; padding-left: 18px; color: var(--theme-text); }
+.cost-record-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.cost-records .cost-record-detail-actions .cost-quote-button { border-color: var(--cost-action); background: var(--cost-action); color: #fff; font-weight: 600; }

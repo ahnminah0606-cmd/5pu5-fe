@@ -8,6 +8,6 @@ export const costApiEnabled = settings.costApiEnabled;
 export default function useCostSession() {
   const session = useAuthSession();
   const api = useMemo(() => createCostApi({ baseUrl: settings.costApiBaseUrl,
-    getAccessToken: authSession.getAccessToken, onUnauthorized: authSession.invalidate }), []);
+    getAccessToken: authSession.getAccessToken, onUnauthorized: authSession.invalidate, renewAccessToken: authSession.renew }), []);
   return { ...session, api };
 }

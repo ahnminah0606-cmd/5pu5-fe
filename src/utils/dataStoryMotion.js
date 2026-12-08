@@ -54,9 +54,9 @@ function alphaRightEdges(ctx,width,height,originX,originY,scale){
 }
 async function prepareSilhouettes(){
  try{
- mascotImage=new Image();mascotImage.src='/assets/story/mascot.svg';
+ if(direction===1){mascotImage=new Image();mascotImage.src='/assets/story/mascot.svg';await mascotImage.decode();return;}
  const catImage=new Image();catImage.src='/assets/story/cat-run.png';
- await Promise.all([mascotImage.decode(),catImage.decode()]);
+ await catImage.decode();
  const ctx=silhouetteContext,fw=catImage.naturalWidth/catRun.columns,fh=catImage.naturalHeight/catRun.rows;
  catRun.aspect=fh/fw;
  for(let i=0;i<catRun.frames;i++){
@@ -95,9 +95,12 @@ function applySilhouetteWipe(s,x,angle,frame=0,renderTop=s.size.top,scaleX=1,sca
 function measureMotions(){
  const header=parseFloat(getComputedStyle(section).getPropertyValue('--dashboard-header-height'))||54;
  for(const s of motionScenes){const w=s.stage.clientWidth,h=s.stage.clientHeight,mobile=w<=700;
- const d=s.direction===1?(mobile?Math.min(w*.60,280):Math.min(h*.62,w*.36,470)):(mobile?Math.min(w*.98,420):Math.min(w*.56,740));
+ const news=s.direction===1?s.stage.querySelector('.home-updates'):null;
+ const reserved=news?news.getBoundingClientRect().height+100:0;
+ const heroHeight=Math.max(200,h-reserved);
+ const d=s.direction===1?(mobile?Math.min(w*.60,280):Math.min(heroHeight*.62,w*.36,news?420:470)):(mobile?Math.min(w*.98,420):Math.min(w*.56,740));
  const objH=s.direction===1?d:d*catRun.aspect;
- const centerY=s.direction===1?Math.max(d*.5+24,(h-header)*.5):h*.5;
+ const centerY=s.direction===1?Math.max(d*.5+24,(h-header)*.5-(news?20:0)):h*.5;
  const top=centerY-objH*.5;
  // Centre the visible mascot/headline group, allowing for the SVG's clear side inset.
  const copyWidth=s.copy.firstElementChild.getBoundingClientRect().width;
@@ -129,7 +132,7 @@ function renderMotion(s){
  s.stage.dataset.entrance=introArrival.progress<introArrival.travelEnd?'arriving':introArrival.progress<1?'settling':'parked';
  applySilhouetteWipe(s,x,angle);
  s.copy.firstElementChild.style.transform='translateY(-50%)';
- s.copy.setAttribute('aria-hidden',String(s.value>.96));s.stage.querySelector('.data-story-scroll-note').style.opacity=String(1-clamp(s.value/.3));
+ s.copy.setAttribute('aria-hidden',String(s.value>.96));
  }else{
  // A full running stride travels about one sprite width, rather than tiny steps.
  const stride=travel/(d*catRun.strideWidths),frame=Math.floor(stride*catRun.frames)%catRun.frames;
@@ -175,9 +178,10 @@ const onChange=()=>{introArrival.progress=reduced.matches?1:introArrival.progres
 window.addEventListener('scroll',readMotion,{passive:true});
 window.addEventListener('resize',measureMotions);
 reduced.addEventListener('change',onChange);
+observer.observe(stage);
+measureMotions();
 Promise.all([document.fonts.ready,prepareSilhouettes()]).then(()=>{
  if(disposed)return;
- observer.observe(stage);
  measureMotions();
 });
 return ()=>{

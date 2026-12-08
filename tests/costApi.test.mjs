@@ -64,6 +64,17 @@ test('퍼센트 소수 네 자리는 API 비율 소수 여섯 자리로 보내 �
   assert.equal(costCalculateRequest({ ...draft, availability: '98.12345' }).valid, false);
 });
 
+test('PATCH는 해당 기록 경로에 변경 필드만 보내고 서버 전략·가격·warnings를 돌려준다', async()=>{
+ const calls=[];
+ const record={calculation_id:12,label:'기록',selected_strategy:'custom',selected_price_krw:15000,result:{...result,warnings:[{code:'CHECK',field:null,message:'확인'}]}};
+ const api=createCostApi({getAccessToken:()=> 'token',fetchImpl:async(url,options)=>{calls.push({url,options});return response(record);}});
+ const actual=await api.patch(12,{selected_strategy:'custom',selected_price_krw:15000});
+ assert.equal(calls[0].url,'/api/v1/me/cost-calculations/12');assert.equal(calls[0].options.method,'PATCH');
+ assert.deepEqual(JSON.parse(calls[0].options.body),{selected_strategy:'custom',selected_price_krw:15000});
+ assert.equal(calls[0].options.headers.Authorization,'Bearer token');assert.deepEqual(actual,record);
+ await assert.rejects(api.patch('../bad',{label:'x'}));assert.equal(calls.length,1);
+});
+
 test('계산·저장·기록 상세의 code/field/message 경고를 보존하고 이전 응답은 빈 목록으로 읽는다', async () => {
   const warnings = [
     { code: 'MONTHLY_OPEX_NOT_ENTERED', field: 'monthly_opex.labor_krw', message: '운영인건비를 확인해 주세요.' },
@@ -82,4 +93,16 @@ test('계산·저장·기록 상세의 code/field/message 경고를 보존하고
   assert.deepEqual(validateCostResult({ ...result, warnings: [] }).warnings, []);
   assert.deepEqual((await api.detail(1)).bill.warnings, ['엑셀 읽기 안내']);
   for (const invalid of [null, {}, ['문장만'], [{ code: '', field: null, message: 'x' }], [{ code: 'X', field: 3, message: 'x' }], [{ code: 'X', field: null, message: null }]]) assert.throws(() => validateCostResult({ ...result, warnings: invalid }));
+});
+
+test('401 뒤 새 토큰을 받으면 같은 요청을 한 번만 다시 보내고, 또 401이면 로그인 만료로 끝낸다', async () => {
+  let token = 'old', renewed = 0, expired = null; const seen = [];
+  const renewAccessToken = async stale => { renewed++; assert.equal(stale, 'old'); token = 'new'; return 'new'; };
+  const ok = createCostApi({ getAccessToken: () => token, renewAccessToken, fetchImpl: async (url, init) => { seen.push([init.headers.Authorization, init.body]);
+    return init.headers.Authorization === 'Bearer new' ? response(result) : new Response('', { status: 401 }); } });
+  assert.equal((await ok.calculate({ gpu_count: 1 })).recommended_price_krw, 2332.6);
+  assert.deepEqual(seen, [['Bearer old', '{"gpu_count":1}'], ['Bearer new', '{"gpu_count":1}']]); assert.equal(renewed, 1);
+  token = 'old'; seen.length = 0;
+  const denied = createCostApi({ getAccessToken: () => token, onUnauthorized: value => { expired = value; }, renewAccessToken, fetchImpl: async init => { seen.push(init); return new Response('', { status: 401 }); } });
+  await assert.rejects(denied.list(), err => err.status === 401); assert.equal(seen.length, 2); assert.equal(expired, 'new');
 });

@@ -30,3 +30,7 @@ GitHub Actions CI·ECR 발행·infra PR 생성은 main에서 받은 원본을 �
 단위 테스트 213개와 Vite 배포 빌드가 통과했다. 데모로 빌드한 정적 파일에 별도 런타임 설정을 제공해 인증·원가 활성화, `/runtime-auth/auth/login`, `/runtime-auth/me`, `/runtime-cost/cost/calculate`, `/runtime-cost/me/cost-calculations` 경로와 Bearer 헤더를 브라우저에서 확인했다. 응답은 로컬 검증 대역이며 운영 API 검증과 구분한다.
 
 Docker 빌드는 `nginxinc/nginx-unprivileged:stable-alpine` 메타데이터를 Docker Hub에서 받는 단계의 DeadlineExceeded로 중단됐다. Dockerfile 빌드 단계나 앱 컴파일 실패는 아니지만 최종 이미지 검증은 완료하지 못했다. GitHub Actions의 Linux 이미지 빌드 결과를 점검해야 한다.
+
+## 2026-12-08 뉴짭2 UI 운영 반영
+
+운영 AI 이미지 `afdaf0a`의 ChatRequest에는 `view_context`가 없고 모르는 필드를 거부한다. FE는 `agentWorkspaceEnabled`를 기본 `"false"`로 두어 기존 질문·대화 ID·새 대화 요청만 보낸다. 화면은 최신 UI를 사용하며 기본 채팅을 유지한다. AI `feat/85` dfbc877 이후 계약을 지원하는 버전이 실제 배포된 뒤 infra 런타임 설정에 `"agentWorkspaceEnabled": "true"`를 추가하면 화면 상태 전달·AI 화면 동작 연결을 사용할 수 있다. 데모의 `agentDemoWorkspace`와는 별도이며 인증·가격·원가 API 설정은 바꾸지 않는다.

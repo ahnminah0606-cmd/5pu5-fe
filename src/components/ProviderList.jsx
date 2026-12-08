@@ -17,6 +17,8 @@ import ProviderComparisonGroup from './ProviderComparisonGroup.jsx';
 import OfferingComparisonHistory from './OfferingComparisonHistory.jsx';
 import { OfferingDetails } from './ProviderDetails.jsx';
 import { favoriteOffering, favoriteOfferingKey } from '../utils/favoriteOfferings.js';
+import { useWorkspaceSource } from '../hooks/useWorkspaceBridge.js';
+import { fixedUsdGpuHour } from '../utils/workspaceContract.js';
 import { comparisonCompanies, comparisonCompanyKey, toggleProviderComparison } from '../utils/providerComparison.js';
 import { demoDistributionProviders, distributionLabel } from '../utils/priceDistribution.js';
 import { Button } from './ui/button.jsx';
@@ -31,10 +33,11 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
   const [listSelection, setListSelection] = useState(null);
   const listFilters = listSelection?.scope === listScope ? { ...filters, ...listSelection.filters,currency:display.currency,ranges:filters.ranges,price:listSelection.filters.currency === display.currency ? listSelection.filters.price : filters.price } : filters;
   const [sortOrder, setSortOrder] = useState('price-asc');
-  // # 2026-11-13 | 필터 적용 때 계약 탭 동기화. 이후 목록 탭은 독립적으로 선택 가능
-  const selectionKey = JSON.stringify([model, filters.filterRevision, filters.comparisonBillingType]);
+  // 계약 선택과 가격 분포 선택만 목록 탭을 맞춘다. 다른 필터는 사용자가 고른 탭을 유지한다.
+  const synchronizedBillingType = filters.comparisonBillingType || 'all';
+  const selectionKey = JSON.stringify([model, synchronizedBillingType, filters.billingSelectionRevision || 0]);
   const [tabSelection, setTabSelection] = useState(null);
-  const selectedTab = tabSelection?.key === selectionKey ? tabSelection.tab : filters.comparisonBillingType || 'all';
+  const selectedTab = tabSelection?.key === selectionKey ? tabSelection.tab : synchronizedBillingType;
   const setSelectedTab = tab => {
     setTabSelection({ key: selectionKey, tab });
     if (!['all', 'reserved'].includes(tab)) setListSelection(current => current?.scope === listScope
@@ -122,6 +125,38 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
   const ordered = sortProviders(providers, sortOrder, provider => offerFor(provider).price);
   const visibleProviders = ordered.filter(provider => normalizeName(provider.name).includes(searchTerm));
   const counts = providerCounts(ordered);
+  // 2026-12-08 | AI 화면 상태(offers 구역): 지금 보이는 상품 구성을 표시 순서대로. 50개 제한과 offerings_truncated는 계약 함수가 정한다.
+  // 이 목록이 열린 화면에서만 보낸다. 가격 대시보드 목록은 열린 계약 탭(list_billing_type)과 focus_offering(상품 상세 열기)도 맡는다.
+  const isPicked = key => comparisonPicker ? comparisonItems.some(value => favoriteOfferingKey(value) === key) : selectedKeys.has(key);
+  const workspaceEntry = (provider, configuration) => {
+    const item = favoriteOffering(model, provider, configuration);
+    return { item, selected: isPicked(favoriteOfferingKey(item)), favorite: favoriteOfferings?.isFavorite?.(item) ?? false,
+      fixedUsdGpuHour: fixedUsdGpuHour(configuration), region: configuration.region ?? null };
+  };
+  useWorkspaceSource(comparisonPicker ? 'offers:picker' : 'offers:prices', { order: 10,
+    read: base => {
+      if (base?.page !== (comparisonPicker ? 'picker' : 'prices')) return null;
+      const tab = comparisonPicker ? {} : { listBillingType: selectedTab };
+      if (state.status !== 'success') return { ...tab, offerings: [], busy: state.status === 'loading' };
+      return { ...tab, offerings: visibleProviders.flatMap(provider => provider.configurations.map(row => workspaceEntry(provider, row))) };
+    },
+    handlers: comparisonPicker ? {} : {
+      // 요청 당시 상품을 지금 가격표에서 찾아 상세를 연다. 검색어 때문에 숨었으면 검색을 지운다. 조건이 달라 없으면 실패.
+      async focus_offering(action, { refs }) {
+        const item = refs[action.indices[0]];
+        if (!item || item.model !== model) throw new Error(`${item?.model || '해당'} 상품은 지금 가격표의 GPU와 달라요.`);
+        if (state.status !== 'success') throw new Error('가격표를 아직 불러오지 못했어요.');
+        const provider = ordered.find(entry => entry.configurations.some(row => row.id === item.id));
+        const configuration = provider?.configurations.find(row => row.id === item.id);
+        if (!configuration) throw new Error('현재 가격표 조건에서 이 상품을 찾지 못했어요. 필터를 확인해 주세요.');
+        const visible = visibleProviders.includes(provider);
+        if (!visible) setProviderSearch('');
+        onOfferingView?.(favoriteOffering(model, provider, configuration));
+        detailTrigger.current = null;
+        setDetailSelection({ conditionKey: JSON.stringify([conditionKey, stockSelection, visible ? searchTerm : '']), provider, configuration });
+        requestAnimationFrame(() => document.getElementById(detailPanelId)?.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+      },
+    } });
   const status = { 'In stock': '재고 있음', 'Out of stock': '품절', 'Pre-order': '예약 판매', 'Not reported': '재고 미확인', 'Waitlist': '대기' };
   async function exportExcel() {
     if (exporting || display.currency !== 'USD' || state.status !== 'success' || !ordered.length) return;
@@ -219,7 +254,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
         </CardContent>
 
       </Card>
-      {!comparisonPicker && <OfferingComparisonHistory model={model} selections={selected} selectionCount={selectedCompanies.length} providers={state.status === 'success' ? providers : []} query={query} ready={metadataReady && state.status === 'success'}
+      {!comparisonPicker && <OfferingComparisonHistory model={model} selections={selected} selectedProviders={selectedCompanies} selectionCount={selectedCompanies.length} providers={state.status === 'success' ? providers : []} query={query} ready={metadataReady && state.status === 'success'}
         onClear={() => setSelections(current => current.filter(item => item.model !== model))} />}
     </div>
     {activeDetail && <OfferingDetails key={`${model}:${activeDetail.configuration.id}`} model={model} configuration={activeDetail.configuration}
