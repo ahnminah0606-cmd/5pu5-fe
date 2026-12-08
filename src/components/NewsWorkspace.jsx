@@ -12,12 +12,12 @@ function ArticleMeta({ article }) {
   </div>;
 }
 
-function Article({ article, lead, markRead, onImageError }) {
+function Article({ article, lead, compact = false, markRead, onImageError }) {
   const [failedSrc, setFailedSrc] = useState(null);
   const image = article.image;
-  const showImage = typeof image?.src === 'string' && image.src && failedSrc !== image.src;
-  const Heading = lead ? 'h2' : 'h3';
-  return <article className={lead ? 'news-magazine-lead' : 'news-magazine-story'} data-photo={Boolean(showImage)}>
+  const showImage = !compact && typeof image?.src === 'string' && image.src && failedSrc !== image.src;
+  const Heading = lead || compact ? 'h2' : 'h3';
+  return <article className={compact ? 'news-product-row' : lead ? 'news-magazine-lead' : 'news-magazine-story'} data-photo={Boolean(showImage)}>
     <div>
       {lead && <p className="news-section-label">주요 기사</p>}
       {!lead && <ArticleMeta article={article} />}
@@ -38,9 +38,9 @@ export default function NewsWorkspace({ initialModel = 'all' }) {
   const { articles, markRead, failed } = useNewsFeed();
   const matches = filterNews(articles ?? [], { model, query })
     .sort((first, second) => second.date.localeCompare(first.date));
-  const lead = matches.find(article => isRecentNewsDate(article.date)
+  const lead = model === 'all' ? matches.find(article => isRecentNewsDate(article.date)
     && typeof article.image?.src === 'string'
-    && article.image.src.trim() && !failedImages.has(article.image.src));
+    && article.image.src.trim() && !failedImages.has(article.image.src)) : null;
   function rejectLeadImage(src) {
     setFailedImages(previous => new Set([...previous, src]));
   }
@@ -57,7 +57,9 @@ export default function NewsWorkspace({ initialModel = 'all' }) {
       {['all', ...models].map(name => <button key={name} type="button" aria-pressed={model === name} onClick={() => setModel(name)}>{name === 'all' ? '전체' : name}</button>)}
     </div>
     {articles === null ? <p role="status">{failed ? '뉴스를 불러오지 못했어요.' : '뉴스를 불러오는 중이에요.'}</p>
-      : matches.length ? <>
+      : matches.length ? model !== 'all' ? <div className="news-product-list" aria-label={`${model} 관련 기사`}>
+        {matches.map(article => <Article key={article.id} article={article} compact markRead={markRead} />)}
+      </div> : <>
         {lead && <Article key={lead.id} article={lead} lead markRead={markRead} onImageError={rejectLeadImage} />}
         {others.length > 0 && <section className="news-magazine-latest" aria-labelledby="news-latest-label">
           <h2 id="news-latest-label" className="news-section-label">{lead ? '다른 소식' : '최신 소식'}</h2>
