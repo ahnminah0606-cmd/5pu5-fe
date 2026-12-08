@@ -15,7 +15,7 @@ function ArticleMeta({ article }) {
 function Article({ article, lead, compact = false, markRead, onImageError }) {
   const [failedSrc, setFailedSrc] = useState(null);
   const image = article.image;
-  const showImage = !compact && typeof image?.src === 'string' && image.src && failedSrc !== image.src;
+  const showImage = lead && !compact && typeof image?.src === 'string' && image.src && failedSrc !== image.src;
   const Heading = lead || compact ? 'h2' : 'h3';
   return <article className={compact ? 'news-product-row' : lead ? 'news-magazine-lead' : 'news-magazine-story'} data-photo={Boolean(showImage)}>
     <div>
