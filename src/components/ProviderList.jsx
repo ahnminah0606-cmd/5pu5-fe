@@ -34,7 +34,8 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
   const listFilters = listSelection?.scope === listScope ? { ...filters, ...listSelection.filters,currency:display.currency,ranges:filters.ranges,price:listSelection.filters.currency === display.currency ? listSelection.filters.price : filters.price } : filters;
   const [sortOrder, setSortOrder] = useState('price-asc');
   // # 2026-11-13 | 필터 적용 때 계약 탭 동기화. 이후 목록 탭은 독립적으로 선택 가능
-  const selectionKey = JSON.stringify([model, filters.filterRevision, filters.comparisonBillingType]);
+  // # 2026-12-08 | 계약 방식을 고를 때(tabRevision이 바뀔 때)만 탭을 맞춘다. 다른 필터만 바꾸면 고른 탭을 유지한다(appliedFilters.js).
+  const selectionKey = JSON.stringify([model, filters.tabRevision, filters.comparisonBillingType]);
   const [tabSelection, setTabSelection] = useState(null);
   const selectedTab = tabSelection?.key === selectionKey ? tabSelection.tab : filters.comparisonBillingType || 'all';
   const setSelectedTab = tab => {

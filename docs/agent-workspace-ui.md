@@ -64,8 +64,7 @@ VITE_AGENT_DEMO_WORKSPACE=true
 ## UI에서 정할 것
 
 1. 진행 표시 모양. AI 답변은 이제 고른 상품·조건만 보냅니다(예: "비교 대상 · A사 B300 8장 36개월, …", AI 96d2f1b). 적용 중·완료·실패는 FE 진행 표시가 보여 줍니다.
-2. 필터를 적용할 때 가격표 계약 탭을 위쪽 필터 값으로 되돌릴지. 지금은 되돌립니다. 그래서 Reserved 탭에서 AI에게 "AWS만"을 부탁하면 목록이 위쪽 필터 값(예: All)으로 바뀝니다. AI는 다른 필터만 바꿀 때 탭 값을 넣지 않습니다.
-3. 접힌 사업자 머리 행만 고르면 상품이 0개로 갑니다. 머리 행에도 `data-workspace-offering`을 붙일지
+2. 접힌 사업자 머리 행만 고르면 상품이 0개로 갑니다. 머리 행에도 `data-workspace-offering`을 붙일지
 
 ## 지킬 것
 
@@ -78,6 +77,9 @@ VITE_AGENT_DEMO_WORKSPACE=true
   - 위쪽 필터와 달라도 그대로 둡니다.
   - 지금은 `ProviderList`가 돌려줍니다.
   - AI에는 `list_billing_type`으로 갑니다. 이 필드는 AI `feat/85` dfbc877 이후에서만 받습니다.
+- 가격표 탭은 계약 방식을 고를 때만 위쪽 필터에 맞춥니다(민아님 A안). 다른 필터만 바꾸면 사용자가 고른 탭을 둡니다.
+  - 판단은 `src/utils/appliedFilters.js`의 `applyModelFilters`가 합니다. 계약 방식을 골랐을 때만 `tabRevision`이 오르고, 탭은 이 값이 바뀔 때만 돌아갑니다.
+  - 필터를 적용하는 새 경로를 만들면 `applyGpuFilters(model, filters, { billingChosen })`를 거칩니다. AI처럼 계약 방식을 직접 지정한 경우는 `billingChosen: true`입니다.
 
 ## 더 필요할 때 (`docs/agent-workspace.md`)
 

@@ -20,6 +20,7 @@ import { favoriteOfferingKey } from './utils/favoriteOfferings.js';
 import CostCalculatorWorkspace from './components/CostCalculatorWorkspace.jsx';
 import QuoteWorkspace from './components/QuoteWorkspace.jsx';
 import { createDefaultFilters } from './utils/filterDefaults.js';
+import { applyModelFilters } from './utils/appliedFilters.js';
 import usePriceData from './hooks/usePriceData.js';
 import { visibleGpuModels } from './utils/gpuModels.js';
 import { reservedTermOptions } from './utils/contractTerms.js';
@@ -174,16 +175,17 @@ function DashboardApp() {
     comparisonBillingType: selectedDistribution.billingType,
     contractMonths: selectedDistribution.contractMonths == null ? 'all' : String(selectedDistribution.contractMonths),
     filterRevision: `distribution:${currentFilters.filterRevision || 0}:${selectedDistribution.billingType}:${selectedDistribution.range.join(':')}`,
+    // 분포 막대를 고르는 것도 계약 방식을 고르는 일이라 가격표 탭을 그 계약 방식으로 맞춘다.
+    tabRevision: `distribution:${currentFilters.tabRevision || 0}:${selectedDistribution.billingType}:${selectedDistribution.range.join(':')}`,
   } : currentFilters;
 
   // # 2026-11-13 | 필터 전체는 003에만 전달. 전체를 지원하지 않는 001은 마지막 개별 계약을 유지
-  function applyGpuFilters(model, filters) {
+  // # 2026-12-08 | 가격표 탭은 계약 방식을 고를 때만 맞춘다(applyModelFilters). options.billingChosen은 AI가 계약 방식을 지정했을 때 true.
+  function applyGpuFilters(model, filters, options = {}) {
     setSelectedGpu(model);
     setFiltersByModel(current => {
       const previous = current[model] || createDefaultFilters();
-      const summaryBillingType = previous.billingType === 'all' ? previous.summaryBillingType || 'on_demand' : previous.billingType;
-      return { ...current, [model]: { ...previous, ...filters, currency:display.currency, summaryBillingType,
-        comparisonBillingType: filters.billingType, filterRevision: (previous.filterRevision || 0) + 1 } };
+      return { ...current, [model]: applyModelFilters(previous, filters, { ...options, currency: display.currency }) };
     });
   }
 
@@ -260,7 +262,8 @@ function DashboardApp() {
       const { model, filters } = resolveFilterChanges({ action, model: selectedGpu, models, currentFilters: previous, metadata,
         currency: display.currency });
       setDistributionSelection(null);
-      applyGpuFilters(model, filters);
+      // AI가 계약 방식을 지정했으면 같은 값이어도 탭을 맞춘다. 다른 필터만 바꾸면 사용자가 고른 탭을 둔다.
+      applyGpuFilters(model, filters, { billingChosen: action.changes.billingType !== undefined });
     },
     // 요청 당시 목록의 상품으로 비교 선택을 정확히 교체한다(2~3개). billed_hours는 같은 순서로 보관한다.
     async compare_offerings(action, { refs }) {
