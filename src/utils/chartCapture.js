@@ -11,6 +11,16 @@ function selectRows(rows, limit) {
 export function chartCaptureText(data, { from=0, to=1 }={}) {
   const format=value=>Number.isFinite(value)?formatChartPrice(value,data.currency):'미제공';
   const lines=[data.title,`단위: ${data.currency} / GPU 1장 / 1시간`];
+  if(data.type==='summary') {
+    lines.push('On-Demand');
+    if(data.status !== 'success') lines.push(data.status === 'loading' ? '가격 조회 중' : '가격을 확인하지 못했어요');
+    else {
+      lines.push(`최저가: ${format(data.min)}`, `중앙값: ${format(data.median)}`, `최고가: ${format(data.max)}`);
+      if(data.providerCount != null) lines.push(`사업자 ${data.providerCount}곳`);
+      if(data.snapshotDate) lines.push(`가격 기준일: ${data.snapshotDate}`);
+    }
+    return lines.join('\n');
+  }
   if(data.type==='distribution') {
     lines.push('가격대별 상품 구성 수');
     const bins=data.bins.filter((bin,i)=> (i+1)/data.bins.length>=from && i/data.bins.length<=to);

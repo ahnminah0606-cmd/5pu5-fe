@@ -24,3 +24,17 @@ test('limits only series with selected observations and uses the same boundary t
  assert.ok(boundary.includes('2026-12-03: $2.00'));assert.ok(!boundary.includes('선택 범위에 관측값 없음'));
  const empty=chartCaptureText({...data,series},{from:.8,to:.9});assert.ok(empty.includes('선택 범위에 관측값 없음'));
 });
+
+test('홈 요약 카드는 자체 모델·통화·실제 가격·기준일을 전달하고 0원과 미제공을 구분한다', () => {
+ const text = chartCaptureText({ type:'summary', title:'GB300 NVL72 시장 가격 요약', currency:'USD', status:'success', min:0, median:18, max:null, providerCount:0, snapshotDate:'2026-12-07' });
+ for(const expected of ['GB300 NVL72', 'USD / GPU 1장 / 1시간', 'On-Demand', '최저가: $0.00', '중앙값: $18.00', '최고가: 미제공', '사업자 0곳', '2026-12-07']) assert.ok(text.includes(expected), expected);
+ assert.doesNotMatch(text, /주간 관측|undefined|B300 시장/);
+});
+test('홈 요약 로딩·실패 때 이전 가격을 전달하지 않는다', () => {
+ const data = { type:'summary', title:'GB300 NVL72', currency:'KRW', min:123, median:456, max:789 };
+ for(const status of ['loading','error']) {
+  const text=chartCaptureText({...data,status});
+  assert.doesNotMatch(text, /123|456|789/);
+  assert.match(text, status==='loading'?/가격 조회 중/:/확인하지 못했어요/);
+ }
+});

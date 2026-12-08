@@ -180,9 +180,11 @@ function DashboardApp() {
     requestAnimationFrame(() => window.scrollTo({ top: workspaceScroll.current[next], behavior: 'instant' }));
   }
   // 로그인은 공통 중앙 팝업에서만 한다. 성공하면 처음 요청한 도구로 이어간다.
-  function enterTool(tool) {
+  function enterTool(requestedTool) {
+    const selectionOnly = requestedTool === 'agent-selection';
+    const tool = selectionOnly ? 'agent' : requestedTool;
     setPendingTool(null); if (['agent','favorites','cost'].includes(tool)) dock.open(tool);
-    if (tool === 'agent' && !agentPages[workspace] && workspace !== 'news') selectWorkspace('prices');
+    if (tool === 'agent' && !agentPages[workspace] && workspace !== 'news' && !selectionOnly) selectWorkspace('prices');
     if (tool === 'cost') selectWorkspace('cost');
     if (tool === 'quotes') selectWorkspace('quotes');
     if (tool === 'picker') showProductPicker();
@@ -282,12 +284,13 @@ function DashboardApp() {
 
   // 2026-12-08 | 선택 영역 질문(AI V3 selection). sector는 가장 많이 겹친 화면 구역(market·trend·offers),
   // offeringKeys는 영역에 걸린 가격표 상품([model, id]). 채팅이 다음 질문의 view_context에 담고, 메뉴를 옮기면 버린다.
-  function askAboutSelection(text, { sector = null, offeringKeys = [] } = {}) {
+  function askAboutSelection(text, { sector = null, offeringKeys = [], models: selectedModels = [] } = {}) {
     const page = !dashboard ? '5PUS 서비스 소개' : workspace === 'news' ? 'GPU 뉴스' : workspace === 'cost' ? '원가 계산' : workspace === 'quotes' ? '견적' : workspace === 'picker' || workspace === 'comparison' ? '상품 비교' : 'GPU 시장 가격';
+    const quoteModels = selectedModels.filter(model => models.includes(model));
     setSelectionRequest({ id: crypto.randomUUID(), sector, excerpt: text, offeringKeys, page: agentPages[workspace] || null,
-      prompt: selectionQuestion({ text, page, model: selectedGpu, currency: display.currency, sector }) });
+      prompt: selectionQuestion({ text, page, model: quoteModels.length ? quoteModels.join(', ') : selectedGpu, currency: display.currency, sector }) });
     if (!dashboard) showDashboard();
-    requestTool('agent');
+    requestTool(workspace === 'home' ? 'agent-selection' : 'agent');
   }
 
   function showLanding() {
@@ -513,7 +516,7 @@ function DashboardApp() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }} />
       </div>
-      {(workspace === 'home' || workspace === 'prices' || workspace === 'news') && <SelectionAgentMenu rootId={workspace === 'news' ? 'workspace-news' : 'workspace-prices'} onAsk={askAboutSelection} />}
+      {(workspace === 'home' || workspace === 'prices' || workspace === 'news') && <SelectionAgentMenu rootId={workspace === 'news' ? 'workspace-news' : workspace === 'home' ? 'workspace-home' : 'workspace-prices'} onAsk={askAboutSelection} />}
       <ToolDock dock={dock} width={agentPanelWidth} onWidthChange={setAgentPanelWidth} />
       <AgentChat workspacePage={agentPage} selectionRequest={selectionRequest} onSelectionConsumed={() => setSelectionRequest(null)} panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen && canUseTools} onOpenChange={value => { if (value || !dock.state.active.includes('agent')) requestTool('agent'); else { setAgentOpen(false); setPendingTool(null); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
         homeSelected={workspace === 'home'} onHomeSelect={() => { setPendingTool(null); setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('home'); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })); }}
