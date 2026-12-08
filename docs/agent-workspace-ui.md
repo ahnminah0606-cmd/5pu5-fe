@@ -77,9 +77,11 @@ VITE_AGENT_DEMO_WORKSPACE=true
   - 위쪽 필터와 달라도 그대로 둡니다.
   - 지금은 `ProviderList`가 돌려줍니다.
   - AI에는 `list_billing_type`으로 갑니다. 이 필드는 AI `feat/85` dfbc877 이후에서만 받습니다.
-- 가격표 탭은 계약 방식을 고를 때만 위쪽 필터에 맞춥니다(민아님 A안). 다른 필터만 바꾸면 사용자가 고른 탭을 둡니다.
-  - 판단은 `src/utils/appliedFilters.js`의 `applyModelFilters`가 합니다. 계약 방식을 골랐을 때만 `tabRevision`이 오르고, 탭은 이 값이 바뀔 때만 돌아갑니다.
-  - 필터를 적용하는 새 경로를 만들면 `applyGpuFilters(model, filters, { billingChosen })`를 거칩니다. AI처럼 계약 방식을 직접 지정한 경우는 `billingChosen: true`입니다.
+- 가격표 탭은 계약을 고를 때와 가격 분포를 고를 때만 위쪽 필터에 맞춥니다(민아님 A안 구현). 다른 필터만 바꾸면 사용자가 고른 탭을 둡니다.
+  - 탭을 맞출 값은 필터의 `comparisonBillingType`이고, `billingSelectionRevision`이 오를 때만 `ProviderList`의 탭이 돌아갑니다.
+  - 필터를 적용하는 새 경로는 `App.jsx`의 `applyGpuFilters(model, filters, { contractChosen })`를 거칩니다. 계약 방식이나 약정 기간이 바뀌면 탭을 맞춥니다.
+  - AI처럼 계약 방식·약정 기간을 직접 지정한 경우는 `contractChosen: true`입니다. 값이 지금과 같아도 탭을 맞춥니다. AI는 다른 필터만 바꿀 때 이 값을 보내지 않기로 했습니다(AI dfbc877).
+  - 가격 분포를 고르거나 풀 때는 `synchronizeListContract`로 탭만 맞춥니다.
 
 ## 더 필요할 때 (`docs/agent-workspace.md`)
 

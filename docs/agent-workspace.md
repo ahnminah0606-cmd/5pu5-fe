@@ -176,14 +176,18 @@ VITE_AGENT_DEMO_WORKSPACE=true
 
 ## 확인한 범위 (2026-12-08)
 
-- **자동 테스트:** `node --test tests/*.test.mjs` 404개 통과(`list_billing_type` 2개, 탭 유지 4개 포함). 새로 추가한 파일은 다음과 같습니다.
+- **자동 테스트:** `node --test tests/*.test.mjs` 400개 통과(`list_billing_type` 2개 포함). 새로 추가한 파일은 다음과 같습니다.
   - `workspaceContract`
   - `workspaceRunner`
   - `agentWorkspaceStream`(명세 요청 예시 A의 SSE 재생 포함)
   - `demoWorkspace`
   - `priceApiBePrs`
-  - `appliedFilters`(가격표 탭 유지)
-- **탭 유지 화면 확인(12-08, 데모 가격 데이터):** Reserved 탭에서 위쪽 필터의 GPU 수량만 바꾸면 탭이 Reserved로 남고, 계약 방식을 Spot으로 바꾸면 탭도 Spot이 됨. AI가 계약 방식을 지정하는 경로는 로그인 서버가 꺼져 있어 화면에서는 못 보고 테스트로만 확인함.
+- **목록 탭 화면 확인(12-08, 데모 가격 데이터·데모 AI, 로그인 끔):** 아래 다섯 경우를 화면에서 확인했습니다.
+  - All 탭에서 AI에 "약정 상품만 보여줘" → 위쪽 필터와 탭이 모두 Reserved
+  - 탭을 All로 바꾼 뒤 같은 질문을 다시 보냄(위쪽 필터는 이미 Reserved) → 탭이 Reserved로 맞춰짐
+  - All 탭에서 위쪽 필터의 GPU 수량만 바꿔 적용 → 탭이 All로 남음
+  - 요약 카드의 On-Demand 버튼 → 탭도 On-Demand
+  - Spot 탭에서 가격 분포 막대($5–10)를 고름 → 탭이 그 막대의 계약(On-Demand)으로 맞춰짐
 - **서버 스키마 대조:** AI 가상환경의 pydantic으로 FE가 만든 view_context가 통과하는 것을 확인했습니다. 반대로 서버가 만든 동작 묶음을 FE가 읽는 것도 확인했습니다.
   - `list_billing_type`(12-08 추가): dfbc877 스키마에서 탭 있음(`reserved`, `all`), 탭 모름, 원가 화면 네 경우가 통과했습니다. 2174bed 스키마는 이 필드를 거절합니다. 이 필드로 실제 모델 질문은 보내지 않았습니다.
 - **로컬 실제 연동(모델 호출 없음):** FE 3000 → AI 8000(feat/85) → BE 18080을 띄워 확인했습니다. BE는 V13 jar로 #123만 들어 있고, DB는 점검용 복사본입니다.
@@ -213,8 +217,13 @@ VITE_AGENT_DEMO_WORKSPACE=true
    - 가격표(`ProviderList`)의 자체 탭(`selectedTab`): `list_billing_type`
    - 위쪽 필터: `filters.billingType`
    - 이 형식은 AI와 정했습니다(AI dfbc877). AI는 "지금 보는 목록" 질문에 탭 기준으로 답합니다.
-   - 목록 탭은 계약 방식을 고를 때만 위쪽 필터에 맞춥니다(민아님 A안, `src/utils/appliedFilters.js`의 `tabRevision`). 예전에는 필터를 적용할 때마다 탭이 되돌아갔습니다.
-     - 탭을 맞추는 경우: 위쪽 필터 패널에서 계약 방식이 바뀜, AI가 `apply_filters`에 계약 방식을 지정함(같은 값이어도), 가격 분포 막대를 고름
-     - 탭을 두는 경우: 사업자·수량·가격·지역 같은 다른 필터만 바꿈. AI도 이때는 탭 값을 `billingType`에 넣지 않으므로, Reserved 탭에서 "AWS만 보여 줘"라고 해도 Reserved가 남습니다.
-     - 그대로인 것: 요약 카드의 계약 방식 버튼(`PriceSummary`)은 예전처럼 목록 탭을 바꾸지 않습니다. GPU를 바꾸면 그 GPU의 탭 기준으로 돌아갑니다.
+   - 목록 탭은 계약을 고를 때와 가격 분포를 고를 때만 위쪽 필터에 맞춥니다. 예전에는 필터를 적용할 때마다 탭이 되돌아갔습니다.
+     - 구현은 민아님 A안(`feat/opunyang-preview-integration` 60a1e8b)을 그대로 따릅니다. 필터의 `comparisonBillingType`과 `billingSelectionRevision`이 바뀔 때만 `ProviderList`의 탭이 돌아갑니다.
+     - 여기에 AI와 정한 규칙 하나를 더했습니다. AI가 `apply_filters`에 계약 방식이나 약정 기간을 넣으면(`contractChosen`) 값이 지금과 같아도 탭을 맞춥니다. 민아님 브랜치와 합칠 때 `App.jsx`의 `contractChanged` 한 줄이 부딪히는데, 이 줄은 `contractChosen ||`가 붙은 쪽을 남깁니다.
+     - 탭을 맞추는 경우
+       - 위쪽 필터 패널이나 요약 카드 버튼으로 계약 방식이나 약정 기간이 바뀜
+       - AI가 계약 방식이나 약정 기간을 지정함(같은 값이어도)
+       - 가격 분포 막대를 고름(그 막대의 계약으로), 분포 선택을 풂(위쪽 필터의 계약으로)
+     - 탭을 두는 경우: 사업자·수량·가격·지역 같은 다른 필터만 바꿈. AI도 이때는 탭 값을 `billingType`에 넣지 않으므로(AI dfbc877), Reserved 탭에서 "AWS만 보여 줘"라고 해도 Reserved가 남습니다.
+     - GPU를 바꾸면 그 GPU에서 마지막으로 맞춘 계약의 탭으로 돌아갑니다. 맞춘 적이 없으면 All입니다.
 3. **답변의 물결표 표기(고침).** AI가 화면 문구의 `$1.75~`를 그대로 옮기면, remark-gfm 기본 설정이 물결표 하나를 취소선으로 바꿔 문장이 지워진 것처럼 보였습니다. `AgentChat.jsx`에서 `singleTilde: false`로 바꿔 `~~두 개~~`일 때만 취소선이 되게 했습니다.

@@ -20,7 +20,6 @@ import { favoriteOfferingKey } from './utils/favoriteOfferings.js';
 import CostCalculatorWorkspace from './components/CostCalculatorWorkspace.jsx';
 import QuoteWorkspace from './components/QuoteWorkspace.jsx';
 import { createDefaultFilters } from './utils/filterDefaults.js';
-import { applyModelFilters } from './utils/appliedFilters.js';
 import usePriceData from './hooks/usePriceData.js';
 import { visibleGpuModels } from './utils/gpuModels.js';
 import { reservedTermOptions } from './utils/contractTerms.js';
@@ -168,24 +167,37 @@ function DashboardApp() {
     contractOptions: reservedTermOptions(filterMetadataState.data) };
   // # 2026-11-20 | 분포 선택은 아래 비교 목록에만 적용해 전체 분포와 요약을 보존
   const [distributionSelection, setDistributionSelection] = useState(null);
-  const distributionKey = JSON.stringify([selectedGpu, currentFilters, display.currency]);
+  const distributionKey = JSON.stringify([selectedGpu,
+    { ...currentFilters, comparisonBillingType: undefined, billingSelectionRevision: undefined }, display.currency]);
   const selectedDistribution = distributionSelection?.key === distributionKey ? distributionSelection : null;
   const comparisonFilters = selectedDistribution ? { ...currentFilters,
     price: selectedDistribution.range, billingType: selectedDistribution.billingType,
     comparisonBillingType: selectedDistribution.billingType,
     contractMonths: selectedDistribution.contractMonths == null ? 'all' : String(selectedDistribution.contractMonths),
     filterRevision: `distribution:${currentFilters.filterRevision || 0}:${selectedDistribution.billingType}:${selectedDistribution.range.join(':')}`,
-    // 분포 막대를 고르는 것도 계약 방식을 고르는 일이라 가격표 탭을 그 계약 방식으로 맞춘다.
-    tabRevision: `distribution:${currentFilters.tabRevision || 0}:${selectedDistribution.billingType}:${selectedDistribution.range.join(':')}`,
   } : currentFilters;
 
+  function synchronizeListContract(billingType) {
+    setFiltersByModel(current => {
+      const previous = current[selectedGpu] || createDefaultFilters();
+      return { ...current, [selectedGpu]: { ...previous, comparisonBillingType: billingType,
+        billingSelectionRevision: (previous.billingSelectionRevision || 0) + 1 } };
+    });
+  }
+
   // # 2026-11-13 | 필터 전체는 003에만 전달. 전체를 지원하지 않는 001은 마지막 개별 계약을 유지
-  // # 2026-12-08 | 가격표 탭은 계약 방식을 고를 때만 맞춘다(applyModelFilters). options.billingChosen은 AI가 계약 방식을 지정했을 때 true.
-  function applyGpuFilters(model, filters, options = {}) {
+  // # 2026-12-08 | AI가 계약 방식·약정 기간을 지정하면(contractChosen) 값이 같아도 목록 탭을 맞춘다(AI dfbc877: 다른 필터만 바꿀 때는 이 값을 보내지 않음).
+  function applyGpuFilters(model, filters, { contractChosen = false } = {}) {
     setSelectedGpu(model);
     setFiltersByModel(current => {
       const previous = current[model] || createDefaultFilters();
-      return { ...current, [model]: applyModelFilters(previous, filters, { ...options, currency: display.currency }) };
+      const contractChanged = contractChosen || filters.billingType !== previous.billingType
+        || filters.contractMonths !== previous.contractMonths;
+      const summaryBillingType = previous.billingType === 'all' ? previous.summaryBillingType || 'on_demand' : previous.billingType;
+      return { ...current, [model]: { ...previous, ...filters, currency:display.currency, summaryBillingType,
+        comparisonBillingType: contractChanged ? filters.billingType : previous.comparisonBillingType,
+        billingSelectionRevision: (previous.billingSelectionRevision || 0) + Number(contractChanged),
+        filterRevision: (previous.filterRevision || 0) + 1 } };
     });
   }
 
@@ -262,8 +274,9 @@ function DashboardApp() {
       const { model, filters } = resolveFilterChanges({ action, model: selectedGpu, models, currentFilters: previous, metadata,
         currency: display.currency });
       setDistributionSelection(null);
-      // AI가 계약 방식을 지정했으면 같은 값이어도 탭을 맞춘다. 다른 필터만 바꾸면 사용자가 고른 탭을 둔다.
-      applyGpuFilters(model, filters, { billingChosen: action.changes.billingType !== undefined });
+      // AI가 계약 방식·약정 기간을 지정했으면 지금과 같은 값이어도 목록 탭을 맞춘다("전체 계약 보여 줘" → All 탭).
+      applyGpuFilters(model, filters, {
+        contractChosen: action.changes.billingType !== undefined || action.changes.contractMonths !== undefined });
     },
     // 요청 당시 목록의 상품으로 비교 선택을 정확히 교체한다(2~3개). billed_hours는 같은 순서로 보관한다.
     async compare_offerings(action, { refs }) {
@@ -332,7 +345,10 @@ function DashboardApp() {
           {sections.filter(section => section.id !== 'price-comparison').map((section) => (
             <section key={section.id} id={section.id} className="gpu-content-section" aria-labelledby={`${section.id}-title`} data-workspace-sector={sectionSectors[section.id]}>
               {section.id === 'comparison-guide' && <ProviderList model={selectedGpu} filters={comparisonFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings} onOfferingView={recentOfferings.remember}
-                distributionSelection={selectedDistribution} onClearDistribution={() => setDistributionSelection(null)} />}
+                distributionSelection={selectedDistribution} onClearDistribution={() => {
+                  setDistributionSelection(null);
+                  synchronizeListContract(currentFilters.billingType);
+                }} />}
               {/* # 2026-11-06 | 가격추이 상단에 선택 모델의 가격 요약 표시 */}
               {section.id === 'price-history' && <PriceSummary
                 model={selectedGpu}
@@ -343,19 +359,20 @@ function DashboardApp() {
                 selectedPriceRange={selectedDistribution?.range}
                 historyPanel={<MarketPriceHistory compact model={selectedGpu} filters={currentFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings} />}
                 onSelectPriceRange={(range, query) => {
-                  setDistributionSelection(current => current?.key === distributionKey && current.billingType === query.billing_type
-                    && current.contractMonths === query.contract_months && current.range[0] === range[0] && current.range[1] === range[1]
-                    ? null : { key: distributionKey, range, billingType: query.billing_type, contractMonths: query.contract_months });
+                  const clear = selectedDistribution?.billingType === query.billing_type
+                    && selectedDistribution.contractMonths === query.contract_months
+                    && selectedDistribution.range[0] === range[0] && selectedDistribution.range[1] === range[1];
+                  setDistributionSelection(clear ? null : {
+                    key: distributionKey, range, billingType: query.billing_type, contractMonths: query.contract_months,
+                  });
+                  synchronizeListContract(clear ? currentFilters.billingType : query.billing_type);
                   document.getElementById('comparison-guide')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
                 }}
-                onBillingTypeChange={(billingType, months) => setFiltersByModel(current => ({
-                  ...current,
-                  [selectedGpu]: {
-                    ...(current[selectedGpu] || createDefaultFilters()),
-                    billingType,
-                    contractMonths: months ? String(months) : 'all',
-                  },
-                }))}
+                onBillingTypeChange={(billingType, months) => applyGpuFilters(selectedGpu, {
+                  ...(filtersByModel[selectedGpu] || createDefaultFilters()),
+                  billingType,
+                  contractMonths: months ? String(months) : 'all',
+                })}
               />}
             </section>
           ))}
