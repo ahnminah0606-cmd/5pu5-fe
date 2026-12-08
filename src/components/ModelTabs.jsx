@@ -106,7 +106,7 @@ export default function ModelTabs({ models, preferences, selected, onSelect, onH
         onClick={event => { if ((event.detail === 0 || locked) && !editing) onSelect(model); }}
         onMouseEnter={() => { if (!gesture.current && !editing && !open) onHover(model); }}>{model}</button><button type="button" className="gpu-model-close" disabled={tabs.length <= 1} aria-label={`${model} 탭 닫기`} title="탭 닫기" onPointerDown={event => event.stopPropagation()} onClick={() => { onMenuOpen(); removeTab(model); }}>×</button></div>)}
       <button ref={plus} type="button" className="gpu-model-add" aria-label="모델 탭 추가" aria-expanded={open} aria-controls="gpu-model-menu"
-        onClick={() => { setOpen(value => !value); setSearch(''); setEditing(false); onMenuOpen(); }}><Plus size={18} aria-hidden="true" />{preferences.status.endsWith('-error') && <span className="gpu-tab-sync-alert" aria-label="탭 동기화 확인 필요">!</span>}</button>
+        onClick={() => { if (!open && preferences.status === 'load-error') void preferences.retry(); setOpen(value => !value); setSearch(''); setEditing(false); onMenuOpen(); }}><Plus size={18} aria-hidden="true" /></button>
       {editing && <button type="button" className="gpu-model-done" onClick={() => setEditing(false)}>완료</button>}
     </div>
     <span className="model-tabs-status" role="status">{notice}</span>
@@ -115,8 +115,8 @@ export default function ModelTabs({ models, preferences, selected, onSelect, onH
       <label className="gpu-model-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="추가할 모델 검색" placeholder="추가할 모델 검색" value={search} onChange={event => setSearch(event.target.value)} /></label>
       <p>필요한 모델을 메뉴에 추가하세요</p>
       {preferences.status === 'loading' && <p role="status">탭을 불러오는 중이에요.</p>}
-      {['load-error', 'save-error'].includes(preferences.status) && <p role="status">
-        {preferences.status === 'load-error' ? '계정의 탭 구성을 불러오지 못했어요.' : '탭 변경을 계정에 저장하지 못했어요.'}
+      {preferences.status === 'save-error' && <p role="status">
+        탭 변경을 계정에 저장하지 못했어요.
         {' '}<button type="button" onClick={preferences.retry}>다시 시도</button>
       </p>}
       <div className="gpu-model-options">{available.map(model => <button type="button" key={model} disabled={locked} onClick={() => { preferences.change([...tabs, model]); setOpen(false); onSelect(model); }}><span>{model}</span><Plus size={16} aria-hidden="true" /></button>)}</div>

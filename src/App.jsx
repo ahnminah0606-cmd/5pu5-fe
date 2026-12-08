@@ -442,7 +442,7 @@ function DashboardApp() {
         onApplyFilters={(model, filters) => { applyGpuFilters(model, filters); if (workspace !== 'picker') showPriceData(); }}
       />
       <div className="gpu-workspace-page">
-      <DataStoryScene kind="intro" active={workspace === 'home'} portal={<PortalSearch key={entrance ? 'vault' : 'home'} models={models} onModel={showSearchResults} onAsk={prompt=>{if(prompt)setSelectionRequest({id:crypto.randomUUID(),prompt});requestTool('agent');}}/>} news={<HomeUpdates active={workspace === 'home'} models={models} onOpenNews={showNews} onCompare={showPriceData} onModelSelect={model => { setSelectedGpu(model); showPriceData(); }} />} />
+      <DataStoryScene kind="intro" active={workspace === 'home'} portal={<PortalSearch key={entrance ? 'vault' : 'home'} models={models} onModel={showSearchResults} onCost={() => requestTool('cost')} onAsk={prompt=>{if(prompt)setSelectionRequest({id:crypto.randomUUID(),prompt});requestTool('agent');}}/>} news={<HomeUpdates active={workspace === 'home'} models={models} onOpenNews={showNews} onCompare={showPriceData} onModelSelect={model => { setSelectedGpu(model); showPriceData(); }} />} />
       <main hidden={workspace === 'home'} id="main-content" className="gpu-preview-content price-dashboard-content" tabIndex={-1}>
         <div className="workspace-panel" role="region" id="workspace-prices" tabIndex={-1} aria-label="가격 비교" hidden={workspace !== 'prices'}>
         <div className="gpu-section-stack">

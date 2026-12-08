@@ -127,7 +127,7 @@ html:has(.gpu-room-intro[open]) .portal-mascot :is(.portal-runner,.portal-cat,.p
   padding-inline-start: 35px;
   margin-top: 22px;
 }
-.portal-shortcut-row > a {
+.portal-shortcut-row > :is(a,button) {
   display: grid;
   place-items: center;
   width: 52px;
@@ -138,12 +138,14 @@ html:has(.gpu-room-intro[open]) .portal-mascot :is(.portal-runner,.portal-cat,.p
   background: #fff;
   box-shadow: 0 2px 4px rgb(0 0 0 / 6%);
   color: var(--history-on-demand);
+  padding:0;
+  cursor:pointer;
 }
-.portal-shortcut-row > a:hover {
+.portal-shortcut-row > :is(a,button):hover {
   border-color: #d2d2d6;
   box-shadow: 0 3px 7px rgb(0 0 0 / 10%);
 }
-.portal-shortcut-row > a:focus-visible {
+.portal-shortcut-row > :is(a,button):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 4px;
 }
