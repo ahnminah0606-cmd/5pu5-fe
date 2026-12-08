@@ -4,7 +4,8 @@ import { createCostDraft, createPrefilledCostDraft, costExampleValues, enteredCo
 import { costCalculateRequest, costSaveRequest } from '../src/utils/costRequest.js';
 
 test('초기 예시값은 편집 가능한 별도 객체이며 추가 비용을 0원이나 청구서 원본으로 보충하지 않는다', () => {
-  const draft = createPrefilledCostDraft();
+  const draft = { ...createPrefilledCostDraft(), exchangeRate: '1440' };
+  assert.equal(createPrefilledCostDraft().exchangeRate, '', '환율은 예시를 두지 않는다(BE 환율이나 직접 입력)');
   assert.equal(monthlyCostTotal(draft), 25340000);
   assert.equal(draft.billingHours, '744');
   for (const key of ['labor', 'license', 'maintenance']) assert.equal(draft[key], '');
@@ -27,7 +28,7 @@ test('미입력 월 운영비는 0원이 아니며, 명시한 0원은 합계 0�
   assert.equal(monthlyCostTotal({ ...createCostDraft(), facility: '0' }), 0);
 });
 test('회색 예시 운영비는 합계와 API 요청에서 제외하고 실제 입력 및 0원만 반영한다', () => {
-  const draft = { ...createPrefilledCostDraft(), model: 'B300' };
+  const draft = { ...createPrefilledCostDraft(), model: 'B300', exchangeRate: '1440' };
   const preset = new Set(Object.keys(costExampleValues));
   assert.equal(monthlyCostTotal(enteredCostDraft(draft, preset)), null);
   assert.equal(costCalculateRequest(enteredCostDraft(draft, preset)).valid, false);
@@ -74,7 +75,7 @@ test('전송 전 입력 정규화에서 퍼센트는 비율로 바꾸고 빈 비
 });
 
 test('예시 운영 조건을 유지한 저장은 계산에 사용한 값과 실제 입력 운영비만 기록한다', () => {
-  const draft = { ...createPrefilledCostDraft(), model: 'B300', facility: '1500' };
+  const draft = { ...createPrefilledCostDraft(), model: 'B300', facility: '1500', exchangeRate: '1440' };
   const presets = new Set(Object.keys(costExampleValues));
   presets.delete('facility');
   const calculated = costCalculateRequest(enteredCostDraft(draft, presets));

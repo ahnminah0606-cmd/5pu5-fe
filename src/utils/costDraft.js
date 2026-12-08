@@ -21,10 +21,11 @@ export const createCostDraft = () => Object.fromEntries([
 ]);
 
 // 팀 청구서/산식 검증에 사용한 입력 예시다. 실제 비용·현재 환율이나 엑셀 원본으로 취급하지 않는다.
+// 2026-12-08 | 환율은 예시를 두지 않는다. BE 환율(은행 고시, 실패 시 마지막 고시 값)이나 직접 입력만 쓴다.
 export const costExampleValues = Object.freeze({
   facility: '20000000', network: '4260000', operations: '800000', usage: '280000', billingHours: '744',
   gpuCount: '24', purchasePrice: '40000000', lifetimeMonths: '48', availability: '98',
-  utilization: '70', margin: '30', exchangeRate: '1440',
+  utilization: '70', margin: '30',
 });
 export const createPrefilledCostDraft = () => ({ ...createCostDraft(), ...costExampleValues });
 

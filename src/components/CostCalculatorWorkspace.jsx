@@ -3,7 +3,7 @@ import { additionalCostFields, billingHoursError, createCostDraft, costExampleVa
 import { readCostInvoice, CostInvoiceError } from '../services/readCostInvoice.js';
 import './cost-calculator-workspace.css';
 import useCostFx from '../hooks/useCostFx.js';
-import { applyInitialFx, costDraftWithFxFallback } from '../utils/costFx.js';
+import { applyInitialFx, costFxNotice } from '../utils/costFx.js';
 import useCostSession, { costApiEnabled } from '../hooks/useCostSession.js';
 import { costCalculateRequest, costSaveRequest } from '../utils/costRequest.js';
 import { useWorkspaceSource } from '../hooks/useWorkspaceBridge.js';
@@ -65,15 +65,15 @@ export default function CostCalculatorWorkspace({ active = true, models, default
   useEffect(() => { setBasisRecordId(null); setInvoicePlan(null); }, [session.revision]);
   const fx = useCostFx(active), fxProtected = useRef(false);
   const [fxInfo, setFxInfo] = useState(null);
+  // 2026-12-08 | BE 환율이 오면 빈 환율 칸에 채운다. 쓸 환율이 없으면(BE 기본값, 호출 실패) 칸을 비워 두고 직접 입력을 안내한다.
+  // 빈 환율은 계산 요청 검사(normalizeCostInput)에서 막히므로 임의 환율로 계산되지 않는다.
   useEffect(() => {
-    if (!fx.data) {
-      if (fx.status === 'error' && !fxProtected.current && draft.exchangeRate === '') setFxInfo({label:null,warnings:[{code:'FE_FX_UNAVAILABLE',message:'환율을 불러오지 못했어요. 입력하지 않으면 예시 1,440원으로 계산합니다.'}]});
-      return;
-    }
     if (fxProtected.current || draft.exchangeRate !== '') return;
+    const notice = costFxNotice(fx.status, fx.data);
+    if (!notice) return;
     const next = applyInitialFx(draft, false, fx.data);
     if (next !== draft) setDraft(next);
-    setFxInfo({label:fx.data.source === 'default' ? null : [fx.data.base_date,fx.data.source_label].filter(Boolean).join(' '),warnings:fx.data.warnings});
+    setFxInfo(notice);
   },[fx.data,fx.status]);
   const [errors, setErrors] = useState({}), [calculation, setCalculation] = useState({ status: 'idle' });
   const [saveState, setSaveState] = useState({ status: 'idle' }), [recordsRevision, setRecordsRevision] = useState(0);
@@ -86,7 +86,7 @@ export default function CostCalculatorWorkspace({ active = true, models, default
   const reading = invoice.status === 'loading';
   useEffect(() => () => { readId.current += 1; }, []);
   const model = models.includes(draft.model) ? draft.model : defaultModel;
-  const enteredDraft = costDraftWithFxFallback(enteredCostDraft(draft, presetKeys), fx.status, fxProtected.current, fx.data);
+  const enteredDraft = enteredCostDraft(draft, presetKeys);
   const enteredTotal = monthlyCostTotal(enteredDraft);
   const inputKey = JSON.stringify([draft, [...presetKeys], model, bill, session.revision, enteredDraft.exchangeRate]);
   const activeRestored = restored?.key === inputKey && session.status === 'signed-in' ? restored : null;
@@ -332,7 +332,7 @@ export default function CostCalculatorWorkspace({ active = true, models, default
                 </SelectGroup></SelectContent>
               </Select>
             </div>
-            {operatingFields.map(({ key, ...field }) => <CostNumberField key={key} {...field} placeholder={costExampleValues[key]} info={key === 'exchangeRate' ? <>{fxInfo?.label}{fx.status === 'error' && <button type="button" className="fx-retry-button" onClick={fx.retry}>환율 다시 불러오기</button>}</> : undefined} warnings={key === 'exchangeRate' ? fxInfo?.warnings : undefined} isExample={presetKeys.has(key)} id={`${id}-${key}`} value={draft[key]} error={errors[key]} onChange={value => update(key, value)} />)}
+            {operatingFields.map(({ key, ...field }) => <CostNumberField key={key} {...field} placeholder={costExampleValues[key] ?? field.placeholder} info={key === 'exchangeRate' ? <>{fxInfo?.label}{fx.status === 'error' && <button type="button" className="fx-retry-button" onClick={fx.retry}>환율 다시 불러오기</button>}</> : undefined} warnings={key === 'exchangeRate' ? fxInfo?.warnings : undefined} isExample={presetKeys.has(key)} id={`${id}-${key}`} value={draft[key]} error={errors[key]} onChange={value => update(key, value)} />)}
           </div>
           <p className="cost-card-note">새로고침하면 입력값이 초기화됩니다.</p>
           <div className="cost-submit-row"><button type="button" className={costApiEnabled && session.status === 'signed-in' ? 'cost-primary-button' : ''}
