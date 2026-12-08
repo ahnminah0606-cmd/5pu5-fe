@@ -2,6 +2,11 @@
 
 <!-- # 2026-12-08 | feat/ai-workspace-be-prs. 화면 모양은 손대지 않고 뒷단만 먼저 만든 상태. UI·UX는 민아님 설계 몫 -->
 
+이 브랜치는 채팅 에이전트가 **지금 보고 있는 화면을 알고(view_context), 화면을 대신 조작하는(workspace)** 뒷단을 담고 있습니다.
+- **화면 모양은 정하지 않았습니다.** 버튼, 진행 표시, 추천 질문의 배치는 UI 설계에서 정합니다.
+- **임시 진행 표시가 하나 있습니다.** `AgentChat.jsx`의 `WorkspaceRunStatus`(한 줄 표시와 멈추기 버튼)입니다.
+- **실제 AI 없이도 데모 모드로 흐름을 돌려 볼 수 있습니다.** 아래 "데모 모드로 UI 설계하기"를 보세요.
+
 기준
 - AI: `feat/85-workspace-actions` 2174bed. V3 계약 커밋 8a6de09가 들어 있음
   - `app/schemas/workspace.py`
@@ -9,23 +14,31 @@
   - `docs/workspace-actions.md`
 - BE: 열린 PR #114 · #115 · #118 · #120 · #123 · #124가 그대로 병합된다고 보고 맞췄음
 
-이 브랜치는 **데이터 흐름과 동작 실행만** 만들었습니다. 버튼·진행 표시·추천 질문의 배치 같은 화면 모양은 일부러 정하지 않았습니다. 지금 보이는 `<small role="status">` 한 줄 진행 표시는 확인용 임시 표시입니다.
+## 처음 읽는 순서 (사람과 AI 도구 공통)
 
-## 한눈에 보는 흐름
+1. 이 문서
+2. `src/utils/workspaceContract.js` 머리 주석과 `buildViewContext`, `parseWorkspaceBatch`: 무엇을 보내고 무엇을 받는지
+3. `src/utils/workspaceRegistry.js`의 `createWorkspaceRegistry`: 화면 구역 등록, 캡처, 실행
+4. `src/App.jsx`의 `readAppWorkspace`, `appWorkspaceHandlers`: 화면 구역을 등록하는 실제 예
+   - 비슷한 예가 `ProviderList.jsx`(offers 구역)와 `CostCalculatorWorkspace.jsx`(cost 구역)에도 있음
+5. `src/hooks/useAgentChat.js`의 `send`, `runWorkspace`: 질문 시점 캡처와 완료 뒤 실행
+6. `src/components/AgentChat.jsx`의 `WorkspaceRunStatus`, `suggestionsForPage`: UI가 붙을 자리
+
+## 흐름
 
 ```
 질문 보내기 ─ useAgentChat.send(text, { sector?, selection?, capabilities? })
    │  registry.capture()  → view_context(protocol_version 3) + refs(인덱스 → FE 상품)
    ▼
-POST /chat/stream  { message, conversation_id?, view_context }
+POST /chat/stream  { message, conversation_id?, view_context }      ← 데모 모드는 services/demoWorkspace.js가 대신 응답
    │  SSE: status → result(answer, suggested_questions, workspace?) → done
    ▼
 done.completed 뒤 한 번만 ─ registry.execute({ requestId, batch, snapshot })
    │  ① 같은 request_id면 다시 실행하지 않음(ledger)
    │  ② resolved_offerings는 BE 상품 상세와 맞을 때만 사용
-   │  ③ 동작마다: 질문 때와 화면이 같은지(revision) 확인 → 목적지 화면으로 이동 → 핸들러 실행 → 화면이 가라앉을 때까지 대기
+   │  ③ 동작마다: 질문 때와 화면이 같은지(revision) 확인 → 목적지 화면으로 이동 → 처리기 실행 → 화면이 가라앉을 때까지 대기
    ▼
-message.workspace = { status, steps[], error }  (진행 상황을 화면에 표시)
+message.workspace = { status, steps[], error }  → WorkspaceRunStatus가 표시
 ```
 
 실행하지 않는 경우
@@ -38,13 +51,14 @@ message.workspace = { status, steps[], error }  (진행 상황을 화면에 표�
 
 | 파일 | 역할 |
 |---|---|
-| `src/utils/workspaceContract.js` | V3 스키마 규칙을 그대로 옮김: `buildViewContext`, `parseWorkspaceBatch`, revision 계산, 동작 이름(`workspaceActionLabel`) |
+| `src/utils/workspaceContract.js` | V3 스키마 규칙을 그대로 옮김: `buildViewContext`(보내기), `parseWorkspaceBatch`(받기, 동작별 검사표 `actionParsers`), revision 계산, 동작 이름 |
 | `src/utils/workspaceRegistry.js` | 화면 구역 등록소: `capture`, `execute`, `settleQuietly` |
-| `src/utils/workspaceRunner.js` | 동작 묶음 실행기, 중복 실행 방지(ledger), 한 줄 요약(`workspaceRunSummary`) |
+| `src/utils/workspaceRunner.js` | 동작 묶음 실행기, 중복 실행 방지(ledger), 진행 상태 한 줄 요약(`workspaceRunSummary`) |
 | `src/utils/workspaceActions.js` | 필터 범위 맞추기, 원가 입력 고치기, 비교 항목, 청구서 칸 채우기 같은 순수 계산 |
 | `src/services/workspaceOfferings.js` | 목록 밖 상품(resolved_offerings)을 BE 상세와 대조 |
+| `src/services/demoWorkspace.js` | 데모 모드에서 화면 동작과 추천 질문을 흉내 냄 |
 | `src/hooks/useWorkspaceBridge.js` | React 연결: `WorkspaceBridgeProvider`, `useWorkspaceSource`, `useWorkspaceRun` |
-| `src/hooks/useAgentChat.js` | 질문 시점 캡처, 완료 뒤 실행, 추천 질문이 나온 화면 기록 |
+| `src/hooks/useAgentChat.js` | 질문 시점 캡처, 완료 뒤 실행(`runWorkspace`), 추천 질문이 나온 화면 기록 |
 | `dev/localChatAuth.js` | 로컬 개발 전용 인증 중계: Bearer → BE `/api/v1/me` → `X-User-Id` |
 
 ## 화면 구역 등록 방법
@@ -54,13 +68,14 @@ message.workspace = { status, steps[], error }  (진행 상황을 화면에 표�
 ```js
 useWorkspaceSource('cost', { order: 20,
   read: base => base.page === 'cost' ? { costDraft, costRecordId, hasCostResult, calculatedCost, busy: loading } : null,
-  handlers: { patch_cost: async ({ action, refs, context, signal }) => { /* … */ } },
+  handlers: { patch_cost: async (action, { refs, context, signal }) => { /* 기존 화면 함수 호출 */ } },
 });
 ```
 
 - **`read(base)`는 지금 상태만 돌려줍니다.** 이 구역이 화면에 없으면 `null`을 돌려줍니다.
 - **`busy: true`는 불러오는 중이라는 뜻입니다.** 실행기는 busy가 풀리고 revision이 더 바뀌지 않을 때까지 기다린 뒤 다음 단계를 진행합니다. 최대 10초입니다. 동작 직후 생기는 비동기 로딩을 사용자의 화면 변경으로 오인하지 않으려는 장치입니다.
-- **AI에 알리는 capabilities는 지금 등록된 `handlers`의 키입니다.** 핸들러가 없는 동작은 AI가 요청할 수 없습니다.
+- **AI에 알리는 capabilities는 지금 등록된 `handlers`의 키입니다.** 처리기가 없는 동작은 AI가 요청할 수 없습니다.
+- **처리기는 실패하면 throw합니다.** 메시지는 진행 표시에 그대로 나옵니다.
 
 지금 등록된 구역
 
@@ -70,12 +85,15 @@ useWorkspaceSource('cost', { order: 20,
 | `offers:prices` / `offers:picker` | 가격 비교 목록 / 상품 고르기 | 보이는 상품 전체(최대 50개, 넘치면 `offerings_truncated`), 선택·즐겨찾기·고정 단가 | focus_offering(prices 화면만) |
 | `cost` | 원가 계산 | cost_draft, cost_record_id, has_cost_result, calculated_cost | patch_cost, prepare_invoice, calculate_cost(원가 API가 켜져 있을 때만) |
 
+**새 화면을 붙일 때(예: 보고서)**
+1. `App.jsx`의 `agentPages`, `agentPageList`에 화면 이름을 더합니다.
+2. 그 화면 컴포넌트에서 `useWorkspaceSource`로 `read`와 처리기를 등록합니다.
+3. 등록한 동작은 다음 질문부터 capabilities에 자동으로 실립니다.
+
 다음 동작은 아직 알리지 않습니다.
-- `preview_document`, `open_draft`: 보고서·초안 화면이 없음
+- `preview_document`, `open_draft`: 보고서·초안 화면이 없음. 검사 함수는 `actionParsers`에 이미 있음
 - `report` 화면
 - `visible_summary`, `drafts`
-
-화면이 생기면 그 화면 구역에 handler와 read를 추가하면 됩니다.
 
 ## 선택 영역 질문
 
@@ -86,18 +104,47 @@ useWorkspaceSource('cost', { order: 20,
 5. revision은 선택 범위와 상관없이 전체 화면 기준으로 계산합니다. 그래서 선택 질문이 늘 "화면이 바뀜"으로 처리되는 일은 없습니다.
 6. 선택은 질문한 화면에서만 유효합니다. 다른 화면으로 가면 선택 없이 보냅니다.
 
-지금 sector 표시가 있는 곳은 가격 추이(`market`), 시장 추이 그래프(`trend`), 가격 비교(`offers`)입니다. 비교·원가·즐겨찾기 화면에도 `data-workspace-sector`를 붙이면 바로 선택 질문을 할 수 있습니다.
+지금 sector 표시가 있는 곳은 가격 추이(`market`), 시장 추이 그래프(`trend`), 가격 비교(`offers`)입니다.
+- **상품 표시는 펼친 행에만 있습니다.** `data-workspace-offering`이 펼친 사업자 행(`ProviderComparisonGroup`)에만 붙어 있어서, 접힌 사업자 머리만 고르면 상품이 0개로 갑니다. 머리 행에도 표시를 붙일지는 UI에서 정합니다.
+- **다른 화면도 바로 지원할 수 있습니다.** 비교·원가·즐겨찾기 화면에 `data-workspace-sector`를 붙이면 그 화면에서도 선택 질문을 할 수 있습니다.
 
 ## UI를 붙일 자리
 
 | 연결점 | 내용 |
 |---|---|
 | `message.workspace` | `{ status: running\|completed\|failed\|stale\|cancelled, steps: [{ type, label, status, error }], error }`. 메시지별 진행 상태 |
+| `WorkspaceRunStatus` (`AgentChat.jsx`) | 지금의 임시 표시. 이 컴포넌트만 바꾸면 진행 UI가 바뀜 |
 | `useWorkspaceRun()` | 마지막 실행 상태 하나. 채팅 밖(예: 상단 알림)에 표시할 때 사용 |
 | `chat.stopWorkspace()` | 실행 중인 동작 멈추기 |
-| `message.suggestionsPage` | 추천 질문이 만들어진 화면. 동작이 끝나면 도착한 화면으로 바뀜. 다른 화면에서는 추천을 숨기도록 `staleSuggestions`가 이미 처리함 |
+| `message.suggestionsPage` | 추천 질문이 만들어진 화면. 동작이 끝나면 도착한 화면으로 바뀜. 다른 화면에서는 `suggestionsForPage`가 AI 추천을 숨김 |
 | `billedHours` | `compare_offerings.billed_hours`. `FavoriteComparisonWorkspace`에 prop으로 전달하며 표시는 아직 없음 |
 | 첫 화면 추천 질문 | 명세의 화면별 시작 질문은 아직 만들지 않음. 기존 FAQ 대체 질문을 그대로 사용 |
+
+## 데모 모드로 UI 설계하기
+
+실제 AI와 BE 없이 화면 동작 UI를 설계하고 시연하려면 `.env.local`에 다음을 넣고 `npm run dev`를 다시 시작합니다.
+
+```dotenv
+VITE_AGENT_MODE=demo
+VITE_AGENT_DEMO_WORKSPACE=true
+```
+
+- **실제와 같은 경로로 실행됩니다.** 질문의 낱말로 `services/demoWorkspace.js`가 AI와 같은 모양의 응답을 만듭니다. 그 응답은 실제 응답처럼 `parseWorkspaceBatch` → `registry.execute`를 거칩니다. 그래서 진행 표시, 멈추기, 실패, stale, 추천 질문이 실제와 같은 방식으로 나타납니다.
+- **화면별 추천 질문 3개가 붙습니다.** 모두 아래 표의 문장이라 누르면 실제로 동작합니다.
+- **기본값은 false입니다.** 공개 데모는 지금처럼 화면 동작 없이 답만 합니다.
+
+| 질문에 들어간 말 | 데모가 요청하는 동작 |
+|---|---|
+| "열어/이동/보여" + 원가·즐겨찾기·비교 화면·가격 화면 | navigate |
+| "약정" | apply_filters (Reserved) |
+| "비교" | compare_offerings (선택한 상품 먼저, 앞의 두 개) |
+| "상세" | focus_offering (가격 화면) |
+| "즐겨찾기에 추가" | set_favorites |
+| "GPU 16장" | patch_cost (GPU 수) |
+| "다시 계산" | calculate_cost (원가 API가 켜진 경우만) |
+| "청구서" | prepare_invoice (빈칸만) |
+
+한 질문에 여러 말이 있으면 위에서부터 순서대로 실행합니다. 예를 들어 "약정 상품만 보고 앞의 두 상품을 비교해줘"는 필터를 바꾼 뒤 비교합니다. 지금 화면에서 할 수 없는 동작은 빼고, 남는 동작이 없으면 기존 데모 답변을 보여 줍니다.
 
 ## BE 열린 PR 반영
 
@@ -111,9 +158,9 @@ useWorkspaceSource('cost', { order: 20,
 
 새 조회는 데모 모드에서 빈 데이터를 돌려줍니다. 공개 사이트는 데모 모드를 유지합니다. 그래프·경고 표시는 아직 만들지 않았고, 정규화된 데이터만 `getPriceData(resource, query)`로 받을 수 있습니다.
 
-## 로컬 실행
+## 로컬에서 실제 AI에 연결하기
 
-1. AI 저장소를 `feat/85-workspace-actions`(2174bed 이후)로 바꾸고 8000번에서 실행합니다. `.env`의 `OPENAI_MODEL`과 `OPENAI_REASONING_EFFORT=low`는 AI 담당자 요청대로 맞춰 두었습니다.
+1. AI 저장소를 `feat/85-workspace-actions`(2174bed 이후)로 바꾸고 8000번에서 실행합니다. 모델은 `.env`의 `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT=low`(AI 담당자 요청)를 씁니다. DB 주소(`DATABASE_URL`)와 BE 주소(`BACKEND_BASE_URL`)는 아래 BE와 같은 곳을 가리켜야 합니다.
 2. BE를 실행하거나 포트 포워딩합니다. 기본값은 `127.0.0.1:8080`이고 `VITE_API_PROXY_TARGET`으로 바꿀 수 있습니다.
 3. FE의 `.env.local`에 다음을 넣습니다. 값 설명은 `.env.example`에 있습니다.
    ```dotenv
@@ -125,18 +172,19 @@ useWorkspaceSource('cost', { order: 20,
 
 인증 중계는 `serve`에서만 동작하고 빌드 결과물에는 들어가지 않습니다. 배포 환경에서는 게이트웨이(ingress)가 같은 일을 해야 합니다. API 키·DB·토큰은 `VITE_*`에 넣지 않습니다.
 
-## 확인한 범위
+## 확인한 범위 (2026-12-08)
 
-- **자동 테스트:** `node --test tests/*.test.mjs`. 새로 추가한 파일은 다음과 같습니다.
+- **자동 테스트:** `node --test tests/*.test.mjs` 398개 통과. 새로 추가한 파일은 다음과 같습니다.
   - `workspaceContract`
   - `workspaceRunner`
   - `agentWorkspaceStream`(명세 요청 예시 A의 SSE 재생 포함)
+  - `demoWorkspace`
   - `priceApiBePrs`
-- **서버 스키마 대조:** AI 가상환경의 pydantic으로 FE가 만든 view_context 다섯 종류가 통과하는 것을 확인했습니다. 반대로 서버가 만든 동작 묶음을 FE가 읽는 것도 확인했습니다.
-- **데모 화면 스모크:** 실제 앱에서 등록소로 동작을 직접 실행했습니다.
-  - navigate, apply_filters + compare_offerings, focus_offering, set_favorites, patch_cost, prepare_invoice가 모두 완료됐습니다.
-  - 같은 요청은 다시 실행되지 않았고, 화면을 바꾼 뒤에는 stale로 멈췄습니다.
-  - 선택 질문의 캡처가 맞았습니다(revision 같음, 고른 상품만 전송, capabilities []).
-- **아직 하지 않은 것:**
-  - 실제 AI(모델 호출)와 BE를 함께 띄운 종단 연동
-  - calculate_cost 실제 호출. 데모에서는 원가 API가 꺼져 있음
+- **서버 스키마 대조:** AI 가상환경의 pydantic으로 FE가 만든 view_context가 통과하는 것을 확인했습니다. 반대로 서버가 만든 동작 묶음을 FE가 읽는 것도 확인했습니다.
+- **로컬 실제 연동(모델 호출 없음):** FE 3000 → AI 8000(feat/85) → BE 18080을 띄워 확인했습니다. BE는 V13 jar로 #123만 들어 있고, DB는 점검용 복사본입니다.
+  - 인증 중계: 토큰 없음 401, `X-User-Id` 위조 401, 로그인 후 대화 이력 200
+  - 실제 화면에서 만든 view_context(가격, 원가 결과, 비교, 필터 후, 상세·즐겨찾기, 선택 질문, 그래프 선택)가 실행 중인 AI의 입력 검증을 통과함. 질문을 비워 보내 모델 호출 전에 확인함
+  - 동작 실행: 원가 입력 고치기와 로컬 BE 원가 계산, 필터, 비교, 상세, 즐겨찾기 서버 저장이 모두 완료됨
+  - #123 조회(변경 원인, 통화 점검, 환율 추이)를 실제 BE 응답으로 읽음. #124와 #115는 jar에 없어 404와 출처 기본값으로 처리됨
+- **데모 화면:** `VITE_AGENT_DEMO_WORKSPACE=true`로 채팅 질문 → 동작 실행 → 완료 표시 → 도착 화면 추천까지 확인했습니다.
+- **아직 하지 않은 것:** 모델을 실제로 부르는 질문(토큰 사용)으로 AI 답변과 동작 선택 품질을 보는 종단 테스트

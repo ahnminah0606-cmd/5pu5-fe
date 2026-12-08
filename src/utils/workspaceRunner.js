@@ -6,6 +6,7 @@ import { workspaceActionLabel, workspaceActionPage } from './workspaceContract.j
 
 export const workspaceStepStatuses = Object.freeze(['pending', 'running', 'done', 'failed', 'skipped']);
 export const workspaceRunStatuses = Object.freeze(['running', 'completed', 'failed', 'stale', 'cancelled', 'duplicate']);
+const cancelledMessage = '화면 동작을 멈췄어요.';
 
 export function createWorkspaceLedger(limit = 200) {
   const seen = new Set();
@@ -21,8 +22,15 @@ export function createWorkspaceLedger(limit = 200) {
   };
 }
 
+// 진행 상태 객체: { status, steps: [{ type, label, status, error }], error }. 화면은 이 값만 보고 그린다.
 const initialSteps = actions => actions.map(action => ({ type: action.type, label: workspaceActionLabel(action), status: 'pending', error: null }));
 const snapshotOf = (status, steps, error = null) => ({ status, steps: steps.map(step => ({ ...step })), error });
+
+// 실행 전 준비 중(추가 상품 대조 등)인 묶음. 모든 단계가 대기 상태다.
+export function pendingRun(batch) {
+  return snapshotOf('running', initialSteps(batch.actions));
+}
+
 // 실행 전에 멈춘 묶음(추가 상품 대조 실패 등). 모든 단계를 건너뜀으로 표시한다.
 export function haltedRun(batch, status, error) {
   return snapshotOf(status, initialSteps(batch.actions).map(step => ({ ...step, status: 'skipped' })), error);
@@ -32,42 +40,57 @@ export function haltedRun(batch, status, error) {
 // refs는 요청 당시 상품 + 대조를 마친 resolved_offerings 순서다. 응답 시점의 표 정렬로 다시 해석하지 않는다.
 // handlers.navigate는 필터·비교·원가 동작 전에 해당 화면을 여는 데도 쓴다.
 // currentRevision()은 지금 화면 상태의 revision, settle()은 React 반영을 기다리는 함수다.
-export async function runWorkspaceBatch({ batch, snapshot, handlers, currentRevision, settle = async () => {}, onProgress = () => {}, signal, refs = snapshot.refs }) {
+export async function runWorkspaceBatch({ batch, snapshot, handlers, currentRevision, settle = async () => {},
+  onProgress = () => {}, signal, refs = snapshot.refs }) {
   const steps = initialSteps(batch.actions);
-  const report = (status, error) => { const value = snapshotOf(status, steps, error); onProgress(value); return value; };
-  const skipRest = from => { for (let index = from; index < steps.length; index += 1) if (steps[index].status === 'pending') steps[index].status = 'skipped'; };
-  if (currentRevision() !== batch.revision) {
-    skipRest(0);
-    return report('stale', '질문한 뒤 화면이 바뀌어 요청한 동작을 실행하지 않았어요.');
-  }
+  const report = (status, error) => {
+    const value = snapshotOf(status, steps, error);
+    onProgress(value);
+    return value;
+  };
+  // from번째부터 아직 시작하지 않은 단계를 건너뜀으로 표시하고 끝낸다.
+  const stop = (from, status, message) => {
+    for (const step of steps.slice(from)) if (step.status === 'pending') step.status = 'skipped';
+    return report(status, message);
+  };
+
+  // 동작 하나: 목적 화면이 있으면 먼저 열고(암묵 navigate), 처리기를 부른 뒤 화면이 가라앉기를 기다린다.
+  const runAction = async action => {
+    const handler = handlers[action.type];
+    if (typeof handler !== 'function') throw new Error('이 화면에서 지원하지 않는 동작이에요.');
+    const options = { refs, context: snapshot.context, batch, signal };
+    const destination = workspaceActionPage[action.type];
+    if (destination && typeof handlers.navigate === 'function') {
+      await handlers.navigate({ type: 'navigate', page: destination }, { ...options, implicit: true });
+      await settle();
+    }
+    await handler(action, options);
+    await settle();
+    if (signal?.aborted) throw Object.assign(new Error(cancelledMessage), { name: 'AbortError' });
+  };
+
+  if (currentRevision() !== batch.revision) return stop(0, 'stale', '질문한 뒤 화면이 바뀌어 요청한 동작을 실행하지 않았어요.');
   report('running');
   let expected = batch.revision;
-  for (let index = 0; index < batch.actions.length; index += 1) {
-    const action = batch.actions[index];
-    if (signal?.aborted) { skipRest(index); return report('cancelled', '화면 동작을 멈췄어요.'); }
+  for (const [index, action] of batch.actions.entries()) {
+    if (signal?.aborted) return stop(index, 'cancelled', cancelledMessage);
     // 앞 단계가 만든 변경 말고 다른 변경(사용자 조작)이 있으면 멈춘다.
-    if (currentRevision() !== expected) { skipRest(index); return report('stale', '실행 중 화면이 바뀌어 남은 동작을 멈췄어요.'); }
-    steps[index].status = 'running';
+    if (currentRevision() !== expected) return stop(index, 'stale', '실행 중 화면이 바뀌어 남은 동작을 멈췄어요.');
+    const step = steps[index];
+    step.status = 'running';
     report('running');
     try {
-      const handler = handlers[action.type];
-      if (typeof handler !== 'function') throw new Error('이 화면에서 지원하지 않는 동작이에요.');
-      const destination = workspaceActionPage[action.type];
-      if (destination && typeof handlers.navigate === 'function') {
-        await handlers.navigate({ type: 'navigate', page: destination }, { refs, context: snapshot.context, batch, signal, implicit: true });
-        await settle();
-      }
-      await handler(action, { refs, context: snapshot.context, batch, signal });
-      await settle();
-      if (signal?.aborted) throw Object.assign(new Error('화면 동작을 멈췄어요.'), { name: 'AbortError' });
-      steps[index].status = 'done';
+      await runAction(action);
+      step.status = 'done';
       expected = currentRevision();
     } catch (error) {
-      if (error?.name === 'AbortError') { steps[index].status = 'skipped'; skipRest(index + 1); return report('cancelled', '화면 동작을 멈췄어요.'); }
-      steps[index].status = 'failed';
-      steps[index].error = error?.message || '동작을 실행하지 못했어요.';
-      skipRest(index + 1);
-      return report('failed', steps[index].error);
+      if (error?.name === 'AbortError') {
+        step.status = 'skipped';
+        return stop(index + 1, 'cancelled', cancelledMessage);
+      }
+      step.status = 'failed';
+      step.error = error?.message || '동작을 실행하지 못했어요.';
+      return stop(index + 1, 'failed', step.error);
     }
   }
   return report('completed');

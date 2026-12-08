@@ -1,3 +1,5 @@
+**2026-12-08 AI 화면 동작·BE 열린 PR 뒷단(`feat/ai-workspace-be-prs`):** 채팅이 지금 화면 상태(view_context)를 보내고 AI가 돌려준 화면 동작(workspace)을 한 번 실행하는 뒷단을 AI `feat/85-workspace-actions` V3 계약대로 붙였다. BE 열린 PR #115·#123·#124의 응답 정규화도 넣었다. 화면 모양은 정하지 않았고 진행 표시는 `AgentChat.jsx`의 임시 `WorkspaceRunStatus` 한 줄이다. mock으로 UI를 설계할 때는 `VITE_AGENT_MODE=demo`와 `VITE_AGENT_DEMO_WORKSPACE=true`로 실제와 같은 실행 경로를 돌려 볼 수 있다. 구조, 읽는 순서, UI를 붙일 자리, 확인 범위는 `docs/agent-workspace.md`를 먼저 읽는다. 아래 8절의 "message만 보낸다" 규칙은 이 계약으로 대체한다.
+
 **2026-12-01 추이 사업자명:** PRICE-002 각 행의 providers(id,name,이름순)를 사업자 수 오른쪽 사업자명 열에 줄바꿈해 표시한다. 현재 사업자 목록으로 과거 행을 채우지 않으며, 목록 누락·개수 불일치는 사업자명 미제공으로 구분한다. 이름 길이에 맞게 행 높이를 늘린다. 현 데모 파일에는 이름이 없어 미제공으로 남으며 BE 구현 완료 및 실제 응답 검증은 대기 중이다. 추가 통화 계약: models에는 currency 금지, 나머지 가격 API 7개만 지원; 원화 null/빈 추이는 정상; change_pct 그대로 사용하며 원화 이전값·변동액 null 허용; 가격 필터 경계는 최소 내림/최대 올림. 이번에는 이 통화 API 호출 전환을 하지 않는다. main/운영은 변경하지 않는다.
 
 **2026-12-01 상품 구성 시트 추가:** 사용자가 사업자명 포함 개별 상품 내보내기를 명시 승인했다. 기존 통계만 제공 제안보다 이번 요청이 우선한다. 첫 시트 상품 구성은 ProviderList의 ordered를 직접 전달받아 표시 개수와 같은 구성을 한 행씩 내보낸다. 사업자명 첫 열과 헤더를 고정하고 필터를 제공하며 모델·상품명·GPU 수량·메모리·CPU·RAM·계약·약정·USD GPU 단가/전체 가격·재고·가격 상태·확인 시각을 담는다. 같은 사업자도 구성별 행을 유지하고 요약 그룹 반복으로 중복 생성하지 않는다. 추가 시트와 조회 조건에 내보낸 사업자/구성 수를 기록한다. USD 원본값을 유지하고 미확인 사양·확인 시각은 추정하지 않는다. 원가/summary API 계약은 바꾸지 않으며 main/운영은 이번 작업에 포함하지 않는다.
@@ -280,6 +282,8 @@ React 19 + Vite 7, JavaScript/JSX 프로젝트다. 현재 주 FE는 TypeScript·
 
 ## 8. AI 채팅 계약과 UX
 
+**2026-12-08부터:** 요청 본문, 화면 동작, 추천 질문 표시 화면은 `docs/agent-workspace.md`(AI V3)를 기준으로 한다. 아래 목록 중 본문 필드 규칙은 그 문서가 대체한다.
+
 상세 문서: `docs/agent-api.md`. AI 팀 제공 기준은 `feat/47-chat-suggestions`의 `docs/frontend-sse.md`다. 과거 GitHub 링크가 있다는 이유만으로 새 버전까지 확인했다고 주장하지 않는다.
 
 - 실제 요청: `POST /api/v1/chat/stream`, JSON 본문은 **`message`만** 보낸다.
@@ -350,6 +354,7 @@ git status --short --branch
 - `README.md`: 설치·실행·환경변수·전체 개요
 - `docs/price-api.md`: PRICE·OPS 응답과 FE 처리
 - `docs/agent-api.md`: SSE·추천 질문·대화 표시
+- `docs/agent-workspace.md`: AI V3 화면 상태·화면 동작, 데모 화면 동작, BE 열린 PR 반영
 - `docs/favorites.md`: 상품 즐겨찾기·개별 이력·목록 상태
 - `docs/ops-api-review.md`: 공개용 업데이트 안내와 내부 운영 API 구분
 - `docs/master-api-review.md`: MST 미사용 합의

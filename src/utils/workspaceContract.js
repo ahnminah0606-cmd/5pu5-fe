@@ -159,6 +159,10 @@ export function calculatedCostForContext(result, input) {
     && isAmount(value.exchange_rate) && value.exchange_rate > 0 ? value : null;
 }
 
+const calculatedCostKeys = ['cost_krw_gpu_hour', 'minimum_krw_gpu_hour', 'minimum_usd_gpu_hour', 'exchange_rate'];
+const isCalculatedCost = value => onlyKeys(value, calculatedCostKeys)
+  && calculatedCostKeys.every(key => isAmount(value[key])) && value.exchange_rate > 0;
+
 // 선택 영역 발췌 → 서버 ScreenSelection. 공백뿐이면 null, 길면 3,200자(코드 포인트)로 자른다.
 export function selectionForContext(excerpt) {
   if (typeof excerpt !== 'string' || !excerpt.trim()) return null;
@@ -195,8 +199,7 @@ export function buildViewContext({ page, sector = null, pages = [], capabilities
     seen.add(key); rows.push(row); refs.push(item);
   }
   const draft = costDraft ? sparse(costDraft, costFieldRules) || {} : {};
-  const calculated = hasCostResult ? calculatedCost && onlyKeys(calculatedCost, ['cost_krw_gpu_hour', 'minimum_krw_gpu_hour', 'minimum_usd_gpu_hour', 'exchange_rate'])
-    && Object.values(calculatedCost).every(isAmount) && calculatedCost.exchange_rate > 0 ? { ...calculatedCost } : null : null;
+  const calculated = hasCostResult && isCalculatedCost(calculatedCost) ? { ...calculatedCost } : null;
   const history = (Array.isArray(comparisonHistory) ? comparisonHistory : [])
     .filter(ids => Array.isArray(ids) && ids.length >= 2 && ids.length <= 3 && ids.every(isKey)).map(ids => ids.map(id => id.trim())).slice(-5);
   const summary = typeof visibleSummary === 'string' ? Array.from(visibleSummary.trim()).slice(0, maxSelectionLength).join('') : '';
@@ -226,7 +229,10 @@ export function buildViewContext({ page, sector = null, pages = [], capabilities
 }
 
 const invalidBatch = reason => Object.assign(new Error(reason), { code: 'INVALID_WORKSPACE' });
-function onlyKeys(value, allowed) { return value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every(key => allowed.includes(key)); }
+// 객체이고 허용한 키만 있는지(서버 extra=forbid와 같은 검사). 빠진 키는 따로 검사한다.
+function onlyKeys(value, allowed) {
+  return value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every(key => allowed.includes(key));
+}
 const indexList = (value, min, max, size, unique = true) => Array.isArray(value) && value.length >= min && value.length <= max
   && value.every(index => isInt(index) && index >= 0 && index < size) && (!unique || new Set(value).size === value.length);
 const offeringKeys = ['id', 'model', 'provider', 'gpu_count', 'billing_type', 'contract_months', 'fixed_usd_gpu_hour', 'region', 'selected', 'favorite'];
@@ -248,115 +254,160 @@ function parseOfferingRow(row) {
 // 보고서 표시용 시장 요약. 값은 그대로 두고 모양만 확인한다(없거나 모양이 다르면 버린다).
 function parseMarketSummary(value) {
   if (value == null || typeof value !== 'object' || Array.isArray(value)) return null;
-  return ['matched', 'failed_source_count'].every(key => isInt(value[key]) && value[key] >= 0) && workspaceGpuModels.includes(value.model) ? { ...value } : null;
+  const counts = ['matched', 'failed_source_count'].every(key => isInt(value[key]) && value[key] >= 0);
+  return counts && workspaceGpuModels.includes(value.model) ? { ...value } : null;
 }
 
-// result.workspace 검사. 요청한 revision과 다르거나, 광고하지 않은 동작이거나, 인덱스가 범위 밖이면 묶음 전체를 버린다.
-// 인덱스는 요청 당시 offerings 뒤에 resolved_offerings를 이어 붙인 목록 기준이다.
-export function parseWorkspaceBatch(raw, context) {
-  if (raw == null) return null;
-  if (!context) throw invalidBatch('화면 상태를 보내지 않은 질문에 화면 동작이 왔어요.');
-  if (!onlyKeys(raw, ['revision', 'actions', 'resolved_offerings', 'market_summary']) || raw.revision !== context.revision) throw invalidBatch('요청 화면과 다른 화면 동작이에요.');
-  const { actions } = raw;
-  if (!Array.isArray(actions) || actions.length < 1 || actions.length > maxWorkspaceActions) throw invalidBatch('화면 동작 개수를 확인할 수 없어요.');
-  if (raw.resolved_offerings != null && (!Array.isArray(raw.resolved_offerings) || raw.resolved_offerings.length > maxWorkspaceOfferings)) throw invalidBatch('추가 상품 정보를 확인할 수 없어요.');
-  const resolvedOfferings = (raw.resolved_offerings || []).map(parseOfferingRow);
+// 서버가 덧붙인 상품을 검사한다. 요청 당시 목록과 겹치면 인덱스가 모호해지므로 묶음 전체를 버린다.
+function parseResolvedOfferings(value, context) {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > maxWorkspaceOfferings) throw invalidBatch('추가 상품 정보를 확인할 수 없어요.');
+  const rows = value.map(parseOfferingRow);
   const known = new Set(context.offerings.map(row => JSON.stringify([row.model, row.id])));
-  for (const row of resolvedOfferings) {
+  for (const row of rows) {
     const key = JSON.stringify([row.model, row.id]);
     if (known.has(key)) throw invalidBatch('추가 상품이 기존 목록과 겹쳐요.');
     known.add(key);
   }
+  return rows;
+}
+
+// preview_document의 선택 항목(기준 단가, 고객 조건, 계약 기간, 기준 상품, 가격 기준). 없는 항목은 결과에서 빠진다.
+function parseDocumentOptions(action, size) {
+  const out = {};
+  const reference = action.reference_price;
+  if (reference != null) {
+    const change = reference.change_percent;
+    if (!onlyKeys(reference, ['index', 'change_percent']) || !indexList([reference.index], 1, 1, size)
+      || typeof change !== 'number' || !Number.isFinite(change) || change <= -100 || change > 100) throw invalidBatch('기준 단가를 확인할 수 없어요.');
+    out.referencePrice = { index: reference.index, changePercent: change };
+  }
+  const terms = action.customer_terms;
+  if (terms != null) {
+    const note = typeof terms.note === 'string' ? terms.note.trim() : '';
+    if (!onlyKeys(terms, ['gpu_count', 'unit_price_usd', 'note'])
+      || !isInt(terms.gpu_count) || terms.gpu_count < 1 || terms.gpu_count > 100000
+      || typeof terms.unit_price_usd !== 'number' || !Number.isFinite(terms.unit_price_usd)
+      || terms.unit_price_usd <= 0 || terms.unit_price_usd > 1e15
+      || !note || codePoints(note) > 1000) throw invalidBatch('고객 조건을 확인할 수 없어요.');
+    out.customerTerms = { gpuCount: terms.gpu_count, unitPriceUsd: terms.unit_price_usd, note };
+  }
+  if (action.contract_months != null) {
+    if (!isQuantity(action.contract_months)) throw invalidBatch('계약 기간을 확인할 수 없어요.');
+    out.contractMonths = action.contract_months;
+  }
+  if (action.offering_index != null) {
+    if (!indexList([action.offering_index], 1, 1, size)) throw invalidBatch('견적 기준 상품을 확인할 수 없어요.');
+    out.offeringIndex = action.offering_index;
+  }
+  if (action.source === 'offering' && out.offeringIndex == null) throw invalidBatch('견적 기준 상품을 확인할 수 없어요.');
+  if (action.price_basis != null) {
+    if (!['cost_minimum', 'balanced', 'premium', 'aggressive'].includes(action.price_basis)) throw invalidBatch('견적 가격 기준을 확인할 수 없어요.');
+    out.priceBasis = action.price_basis;
+  }
+  return out;
+}
+
+// 동작 종류별 검사표. 서버 WorkspaceAction 종류와 1:1이며, 결과는 FE에서 쓰는 이름(camelCase)으로 바꾼다.
+// 각 함수는 (action, { context, size }) → 정리한 동작. 형식이 틀리면 invalidBatch를 던져 묶음 전체를 버린다.
+// size는 인덱스로 가리킬 수 있는 상품 수(요청 당시 offerings + resolved_offerings)다.
+const actionParsers = {
+  navigate(action, { context }) {
+    if (!onlyKeys(action, ['type', 'page']) || !context.pages.includes(action.page)) throw invalidBatch('열 수 없는 화면이에요.');
+    return { type: 'navigate', page: action.page };
+  },
+
+  apply_filters(action) {
+    if (!onlyKeys(action, ['type', 'changes', 'price_currency'])
+      || !onlyKeys(action.changes, Object.keys(filterRules))) throw invalidBatch('필터 변경을 확인할 수 없어요.');
+    const changes = sparse(action.changes, filterRules);
+    if (!changes || !Object.keys(changes).length) throw invalidBatch('필터 변경을 확인할 수 없어요.');
+    if (isInt(changes.contractMonths) && changes.billingType !== undefined && changes.billingType !== 'reserved') {
+      throw invalidBatch('약정 기간은 약정 상품에만 쓸 수 있어요.');
+    }
+    const currency = action.price_currency;
+    if (currency != null && !workspaceCurrencies.includes(currency)) throw invalidBatch('가격 통화를 확인할 수 없어요.');
+    return { type: 'apply_filters', changes, ...(currency ? { price_currency: currency } : {}) };
+  },
+
+  // billed_hours: 상품별 월 과금 시간(indices와 같은 순서, 0~744).
+  compare_offerings(action, { size }) {
+    if (!onlyKeys(action, ['type', 'indices', 'billed_hours']) || !indexList(action.indices, 2, 3, size)) throw invalidBatch('비교할 상품을 확인할 수 없어요.');
+    const hours = action.billed_hours;
+    if (hours != null && (!Array.isArray(hours) || hours.length !== action.indices.length
+      || !hours.every(value => isAmount(value) && value <= 744))) throw invalidBatch('상품별 사용 시간을 확인할 수 없어요.');
+    return { type: 'compare_offerings', indices: [...action.indices], ...(hours ? { billedHours: [...hours] } : {}) };
+  },
+
+  focus_offering(action, { size }) {
+    if (!onlyKeys(action, ['type', 'indices']) || !indexList(action.indices, 1, 1, size)) throw invalidBatch('열 상품을 확인할 수 없어요.');
+    return { type: 'focus_offering', indices: [...action.indices] };
+  },
+
+  // 같은 상품이 두 번 와도 한 번만 바꾼다.
+  set_favorites(action, { size }) {
+    if (!onlyKeys(action, ['type', 'indices', 'favorite']) || !indexList(action.indices, 1, maxWorkspaceOfferings, size, false)
+      || typeof action.favorite !== 'boolean') throw invalidBatch('즐겨찾기 변경을 확인할 수 없어요.');
+    return { type: 'set_favorites', indices: [...new Set(action.indices)], favorite: action.favorite };
+  },
+
+  // basis_calculation_id: 저장된 원가 기록을 기준으로 불러온 뒤 changes만 고친다.
+  patch_cost(action) {
+    if (!onlyKeys(action, ['type', 'changes', 'basis_calculation_id'])
+      || !onlyKeys(action.changes, costFieldKeys)) throw invalidBatch('원가 입력 변경을 확인할 수 없어요.');
+    const changes = sparse(action.changes, costFieldRules);
+    if (!changes) throw invalidBatch('원가 입력 변경을 확인할 수 없어요.');
+    const basis = action.basis_calculation_id;
+    if (basis != null && !isRecordId(basis)) throw invalidBatch('기준 원가 기록을 확인할 수 없어요.');
+    // 저장 원가를 그대로 기준으로 쓰는 경우(바뀐 값 없음)만 빈 changes를 허용한다.
+    if (!Object.keys(changes).length && basis == null) throw invalidBatch('원가 입력 변경을 확인할 수 없어요.');
+    return { type: 'patch_cost', changes, ...(basis != null ? { basisCalculationId: basis } : {}) };
+  },
+
+  calculate_cost(action) {
+    if (!onlyKeys(action, ['type'])) throw invalidBatch('원가 계산 요청을 확인할 수 없어요.');
+    return { type: 'calculate_cost' };
+  },
+
+  // mode: empty_only(빈칸·예시값만) | replace(fields 항목 덮어쓰기). fields가 없으면 청구서 항목 전체.
+  prepare_invoice(action) {
+    const fields = action.fields;
+    if (!onlyKeys(action, ['type', 'mode', 'fields']) || !['empty_only', 'replace'].includes(action.mode)
+      || (fields != null && (!Array.isArray(fields) || fields.length < 1 || fields.length > 5
+        || !fields.every(key => invoiceFieldKeys.includes(key))))) throw invalidBatch('청구서 적용 범위를 확인할 수 없어요.');
+    return { type: 'prepare_invoice', mode: action.mode, ...(fields ? { fields: [...new Set(fields)] } : {}) };
+  },
+
+  open_draft(action) {
+    if (!onlyKeys(action, ['type', 'draft_id']) || !isKey(action.draft_id)) throw invalidBatch('열 초안을 확인할 수 없어요.');
+    return { type: 'open_draft', draftId: action.draft_id.trim() };
+  },
+
+  // 견적서·보고서 초안 미리보기. 해당 화면이 pages에 있을 때만 받는다(지금 FE는 광고하지 않음).
+  preview_document(action, { context, size }) {
+    const allowed = ['type', 'page', 'source', 'reference_price', 'customer_terms', 'contract_months', 'offering_index', 'price_basis'];
+    if (!onlyKeys(action, allowed) || !['quote', 'report'].includes(action.page) || !context.pages.includes(action.page)
+      || !['cost_result', 'comparison', 'cost_and_comparison', 'offering'].includes(action.source)) throw invalidBatch('미리볼 문서를 확인할 수 없어요.');
+    return { type: 'preview_document', page: action.page, source: action.source, ...parseDocumentOptions(action, size) };
+  },
+};
+
+// result.workspace 검사. 요청한 revision과 다르거나, 광고하지 않은 동작이거나, 인덱스가 범위 밖이면 묶음 전체를 버린다.
+// 인덱스는 요청 당시 offerings 뒤에 resolved_offerings를 이어 붙인 목록 기준이다.
+// 반환: { revision, actions, resolvedOfferings, marketSummary } 또는 null(동작 없는 답변).
+export function parseWorkspaceBatch(raw, context) {
+  if (raw == null) return null;
+  if (!context) throw invalidBatch('화면 상태를 보내지 않은 질문에 화면 동작이 왔어요.');
+  if (!onlyKeys(raw, ['revision', 'actions', 'resolved_offerings', 'market_summary'])
+    || raw.revision !== context.revision) throw invalidBatch('요청 화면과 다른 화면 동작이에요.');
+  const { actions } = raw;
+  if (!Array.isArray(actions) || actions.length < 1 || actions.length > maxWorkspaceActions) throw invalidBatch('화면 동작 개수를 확인할 수 없어요.');
+  const resolvedOfferings = parseResolvedOfferings(raw.resolved_offerings, context);
   const size = context.offerings.length + resolvedOfferings.length;
   const parsed = actions.map(action => {
-    const type = action?.type;
-    if (!context.capabilities.includes(type)) throw invalidBatch('지원하지 않는 화면 동작이에요.');
-    if (type === 'navigate') {
-      if (!onlyKeys(action, ['type', 'page']) || !context.pages.includes(action.page)) throw invalidBatch('열 수 없는 화면이에요.');
-      return { type, page: action.page };
-    }
-    if (type === 'apply_filters') {
-      if (!onlyKeys(action, ['type', 'changes', 'price_currency']) || !onlyKeys(action.changes, Object.keys(filterRules))) throw invalidBatch('필터 변경을 확인할 수 없어요.');
-      const changes = sparse(action.changes, filterRules);
-      if (!changes || !Object.keys(changes).length) throw invalidBatch('필터 변경을 확인할 수 없어요.');
-      if (isInt(changes.contractMonths) && changes.billingType !== undefined && changes.billingType !== 'reserved') throw invalidBatch('약정 기간은 약정 상품에만 쓸 수 있어요.');
-      if (action.price_currency != null && !workspaceCurrencies.includes(action.price_currency)) throw invalidBatch('가격 통화를 확인할 수 없어요.');
-      return { type, changes, ...(action.price_currency ? { price_currency: action.price_currency } : {}) };
-    }
-    if (type === 'compare_offerings') {
-      if (!onlyKeys(action, ['type', 'indices', 'billed_hours']) || !indexList(action.indices, 2, 3, size)) throw invalidBatch('비교할 상품을 확인할 수 없어요.');
-      const hours = action.billed_hours;
-      if (hours != null && (!Array.isArray(hours) || hours.length !== action.indices.length
-        || !hours.every(value => isAmount(value) && value <= 744))) throw invalidBatch('상품별 사용 시간을 확인할 수 없어요.');
-      return { type, indices: [...action.indices], ...(hours ? { billedHours: [...hours] } : {}) };
-    }
-    if (type === 'focus_offering') {
-      if (!onlyKeys(action, ['type', 'indices']) || !indexList(action.indices, 1, 1, size)) throw invalidBatch('열 상품을 확인할 수 없어요.');
-      return { type, indices: [...action.indices] };
-    }
-    if (type === 'set_favorites') {
-      if (!onlyKeys(action, ['type', 'indices', 'favorite']) || !indexList(action.indices, 1, maxWorkspaceOfferings, size, false) || typeof action.favorite !== 'boolean') throw invalidBatch('즐겨찾기 변경을 확인할 수 없어요.');
-      return { type, indices: [...new Set(action.indices)], favorite: action.favorite };
-    }
-    if (type === 'patch_cost') {
-      if (!onlyKeys(action, ['type', 'changes', 'basis_calculation_id']) || !onlyKeys(action.changes, costFieldKeys)) throw invalidBatch('원가 입력 변경을 확인할 수 없어요.');
-      const changes = sparse(action.changes, costFieldRules);
-      if (!changes) throw invalidBatch('원가 입력 변경을 확인할 수 없어요.');
-      const basis = action.basis_calculation_id;
-      if (basis != null && !isRecordId(basis)) throw invalidBatch('기준 원가 기록을 확인할 수 없어요.');
-      // 저장 원가를 그대로 기준으로 쓰는 경우(바뀐 값 없음)만 빈 changes를 허용한다.
-      if (!Object.keys(changes).length && basis == null) throw invalidBatch('원가 입력 변경을 확인할 수 없어요.');
-      return { type, changes, ...(basis != null ? { basisCalculationId: basis } : {}) };
-    }
-    if (type === 'calculate_cost') {
-      if (!onlyKeys(action, ['type'])) throw invalidBatch('원가 계산 요청을 확인할 수 없어요.');
-      return { type };
-    }
-    if (type === 'prepare_invoice') {
-      if (!onlyKeys(action, ['type', 'mode', 'fields']) || !['empty_only', 'replace'].includes(action.mode)
-        || (action.fields != null && (!Array.isArray(action.fields) || action.fields.length < 1 || action.fields.length > 5
-          || !action.fields.every(key => invoiceFieldKeys.includes(key))))) throw invalidBatch('청구서 적용 범위를 확인할 수 없어요.');
-      return { type, mode: action.mode, ...(action.fields ? { fields: [...new Set(action.fields)] } : {}) };
-    }
-    if (type === 'open_draft') {
-      if (!onlyKeys(action, ['type', 'draft_id']) || !isKey(action.draft_id)) throw invalidBatch('열 초안을 확인할 수 없어요.');
-      return { type, draftId: action.draft_id.trim() };
-    }
-    if (type === 'preview_document') {
-      if (!onlyKeys(action, ['type', 'page', 'source', 'reference_price', 'customer_terms', 'contract_months', 'offering_index', 'price_basis'])
-        || !['quote', 'report'].includes(action.page) || !context.pages.includes(action.page)
-        || !['cost_result', 'comparison', 'cost_and_comparison', 'offering'].includes(action.source)) throw invalidBatch('미리볼 문서를 확인할 수 없어요.');
-      const out = { type, page: action.page, source: action.source };
-      const reference = action.reference_price;
-      if (reference != null) {
-        if (!onlyKeys(reference, ['index', 'change_percent']) || !indexList([reference.index], 1, 1, size)
-          || typeof reference.change_percent !== 'number' || !Number.isFinite(reference.change_percent)
-          || reference.change_percent <= -100 || reference.change_percent > 100) throw invalidBatch('기준 단가를 확인할 수 없어요.');
-        out.referencePrice = { index: reference.index, changePercent: reference.change_percent };
-      }
-      const terms = action.customer_terms;
-      if (terms != null) {
-        if (!onlyKeys(terms, ['gpu_count', 'unit_price_usd', 'note']) || !isInt(terms.gpu_count) || terms.gpu_count < 1 || terms.gpu_count > 100000
-          || typeof terms.unit_price_usd !== 'number' || !Number.isFinite(terms.unit_price_usd) || terms.unit_price_usd <= 0 || terms.unit_price_usd > 1e15
-          || typeof terms.note !== 'string' || !terms.note.trim() || codePoints(terms.note.trim()) > 1000) throw invalidBatch('고객 조건을 확인할 수 없어요.');
-        out.customerTerms = { gpuCount: terms.gpu_count, unitPriceUsd: terms.unit_price_usd, note: terms.note.trim() };
-      }
-      if (action.contract_months != null) {
-        if (!isQuantity(action.contract_months)) throw invalidBatch('계약 기간을 확인할 수 없어요.');
-        out.contractMonths = action.contract_months;
-      }
-      if (action.offering_index != null) {
-        if (!indexList([action.offering_index], 1, 1, size)) throw invalidBatch('견적 기준 상품을 확인할 수 없어요.');
-        out.offeringIndex = action.offering_index;
-      }
-      if (action.source === 'offering' && out.offeringIndex == null) throw invalidBatch('견적 기준 상품을 확인할 수 없어요.');
-      if (action.price_basis != null) {
-        if (!['cost_minimum', 'balanced', 'premium', 'aggressive'].includes(action.price_basis)) throw invalidBatch('견적 가격 기준을 확인할 수 없어요.');
-        out.priceBasis = action.price_basis;
-      }
-      return out;
-    }
-    throw invalidBatch('지원하지 않는 화면 동작이에요.');
+    const parse = actionParsers[action?.type];
+    if (!context.capabilities.includes(action?.type) || !parse) throw invalidBatch('지원하지 않는 화면 동작이에요.');
+    return parse(action, { context, size });
   });
   return { revision: raw.revision, actions: parsed, resolvedOfferings, marketSummary: parseMarketSummary(raw.market_summary) };
 }
@@ -371,7 +422,10 @@ export function workspaceActionLabel(action) {
   if (action.type === 'prepare_invoice') return `다음 청구서에서 ${action.mode === 'empty_only' ? '빈칸만' : '지정 항목'} 채우기`;
   if (action.type === 'open_draft') return '이전 초안 다시 열기';
   if (action.type === 'set_favorites') return `상품 ${action.indices.length}개 즐겨찾기 ${action.favorite ? '추가' : '해제'}`;
-  if (action.type === 'patch_cost') return action.basisCalculationId ? `저장 원가 #${action.basisCalculationId} 기준으로 입력 ${Object.keys(action.changes).length}개 변경` : `원가 계산 입력 ${Object.keys(action.changes).length}개 변경`;
+  if (action.type === 'patch_cost') {
+    const count = Object.keys(action.changes).length;
+    return action.basisCalculationId ? `저장 원가 #${action.basisCalculationId} 기준으로 입력 ${count}개 변경` : `원가 계산 입력 ${count}개 변경`;
+  }
   if (action.type === 'calculate_cost') return '현재 입력으로 원가 다시 계산';
   if (action.type === 'preview_document') return `${pageLabels[action.page]} 초안 미리보기`;
   return '화면 동작';

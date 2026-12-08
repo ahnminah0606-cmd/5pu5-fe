@@ -41,6 +41,28 @@ export default function useAgentChat(context, sessionKey = 'preview', { workspac
     if (mounted.current && version === epoch.current) setMessages(all => all.map(row => row.id === id ? { ...row, ...fields } : row));
   };
 
+  // 응답의 화면 동작을 실행하고 진행 상태를 그 답변 메시지의 workspace 칸에 적는다.
+  // 끝까지 실행하면 추천 질문을 도착한 화면용으로 바꾼다(suggestionsPage). 새 동작이 오면 이전 실행은 멈춘다.
+  async function runWorkspace({ messageId, result, snapshot, version }) {
+    const registry = workspaceRef.current;
+    if (!registry) return;
+    run.current?.abort();
+    const runner = new AbortController();
+    run.current = runner;
+    try {
+      const outcome = await registry.execute({ requestId: result.requestId, batch: result.workspace, snapshot, signal: runner.signal,
+        onProgress: value => patchMessage(messageId, { workspace: value }, version) });
+      if (outcome?.status !== 'completed') return;
+      let page = null;
+      try { page = registry.capture()?.context.page ?? null; } catch { page = null; }
+      if (page) patchMessage(messageId, { suggestionsPage: page }, version);
+    } catch (failure) {
+      patchMessage(messageId, { workspace: { status: 'failed', steps: [], error: failure?.message || '화면 동작을 실행하지 못했어요.' } }, version);
+    } finally {
+      if (run.current === runner) run.current = null;
+    }
+  }
+
   // options.sector: 가리킨 화면 구역, options.selection: { excerpt, offeringKeys } 사용자가 고른 영역,
   // options.capabilities: 이번 턴에 허용할 동작(읽기 전용 설명은 []). 생략하면 화면이 지원하는 동작 전체를 허용한다.
   async function send(raw, { sector = null, selection = null, capabilities = null } = {}) {
@@ -89,21 +111,7 @@ export default function useAgentChat(context, sessionKey = 'preview', { workspac
         suggestedQuestions: result.suggestedQuestions || [], suggestionsPage: snapshot?.context.page ?? null, memoryResetReason: result.memoryResetReason || null,
         ...(result.workspaceError ? { workspace: { status: 'failed', steps: [], error: result.workspaceError } } : {}) });
       // done.completed 뒤, 답변을 보여 준 다음에 화면 동작을 순서대로 한 번 실행한다(기다리지 않음).
-      if (result.workspace && snapshot && workspaceRef.current) {
-        run.current?.abort();
-        const runner = new AbortController();
-        run.current = runner;
-        void workspaceRef.current.execute({ requestId: result.requestId, batch: result.workspace, snapshot, signal: runner.signal,
-          onProgress: value => patchMessage(assistantId, { workspace: value }, version) })
-          .then(outcome => {
-            if (outcome?.status !== 'completed') return;
-            let page = null;
-            try { page = workspaceRef.current?.capture()?.context.page ?? null; } catch { page = null; }
-            if (page) patchMessage(assistantId, { suggestionsPage: page }, version);
-          })
-          .catch(failure => patchMessage(assistantId, { workspace: { status: 'failed', steps: [], error: failure?.message || '화면 동작을 실행하지 못했어요.' } }, version))
-          .finally(() => { if (run.current === runner) run.current = null; });
-      }
+      if (result.workspace && snapshot) void runWorkspace({ messageId: assistantId, result, snapshot, version });
       return true;
     } catch (failure) {
       if (version === epoch.current) {

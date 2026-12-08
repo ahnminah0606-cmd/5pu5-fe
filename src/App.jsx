@@ -40,8 +40,9 @@ const sections = [
   { id: 'price-comparison', label: '가격 추이' }, // # 2026-11-09 | 두 번째 구역과 인덱스 제목 변경
   { id: 'comparison-guide', label: '가격 비교' }, // # 2026-11-09 | 가격 순위 목록 제목
 ];
-// 2026-12-08 | FE 탭 → AI 화면 이름(view_context.page). 보고서 화면은 아직 없어 광고하지 않는다.
+// 2026-12-08 | FE 탭 ↔ AI 화면 이름(view_context.page). 보고서 화면은 아직 없어 알리지 않는다.
 const agentPages = { prices: 'prices', picker: 'picker', comparison: 'comparison', cost: 'cost', quotes: 'quote' };
+const agentWorkspaces = Object.fromEntries(Object.entries(agentPages).map(([tab, page]) => [page, tab]));
 const agentPageList = ['prices', 'favorites', 'picker', 'comparison', 'cost', 'quote'];
 // 가격 대시보드의 두 구역. 선택 영역 질문의 sector로 쓴다(data-workspace-sector).
 const sectionSectors = { 'price-history': 'market', 'comparison-guide': 'offers' };
@@ -216,55 +217,68 @@ function DashboardApp() {
     requestAnimationFrame(() => document.getElementById('price-history')?.scrollIntoView({ block: 'start', behavior: 'instant' }));
   }
 
-  // 2026-12-08 | AI 화면 동작(feat/85). 질문 때 보낼 기준 화면 상태와, 응답 동작을 기존 화면 함수로 실행하는 처리기.
+  // 2026-12-08 | AI 화면 동작(feat/85) 기준 구역. 질문 때 보낼 공통 화면 상태(read)와,
+  // 응답 동작을 기존 화면 함수로 실행하는 처리기(handlers)를 등록한다. 계약: docs/agent-workspace.md
   // 채팅 패널은 그대로 두고 화면만 바꾼다(즐겨찾기는 기존처럼 같은 자리의 패널이라 채팅을 닫는다).
   const agentPage = favoritesOpen ? 'favorites' : agentPages[workspace];
-  const agentNavigate = async ({ page }) => {
-    if (page === 'favorites') { enterTool('favorites'); return; }
-    const next = { prices: 'prices', picker: 'picker', comparison: 'comparison', cost: 'cost', quote: 'quotes' }[page];
-    if (!next) throw new Error('이 화면은 아직 열 수 없어요.');
-    if (['prices', 'picker', 'comparison'].includes(next)) setFavoriteDetail(null);
-    setFavoritesOpen(false);
-    selectWorkspace(next);
-  };
-  useWorkspaceSource('app', { base: true, order: 0,
-    read: () => !dashboard || !canUseTools || !agentPage ? null : {
-      page: agentPage, pages: agentPageList, currency: display.currency,
+  const favoriteEntry = (item, selected) => ({ item, selected, favorite: savedOfferings.isFavorite(item) });
+
+  function readAppWorkspace() {
+    if (!dashboard || !canUseTools || !agentPage) return null;
+    return {
+      page: agentPage,
+      pages: agentPageList,
+      currency: display.currency,
       filters: { model: selectedGpu, ...currentFilters },
       account: session.status === 'signed-in' ? session.user?.user_id ?? null : null,
       comparisonHistory: comparisonHistory.scope === recentScope ? comparisonHistory.orders.map(order => JSON.parse(order)) : [],
-      // 비교에 담은 상품이 먼저, 상품 상세를 보고 있으면 그 상품. 가격표 행은 offers 구역이 더한다.
-      offerings: [...comparisonItems.map(item => ({ item, selected: true, favorite: savedOfferings.isFavorite(item) })),
-        ...(workspace === 'comparison' && favoriteDetailItem ? [{ item: favoriteDetailItem, selected: false, favorite: savedOfferings.isFavorite(favoriteDetailItem) }] : [])],
+      // 비교에 담은 상품이 먼저, 상품 상세를 보고 있으면 그 상품. 가격표 행은 offers 구역(ProviderList)이 더한다.
+      offerings: [
+        ...comparisonItems.map(item => favoriteEntry(item, true)),
+        ...(workspace === 'comparison' && favoriteDetailItem ? [favoriteEntry(favoriteDetailItem, false)] : []),
+      ],
       busy: filterMetadataState.status === 'loading' || savedOfferings.blocked,
+    };
+  }
+
+  const appWorkspaceHandlers = {
+    async navigate({ page }) {
+      if (page === 'favorites') { enterTool('favorites'); return; }
+      const next = agentWorkspaces[page];
+      if (!next) throw new Error('이 화면은 아직 열 수 없어요.');
+      if (['prices', 'picker', 'comparison'].includes(next)) setFavoriteDetail(null);
+      setFavoritesOpen(false);
+      selectWorkspace(next);
     },
-    handlers: {
-      navigate: agentNavigate,
-      async apply_filters(action, { signal }) {
-        const target = action.changes.model ?? selectedGpu;
-        const metadata = target === selectedGpu && filterMetadataState.status === 'success' ? filterMetadataState.data
-          : await getPriceData('filters', { gpu_model: target, currency: display.currency }, { signal });
-        const previous = target === selectedGpu ? currentFilters : filtersByModel[target] || createDefaultFilters();
-        const { model, filters } = resolveFilterChanges({ action, model: selectedGpu, models, currentFilters: previous, metadata, currency: display.currency });
-        setDistributionSelection(null);
-        applyGpuFilters(model, filters);
-      },
-      // 요청 당시 목록의 상품으로 비교 선택을 정확히 교체한다(2~3개). billed_hours는 같은 순서로 보관한다.
-      async compare_offerings(action, { refs }) {
-        if (!recentScope) throw new Error('로그인 상태를 확인하는 중이에요.');
-        const items = comparisonFromSnapshot(refs, action.indices);
-        setFavoriteDetail(null);
-        setComparisonSelection({ scope: recentScope, items, message: '', ...(action.billedHours ? { billedHours: action.billedHours } : {}) });
-      },
-      // 이미 원하는 상태면 건너뛰고, 기존 저장 경로(브라우저·계정)로 하나씩 반영한다.
-      async set_favorites(action, { refs }) {
-        for (const index of action.indices) {
-          const item = refs[index];
-          if (!item) throw new Error('즐겨찾기할 상품을 요청 당시 목록에서 찾지 못했어요.');
-          await savedOfferings.setFavorite(item, action.favorite);
-        }
-      },
-    } });
+    // 대상 GPU의 필터 선택지(PRICE-005)로 요청 범위를 맞춘 뒤 기존 필터 적용 함수를 부른다.
+    async apply_filters(action, { signal }) {
+      const target = action.changes.model ?? selectedGpu;
+      const metadata = target === selectedGpu && filterMetadataState.status === 'success'
+        ? filterMetadataState.data
+        : await getPriceData('filters', { gpu_model: target, currency: display.currency }, { signal });
+      const previous = target === selectedGpu ? currentFilters : filtersByModel[target] || createDefaultFilters();
+      const { model, filters } = resolveFilterChanges({ action, model: selectedGpu, models, currentFilters: previous, metadata,
+        currency: display.currency });
+      setDistributionSelection(null);
+      applyGpuFilters(model, filters);
+    },
+    // 요청 당시 목록의 상품으로 비교 선택을 정확히 교체한다(2~3개). billed_hours는 같은 순서로 보관한다.
+    async compare_offerings(action, { refs }) {
+      if (!recentScope) throw new Error('로그인 상태를 확인하는 중이에요.');
+      const items = comparisonFromSnapshot(refs, action.indices);
+      setFavoriteDetail(null);
+      setComparisonSelection({ scope: recentScope, items, message: '', ...(action.billedHours ? { billedHours: action.billedHours } : {}) });
+    },
+    // 이미 원하는 상태면 건너뛰고, 기존 저장 경로(브라우저·계정)로 하나씩 반영한다.
+    async set_favorites(action, { refs }) {
+      for (const index of action.indices) {
+        const item = refs[index];
+        if (!item) throw new Error('즐겨찾기할 상품을 요청 당시 목록에서 찾지 못했어요.');
+        await savedOfferings.setFavorite(item, action.favorite);
+      }
+    },
+  };
+  useWorkspaceSource('app', { base: true, order: 0, read: readAppWorkspace, handlers: appWorkspaceHandlers });
 
   if (!dashboard) {
     return (

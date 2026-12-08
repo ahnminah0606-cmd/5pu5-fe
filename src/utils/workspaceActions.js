@@ -41,12 +41,14 @@ export function resolveFilterChanges({ action, model, models = [], currentFilter
     }
   }
   if (changes.provider !== undefined) {
-    const provider = metadata.providers.find(item => same(item.id, changes.provider)) || metadata.providers.find(item => same(item.name, changes.provider));
+    const provider = metadata.providers.find(item => same(item.id, changes.provider))
+      || metadata.providers.find(item => same(item.name, changes.provider));
     if (!provider) fail(`${changes.provider} 사업자는 이 GPU 목록에 없어요.`);
     next.provider = provider.id;
   }
   if (changes.region !== undefined) {
-    const region = metadata.regions.find(item => same(item.code, changes.region)) || metadata.regions.find(item => item.label && same(item.label, changes.region));
+    const region = metadata.regions.find(item => same(item.code, changes.region))
+      || metadata.regions.find(item => item.label && same(item.label, changes.region));
     if (!region) fail(`${changes.region} 지역은 이 GPU 목록에 없어요.`);
     next.region = region.code;
   }

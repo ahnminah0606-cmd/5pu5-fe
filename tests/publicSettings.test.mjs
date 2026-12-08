@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { resolvePublicSettings } from '../src/services/publicSettings.js';
 
 test('빈 ConfigMap은 기존 Vite 기본값과 로컬 데모를 유지한다', () => {
-  assert.deepEqual(resolvePublicSettings(), { priceDataMode: 'demo', priceApiBaseUrl: '', agentMode: 'demo', agentEndpoint: '', costApiEnabled: false, costApiBaseUrl: '/api/v1', authEnabled: false, authApiBaseUrl: '/api/v1' });
+  assert.deepEqual(resolvePublicSettings(), { priceDataMode: 'demo', priceApiBaseUrl: '', agentMode: 'demo', agentEndpoint: '', agentDemoWorkspace: false, costApiEnabled: false, costApiBaseUrl: '/api/v1', authEnabled: false, authApiBaseUrl: '/api/v1' });
   const settings = resolvePublicSettings({}, { VITE_PRICE_DATA_MODE: 'api', VITE_PRICE_API_BASE_URL: '/local/prices', VITE_AGENT_MODE: '', VITE_AGENT_ENDPOINT: '/chat', VITE_COST_API_ENABLED: 'true', VITE_COST_API_BASE_URL: '/local/cost', VITE_AUTH_API_BASE_URL: '/local/auth' });
   assert.equal(settings.priceDataMode, 'api'); assert.equal(settings.agentMode, 'api');
   assert.equal(settings.costApiBaseUrl, '/local/cost'); assert.equal(settings.authApiBaseUrl, '/local/auth'); assert.equal(settings.authEnabled, true);

@@ -16,7 +16,8 @@ export function createChatAuthMiddleware({ backendOrigin, fetchImpl = globalThis
     const token = req.headers.authorization;
     if (typeof token !== 'string' || !token.startsWith('Bearer ')) return res.writeHead(401).end();
     try {
-      const me = await fetchImpl(meUrl, { headers: { Authorization: token, Accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs), redirect: 'error' });
+      const me = await fetchImpl(meUrl, { headers: { Authorization: token, Accept: 'application/json' },
+        signal: AbortSignal.timeout(timeoutMs), redirect: 'error' });
       if (!me.ok) return res.writeHead([401, 403].includes(me.status) ? me.status : 502).end();
       const body = await me.json();
       const id = body?.data?.user_id;

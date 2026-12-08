@@ -13,8 +13,19 @@ import { isAgentPreview } from '../services/agentApi.js';
 import { useWorkspaceRegistry } from '../hooks/useWorkspaceBridge.js';
 import { workspaceRunSummary } from '../utils/workspaceRunner.js';
 
-// 2026-12-08 | AI 추천은 답변(또는 화면 동작을 마친) 화면용. 사용자가 다른 메뉴로 옮겼으면 숨긴다.
-const staleSuggestions = (message, page) => Boolean(message.suggestionsPage && page && message.suggestionsPage !== page);
+// 2026-12-08 | AI 추천은 답변(또는 화면 동작을 마친) 화면용. 사용자가 다른 메뉴로 옮겼으면 AI 추천만 숨긴다.
+function suggestionsForPage(message, page) {
+  const stale = Boolean(message.suggestionsPage && page && message.suggestionsPage !== page);
+  return stale ? { ...message, suggestedQuestions: [] } : message;
+}
+
+// 2026-12-08 | 임시 표시: AI 화면 동작 진행 한 줄과 멈추기 버튼. 디자인이 정해지면 이 컴포넌트만 바꾼다.
+// run은 { status, steps: [{ type, label, status, error }], error }(utils/workspaceRunner.js).
+function WorkspaceRunStatus({ run, onStop }) {
+  const summary = workspaceRunSummary(run);
+  if (!summary) return null;
+  return <small role="status">{summary}{run.status === 'running' && <> · <button type="button" onClick={onStop}>멈추기</button></>}</small>;
+}
 
 // # 2026-11-11 | 답변만 마크다운 표시. HTML은 실행하지 않고 표는 말풍선 안에서 가로 스크롤
 const answerComponents = {
@@ -120,6 +131,7 @@ export default function AgentChat({ workspacePage = null, selectionRequest, onSe
   }, [open]);
   useEffect(() => { if (open) bottom.current?.scrollIntoView({ block: 'nearest' }); }, [open, chat.messages, chat.pending, chat.stage, chat.error]);
   function close() { restoreFocus.current = true; onOpenChange(false); }
+  const latest = chat.messages.at(-1);
 
   return <>
     {open && <section ref={dialog} id={id} className="agent-chat" role="dialog" aria-modal={compact ? true : undefined} aria-label="GPU 가격 질문" onKeyDown={event => {
@@ -162,8 +174,7 @@ export default function AgentChat({ workspacePage = null, selectionRequest, onSe
           {message.status === 'cancelled' && <small>{message.presentationOnly ? '답변 표시 중단' : '답변 생성 중단'}{message.content ? ' · 일부 답변' : ''}</small>}
           {message.status === 'failed' && <small>답변 미완료</small>}
           {message.status === 'completed' && message.memoryResetReason && <small>이전 대화 기억이 초기화되어 새 대화로 답변했어요.</small>}
-          {/* 2026-12-08 | AI 화면 동작 진행(임시 한 줄 표시. 모양은 디자인 확정 후 교체) */}
-          {workspaceRunSummary(message.workspace) && <small role="status">{workspaceRunSummary(message.workspace)}{message.workspace.status === 'running' && <> · <button type="button" onClick={chat.stopWorkspace}>멈추기</button></>}</small>}
+          <WorkspaceRunStatus run={message.workspace} onStop={chat.stopWorkspace} />
           {message.sources?.length > 0 && <ul>{message.sources.map((source, index) => <li key={`${source.url}-${index}`}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>{source.fetchedAt && <time> · {source.fetchedAt}</time>}</li>)}</ul>}
         </div>)}
         <div ref={bottom} />
@@ -181,7 +192,7 @@ export default function AgentChat({ workspacePage = null, selectionRequest, onSe
           {agentEntryQuestions.map(question => <button key={question.id} type="button" onClick={() => setEntryIntent(question.id)}><span>{question.label}</span><span aria-hidden="true">↗</span></button>)}
         </div>}
       </div>}
-      {chat.messages.at(-1)?.role === 'assistant' && <AgentSuggestions key={chat.messages.at(-1).id} message={staleSuggestions(chat.messages.at(-1), workspacePage) ? { ...chat.messages.at(-1), suggestedQuestions: [] } : chat.messages.at(-1)} latestId={chat.messages.at(-1).id} pending={chat.pending} fallbackQuestions={agentFollowupQuestions(model, chat.messages)} onSelect={chat.send} />}
+      {latest?.role === 'assistant' && <AgentSuggestions key={latest.id} message={suggestionsForPage(latest, workspacePage)} latestId={latest.id} pending={chat.pending} fallbackQuestions={agentFollowupQuestions(model, chat.messages)} onSelect={chat.send} />}
       {selectionNotice && <p className="agent-selection-notice" role="status">{selectionNotice}</p>}
       <form className="agent-chat-form" onSubmit={async event => { event.preventDefault(); if (await sendInput()) { setInput(''); setSelection(null); } }}>
         <div className="agent-chat-composer" data-state={chat.pending ? 'pending' : input.trim() ? 'ready' : 'empty'}>

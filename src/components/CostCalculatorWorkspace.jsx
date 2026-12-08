@@ -162,10 +162,13 @@ export default function CostCalculatorWorkspace({ active = true, models, default
         if (reading) throw new Error('청구서를 읽는 중이에요. 끝난 뒤 다시 요청해 주세요.');
         setInvoicePlan({ mode, fields: fields || null });
       },
-      ...(costApiEnabled ? { async calculate_cost() {
-        const outcome = await calculate();
-        if (outcome.status !== 'success') throw new Error(outcome.message);
-      } } : {}),
+      // 원가 API가 꺼진 환경(공개 데모)에서는 등록하지 않아 AI에도 알리지 않는다.
+      ...(costApiEnabled ? {
+        async calculate_cost() {
+          const outcome = await calculate();
+          if (outcome.status !== 'success') throw new Error(outcome.message);
+        },
+      } : {}),
     } });
   async function save() {
     if (currentCalculation.status !== 'success' || saveBusy.current) return;

@@ -126,16 +126,17 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
   const counts = providerCounts(ordered);
   // 2026-12-08 | AI 화면 상태(offers 구역): 지금 보이는 상품 구성을 표시 순서대로. 50개 제한과 offerings_truncated는 계약 함수가 정한다.
   // 이 목록이 열린 화면에서만 보낸다. 가격 대시보드 목록은 focus_offering(상품 상세 열기)도 처리한다.
+  const isPicked = key => comparisonPicker ? comparisonItems.some(value => favoriteOfferingKey(value) === key) : selectedKeys.has(key);
+  const workspaceEntry = (provider, configuration) => {
+    const item = favoriteOffering(model, provider, configuration);
+    return { item, selected: isPicked(favoriteOfferingKey(item)), favorite: favoriteOfferings?.isFavorite?.(item) ?? false,
+      fixedUsdGpuHour: fixedUsdGpuHour(configuration), region: configuration.region ?? null };
+  };
   useWorkspaceSource(comparisonPicker ? 'offers:picker' : 'offers:prices', { order: 10,
     read: base => {
       if (base?.page !== (comparisonPicker ? 'picker' : 'prices')) return null;
       if (state.status !== 'success') return { offerings: [], busy: state.status === 'loading' };
-      return { offerings: visibleProviders.flatMap(provider => provider.configurations.map(configuration => {
-        const item = favoriteOffering(model, provider, configuration);
-        const key = favoriteOfferingKey(item);
-        return { item, selected: comparisonPicker ? comparisonItems.some(value => favoriteOfferingKey(value) === key) : selectedKeys.has(key),
-          favorite: favoriteOfferings?.isFavorite?.(item) ?? false, fixedUsdGpuHour: fixedUsdGpuHour(configuration), region: configuration.region ?? null };
-      })) };
+      return { offerings: visibleProviders.flatMap(provider => provider.configurations.map(row => workspaceEntry(provider, row))) };
     },
     handlers: comparisonPicker ? {} : {
       // 요청 당시 상품을 지금 가격표에서 찾아 상세를 연다. 검색어 때문에 숨었으면 검색을 지운다. 조건이 달라 없으면 실패.

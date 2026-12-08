@@ -2,6 +2,7 @@
 import { demoPrices } from './demoPrices.js';
 import { agentConversationModel } from '../utils/agentQuestionCatalog.js';
 import { getModelPriceSample, historiesByModel } from './modelData.js';
+import { createDemoWorkspaceReply } from './demoWorkspace.js';
 
 const money = value => `$${value.toFixed(2)}`;
 export function createDemoAnswer(message, context) {
@@ -48,8 +49,12 @@ export function createDemoAnswer(message, context) {
   return '최저가·약정 비교·가격 추이 중 궁금한 내용을 질문해 주세요.';
 }
 
-export async function sendDemoMessage({ message, context, conversationId, signal }) {
+// workspace: true면 view_context로 화면 동작과 추천 질문까지 흉내 낸다(VITE_AGENT_DEMO_WORKSPACE).
+export async function sendDemoMessage({ message, context, conversationId, viewContext = null, workspace = false, signal }) {
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  // 화면 확인용 연계 질문은 Agent의 팀 질문 목록에서 고른다.
-  return { answer: createDemoAnswer(message, context), conversationId: conversationId || crypto.randomUUID(), sources: [], suggestedQuestions: [], memoryResetReason: null };
+  const reply = { conversationId: conversationId || crypto.randomUUID(), sources: [], suggestedQuestions: [], memoryResetReason: null };
+  // 기본 데모의 연계 질문은 Agent의 팀 질문 목록에서 고른다(suggestedQuestions가 비면 화면이 대신 채움).
+  if (!workspace) return { ...reply, answer: createDemoAnswer(message, context) };
+  const demo = createDemoWorkspaceReply(message, viewContext);
+  return { ...reply, ...demo, answer: demo.answer ?? createDemoAnswer(message, context) };
 }

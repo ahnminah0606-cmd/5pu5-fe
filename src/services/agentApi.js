@@ -9,11 +9,11 @@ const streamChat = createAgentStream({ requireAuth: true, getAccessToken: authSe
 
 export async function sendAgentMessage({ message, context, conversationId = null, newConversation = false, viewContext = null, signal, onEvent }) {
   await getRuntimeConfig();
-  const { agentEndpoint: endpoint, agentMode: mode } = getPublicSettings();
+  const { agentEndpoint: endpoint, agentMode: mode, agentDemoWorkspace } = getPublicSettings();
   if (mode === 'demo') {
-    // 데모 답변은 화면 동작·대화 ID를 만들지 않는다.
+    // 데모 답변은 대화 ID를 서버에 남기지 않는다. 화면 동작은 agentDemoWorkspace를 켰을 때만 흉내 낸다.
     const { sendDemoMessage } = await import('./demoAgent.js');
-    return sendDemoMessage({ message, context, signal });
+    return sendDemoMessage({ message, context, viewContext, workspace: agentDemoWorkspace, signal });
   }
   if (mode !== 'api' || !endpoint) throw new Error('채팅 API 연결 설정을 확인해 주세요.');
   // 대화 이력과 화면 필터 원문(context)은 보내지 않는다(서버가 400으로 거부). 화면 상태는 view_context 계약으로만 보낸다.
