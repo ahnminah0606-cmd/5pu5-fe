@@ -1,4 +1,4 @@
-import { comparisonCompanies, comparisonCompanyKey } from './providerComparison.js';
+import { comparisonCompanies, comparisonCompanyKey, comparisonContractColor } from './providerComparison.js';
 import { historySeries } from './historySeries.js';
 export function providerHistoryQuery(target,query){
  const {offering_id,provider,gpu_model,include_unknown_stock,...filters}=query;
@@ -15,11 +15,11 @@ export function providerHistorySeries(targets,results,colors){
  return comparisonCompanies(targets).flatMap(target=>{
   const result=results.find(r=>comparisonCompanyKey(r)===comparisonCompanyKey(target));
   if(result?.status!=='success')return [];
-  const color=colors[comparisonCompanyKey(target)];
+  const baseColor=colors[comparisonCompanyKey(target)];
   const kinds=[{key:'ON_DEMAND',label:'On-Demand'},{key:'SPOT',label:'Spot'},{key:'RESERVATION',label:'Reserved'}];
-  return historySeries(kinds,result.data.rows).filter(line=>line.rows.length).map(line=>({...line,
+  return historySeries(kinds,result.data.rows).filter(line=>line.rows.length).map(line=>{const color=comparisonContractColor(baseColor,line.key);return {...line,
    id:`provider:${comparisonCompanyKey(target)}:${line.id}`,label:`${target.providerName} · ${line.label}`,color,favorite:true,
    snapshotDate:result.data.snapshotDate,offer:{...target,color,id:`provider:${comparisonCompanyKey(target)}:${line.id}`,aggregate:'provider',productName:'사업자 가격 중앙값',billingType:{ON_DEMAND:'on_demand',SPOT:'spot',RESERVATION:'reserved'}[line.key],contractMonths:line.rows[0].reservation_months??null}
-  }));
+  };});
  });
 }

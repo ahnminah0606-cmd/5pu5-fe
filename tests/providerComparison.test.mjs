@@ -1,15 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assignComparisonColors, comparisonCompanies, toggleProviderComparison, providerComparisonSeries } from '../src/utils/providerComparison.js';
+import { assignComparisonColors, comparisonCompanies, toggleProviderComparison, providerComparisonSeries, comparisonContractColor, demoProviderContractSeries } from '../src/utils/providerComparison.js';
 
 const offering = (id, providerId = 'one', model = 'B300') => ({ id, providerId, providerName: providerId, model });
-test('첫 회사들의 색은 보라·분홍·회색으로 구별되고 재선택·정렬에도 바뀌지 않음', () => {
+test('첫 회사들의 색은 파랑·분홍·보라 계열로 구별되고 재선택·정렬에도 바뀌지 않음', () => {
   const colors = assignComparisonColors({}, ['a', 'b', 'c']);
-  assert.deepEqual(Object.values(colors), ['var(--comparison-violet)', 'var(--comparison-rose)', 'var(--comparison-slate)']);
+  assert.deepEqual(Object.values(colors), ['var(--comparison-blue)', 'var(--comparison-rose)', 'var(--comparison-violet)']);
   assert.equal(assignComparisonColors(colors, ['c', 'a']), colors);
   const expanded = assignComparisonColors(colors, ['a', 'd']);
-  assert.equal(expanded.d, 'var(--comparison-brown)');
+  assert.equal(expanded.d, 'var(--comparison-green)');
   assert.equal(colors.d, undefined);
+});
+test('같은 사업자의 세 계약은 같은 계열의 서로 다른 농도를 쓰고 다른 사업자 계열과 구분된다', () => {
+  const colors = assignComparisonColors({}, ['one','two']);
+  assert.deepEqual(['ON_DEMAND','SPOT','RESERVATION'].map(type=>comparisonContractColor(colors.one,type)),
+    ['var(--comparison-blue-light)','var(--comparison-blue-medium)','var(--comparison-blue-deep)']);
+  assert.deepEqual(['on_demand','spot','reserved'].map(type=>comparisonContractColor(colors.two,type)),
+    ['var(--comparison-rose-light)','var(--comparison-rose-medium)','var(--comparison-rose-deep)']);
+});
+test('데모 원본 상품 관측은 약정기간을 합쳐 계약당 한 중앙값으로 묶되 실제 집계 응답은 사용하지 않는다', () => {
+  const targets = [ ['a','on_demand'],['b','spot'],['c','reserved'],['d','reserved'],['e','reserved'] ]
+    .map(([id,billingType])=>({...target(id),billingType,contractMonths:billingType==='reserved'?12: null}));
+  const results = targets.map((item,i)=>response(item.offeringId,[['2026-12-01',[8,4,2,3,20][i]]]));
+  const colors = assignComparisonColors({}, ['["B300","one"]']);
+  const output = demoProviderContractSeries(targets, results, [], {billing_type:'all'}, colors);
+  assert.equal(output.series.length,3);
+  assert.deepEqual(output.series.map(line=>line.rows[0].median_price),[8,4,3]);
+  assert.equal(output.series[2].rows[0].offering_count,3);
+  assert.equal(new Set(output.series.map(line=>line.id)).size,3);
+  assert.equal(demoProviderContractSeries(targets,results,[],{billing_type:'spot'},colors).series.length,1);
 });
 test('회사 3곳 이상도 선택 수만큼 비교, 한 회사를 해제해도 다른 회사·모델 보존', () => {
   let selected = [offering('h100', 'one', 'H100')];
