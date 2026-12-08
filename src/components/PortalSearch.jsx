@@ -65,7 +65,7 @@ export default function PortalSearch({models,onModel,onAsk,onCost}){
        setOpen(true);
      }} onFocus={() => setOpen(true)} onBlur={closeSuggestions} onKeyDown={handleKeyDown}
      maxLength={4000} autoComplete="off" />
-   <span className={`portal-placeholder${value ? ' is-hidden' : ''}`} aria-hidden="true">{[...'제품명'].map((letter, index) => <span key={index} style={{ '--letter-delay': `${[0, .11, .25][index]}s`, '--letter-height': `${[-115, -145, -125][index]}px`, '--letter-tilt': `${[-18, 16, -12][index]}deg` }}>{letter}</span>)}</span>
+   <span className={`portal-placeholder${value ? ' is-hidden' : ''}`} aria-hidden="true">{[...'제품명'].map((letter, index) => <span key={index} style={{ '--letter-delay': `${[0, .11, .25][index]}s`, '--letter-height': `${[-38, -46, -34][index]}px`, '--letter-tilt': `${[-18, 16, -12][index]}deg` }}>{letter}</span>)}</span>
    <button className="portal-submit" type="submit" aria-label="검색" disabled={!value.trim()}>
     <Search size={22} strokeWidth={1.8} aria-hidden="true" />
    </button>
