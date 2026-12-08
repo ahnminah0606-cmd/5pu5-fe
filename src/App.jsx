@@ -222,7 +222,8 @@ function DashboardApp() {
     contractOptions: reservedTermOptions(filterMetadataState.data) };
   // # 2026-11-20 | 분포 선택은 아래 비교 목록에만 적용해 전체 분포와 요약을 보존
   const [distributionSelection, setDistributionSelection] = useState(null);
-  const distributionKey = JSON.stringify([selectedGpu, currentFilters, display.currency]);
+  const distributionKey = JSON.stringify([selectedGpu,
+    { ...currentFilters, comparisonBillingType: undefined, billingSelectionRevision: undefined }, display.currency]);
   const selectedDistribution = distributionSelection?.key === distributionKey ? distributionSelection : null;
   const comparisonFilters = selectedDistribution ? { ...currentFilters,
     price: selectedDistribution.range, billingType: selectedDistribution.billingType,
@@ -230,6 +231,14 @@ function DashboardApp() {
     contractMonths: selectedDistribution.contractMonths == null ? 'all' : String(selectedDistribution.contractMonths),
     filterRevision: `distribution:${currentFilters.filterRevision || 0}:${selectedDistribution.billingType}:${selectedDistribution.range.join(':')}`,
   } : currentFilters;
+
+  function synchronizeListContract(billingType) {
+    setFiltersByModel(current => {
+      const previous = current[selectedGpu] || createDefaultFilters();
+      return { ...current, [selectedGpu]: { ...previous, comparisonBillingType: billingType,
+        billingSelectionRevision: (previous.billingSelectionRevision || 0) + 1 } };
+    });
+  }
 
   // # 2026-11-13 | 필터 전체는 003에만 전달. 전체를 지원하지 않는 001은 마지막 개별 계약을 유지
   function applyGpuFilters(model, filters) {
@@ -399,7 +408,10 @@ function DashboardApp() {
           {sections.filter(section => section.id !== 'price-comparison').map((section) => (
             <section key={section.id} id={section.id} className="gpu-content-section" aria-labelledby={`${section.id}-title`} data-workspace-sector={sectionSectors[section.id]}>
               {section.id === 'comparison-guide' && <ProviderList model={selectedGpu} filters={comparisonFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings} onOfferingView={recentOfferings.remember}
-                distributionSelection={selectedDistribution} onClearDistribution={() => setDistributionSelection(null)} />}
+                distributionSelection={selectedDistribution} onClearDistribution={() => {
+                  setDistributionSelection(null);
+                  synchronizeListContract(currentFilters.billingType);
+                }} />}
               {/* # 2026-11-06 | 가격추이 상단에 선택 모델의 가격 요약 표시 */}
               {section.id === 'price-history' && <PriceSummary
                 model={selectedGpu}
@@ -410,9 +422,13 @@ function DashboardApp() {
                 selectedPriceRange={selectedDistribution?.range}
                 historyPanel={<MarketPriceHistory compact model={selectedGpu} filters={currentFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings} />}
                 onSelectPriceRange={(range, query) => {
-                  setDistributionSelection(current => current?.key === distributionKey && current.billingType === query.billing_type
-                    && current.contractMonths === query.contract_months && current.range[0] === range[0] && current.range[1] === range[1]
-                    ? null : { key: distributionKey, range, billingType: query.billing_type, contractMonths: query.contract_months });
+                  const clear = selectedDistribution?.billingType === query.billing_type
+                    && selectedDistribution.contractMonths === query.contract_months
+                    && selectedDistribution.range[0] === range[0] && selectedDistribution.range[1] === range[1];
+                  setDistributionSelection(clear ? null : {
+                    key: distributionKey, range, billingType: query.billing_type, contractMonths: query.contract_months,
+                  });
+                  synchronizeListContract(clear ? currentFilters.billingType : query.billing_type);
                   document.getElementById('comparison-guide')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
                 }}
                 onBillingTypeChange={(billingType, months) => applyGpuFilters(selectedGpu, {
