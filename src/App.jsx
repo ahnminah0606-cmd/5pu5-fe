@@ -201,7 +201,7 @@ function DashboardApp() {
   useEffect(() => {
     if (!pendingTool) return;
     if (session.status === 'signed-in') enterTool(pendingTool);
-    else if (!session.needsLogin && !['checking', 'loading'].includes(session.status)) setPendingTool(null);
+    else if (!session.needsLogin && !['checking', 'loading'].includes(session.status)) { setPendingTool(null); setSelectionRequest(null); }
   }, [pendingTool, session.status, session.needsLogin]);
   useEffect(() => {
     if (!authEnabled || canUseTools || ['checking', 'loading'].includes(authSession.getSnapshot().status)) return;
