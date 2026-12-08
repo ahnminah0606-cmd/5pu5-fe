@@ -18,7 +18,7 @@ export default function PortalSearch({models,onModel,onAsk,onCost}){
    setActiveIndex(-1);
  }
  function selectModel(model) {
-   setValue(model);
+   setValue('');
    closeSuggestions();
    onModel(model);
  }
@@ -29,8 +29,10 @@ export default function PortalSearch({models,onModel,onAsk,onCost}){
    if (model) {
      selectModel(model);
    } else {
+     const question = value.trim();
+     setValue('');
      closeSuggestions();
-     onAsk(value.trim());
+     onAsk(question, { submit: true });
    }
  }
  function handleKeyDown(event) {
