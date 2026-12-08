@@ -256,11 +256,12 @@ function DashboardApp() {
   }
 
   // # 2026-11-13 | 필터 전체는 003에만 전달. 전체를 지원하지 않는 001은 마지막 개별 계약을 유지
-  function applyGpuFilters(model, filters) {
+  // # 2026-12-08 | AI가 계약 방식·약정 기간을 지정하면(contractChosen) 값이 같아도 목록 탭을 맞춘다(AI dfbc877: 다른 필터만 바꿀 때는 이 값을 보내지 않음).
+  function applyGpuFilters(model, filters, { contractChosen = false } = {}) {
     setSelectedGpu(model);
     setFiltersByModel(current => {
       const previous = current[model] || createDefaultFilters();
-      const contractChanged = filters.billingType !== previous.billingType
+      const contractChanged = contractChosen || filters.billingType !== previous.billingType
         || filters.contractMonths !== previous.contractMonths;
       const summaryBillingType = previous.billingType === 'all' ? previous.summaryBillingType || 'on_demand' : previous.billingType;
       return { ...current, [model]: { ...previous, ...filters, currency:display.currency, summaryBillingType,
@@ -370,7 +371,9 @@ function DashboardApp() {
       const { model, filters } = resolveFilterChanges({ action, model: selectedGpu, models, currentFilters: previous, metadata,
         currency: display.currency });
       setDistributionSelection(null);
-      applyGpuFilters(model, filters);
+      // AI가 계약 방식·약정 기간을 지정했으면 지금과 같은 값이어도 목록 탭을 맞춘다("전체 계약 보여 줘" → All 탭).
+      applyGpuFilters(model, filters, {
+        contractChosen: action.changes.billingType !== undefined || action.changes.contractMonths !== undefined });
     },
     // 요청 당시 목록의 상품으로 비교 선택을 정확히 교체한다(2~3개). billed_hours는 같은 순서로 보관한다.
     async compare_offerings(action, { refs }) {

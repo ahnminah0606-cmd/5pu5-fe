@@ -4,7 +4,8 @@ import { createCostDraft, createPrefilledCostDraft, costExampleValues, enteredCo
 import { costCalculateRequest, costSaveRequest } from '../src/utils/costRequest.js';
 
 test('초기 예시값은 편집 가능한 별도 객체이며 추가 비용을 0원이나 청구서 원본으로 보충하지 않는다', () => {
-  const draft = createPrefilledCostDraft();
+  const draft = { ...createPrefilledCostDraft(), exchangeRate: '1440' };
+  assert.equal(createPrefilledCostDraft().exchangeRate, '', '환율은 예시를 두지 않는다(BE 환율이나 직접 입력)');
   assert.equal(monthlyCostTotal(draft), 25340000);
   assert.equal(draft.billingHours, '744');
   for (const key of ['labor', 'license', 'maintenance']) assert.equal(draft[key], '');
@@ -27,7 +28,7 @@ test('미입력 월 운영비는 0원이 아니며, 명시한 0원은 합계 0�
   assert.equal(monthlyCostTotal({ ...createCostDraft(), facility: '0' }), 0);
 });
 test('회색 예시 운영비는 합계와 API 요청에서 제외하고 실제 입력 및 0원만 반영한다', () => {
-  const draft = { ...createPrefilledCostDraft(), model: 'B300' };
+  const draft = { ...createPrefilledCostDraft(), model: 'B300', exchangeRate: '1440' };
   const preset = new Set(Object.keys(costExampleValues));
   assert.equal(monthlyCostTotal(enteredCostDraft(draft, preset)), null);
   assert.equal(costCalculateRequest(enteredCostDraft(draft, preset)).valid, false);
@@ -71,4 +72,26 @@ test('전송 전 입력 정규화에서 퍼센트는 비율로 바꾸고 빈 비
   assert.ok(normalizeCostInput({ ...draft, network: '-1' }).errors.network);
   assert.ok(normalizeCostInput({ ...draft, billingHours: '745' }).errors.billingHours);
   assert.equal(draft.availability, '98');
+});
+
+test('예시 운영 조건을 유지한 저장은 계산에 사용한 값과 실제 입력 운영비만 기록한다', () => {
+  const draft = { ...createPrefilledCostDraft(), model: 'B300', facility: '1500', exchangeRate: '1440' };
+  const presets = new Set(Object.keys(costExampleValues));
+  presets.delete('facility');
+  const calculated = costCalculateRequest(enteredCostDraft(draft, presets));
+  assert.equal(calculated.valid, true);
+  const saved = costSaveRequest(calculated.input, { label: '기본 운영 조건 확인', strategy: 'balanced' });
+  assert.deepEqual(saved.monthly_opex, { facility_krw: 1500 });
+  assert.equal(saved.gpu_count, 24);
+  assert.equal(saved.unit_price_krw, 40000000);
+  assert.equal(saved.useful_life_months, 48);
+  assert.equal(saved.availability_rate, .98);
+  assert.equal(saved.paid_utilization_rate, .7);
+  assert.equal(saved.target_margin_rate, .3);
+  assert.equal(saved.billing_hours, 744);
+  assert.equal(saved.fx_krw_per_usd, 1440);
+  assert.equal('bill' in saved, false);
+  draft.gpuCount = '99'; draft.facility = '9999';
+  assert.equal(saved.gpu_count, 24);
+  assert.deepEqual(saved.monthly_opex, { facility_krw: 1500 });
 });

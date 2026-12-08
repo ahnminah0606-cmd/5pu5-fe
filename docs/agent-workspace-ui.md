@@ -64,8 +64,7 @@ VITE_AGENT_DEMO_WORKSPACE=true
 ## UI에서 정할 것
 
 1. 진행 표시 모양. AI 답변은 이제 고른 상품·조건만 보냅니다(예: "비교 대상 · A사 B300 8장 36개월, …", AI 96d2f1b). 적용 중·완료·실패는 FE 진행 표시가 보여 줍니다.
-2. **A안 적용.** 사업자·국가·가격·수량 등 다른 필터를 적용할 때 사용자가 고른 목록 탭을 유지합니다. 상단 계약 방식·약정 변경과 가격 분포 선택/해제 때만 탭을 맞춥니다. 상단 계약은 filters.billingType, 목록 탭은 list_billing_type으로 보냅니다.
-3. 접힌 사업자 머리 행만 고르면 상품이 0개로 갑니다. 머리 행에도 `data-workspace-offering`을 붙일지
+2. 접힌 사업자 머리 행만 고르면 상품이 0개로 갑니다. 머리 행에도 `data-workspace-offering`을 붙일지
 
 ## 지킬 것
 
@@ -78,6 +77,11 @@ VITE_AGENT_DEMO_WORKSPACE=true
   - 위쪽 필터와 달라도 그대로 둡니다.
   - 지금은 `ProviderList`가 돌려줍니다.
   - AI에는 `list_billing_type`으로 갑니다. 이 필드는 AI `feat/85` dfbc877 이후에서만 받습니다.
+- 가격표 탭은 계약을 고를 때와 가격 분포를 고를 때만 위쪽 필터에 맞춥니다(민아님 A안 구현). 다른 필터만 바꾸면 사용자가 고른 탭을 둡니다.
+  - 탭을 맞출 값은 필터의 `comparisonBillingType`이고, `billingSelectionRevision`이 오를 때만 `ProviderList`의 탭이 돌아갑니다.
+  - 필터를 적용하는 새 경로는 `App.jsx`의 `applyGpuFilters(model, filters, { contractChosen })`를 거칩니다. 계약 방식이나 약정 기간이 바뀌면 탭을 맞춥니다.
+  - AI처럼 계약 방식·약정 기간을 직접 지정한 경우는 `contractChosen: true`입니다. 값이 지금과 같아도 탭을 맞춥니다. AI는 다른 필터만 바꿀 때 이 값을 보내지 않기로 했습니다(AI dfbc877).
+  - 가격 분포를 고르거나 풀 때는 `synchronizeListContract`로 탭만 맞춥니다.
 
 ## 더 필요할 때 (`docs/agent-workspace.md`)
 
