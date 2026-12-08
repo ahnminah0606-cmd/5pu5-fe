@@ -16,6 +16,8 @@
 
 ## 처음 읽는 순서 (사람과 AI 도구 공통)
 
+UI(진행 표시, 추천 질문, 선택 영역)만 붙일 때는 `docs/agent-workspace-ui.md` 하나로 충분합니다. 아래 순서는 구조를 고치거나 새 동작을 붙일 때 읽습니다.
+
 1. 이 문서
 2. `src/utils/workspaceContract.js` 머리 주석과 `buildViewContext`, `parseWorkspaceBatch`: 무엇을 보내고 무엇을 받는지
 3. `src/utils/workspaceRegistry.js`의 `createWorkspaceRegistry`: 화면 구역 등록, 캡처, 실행
