@@ -1,3 +1,5 @@
+**2026-12-08 사업자·개별 상품 추이 선택:** 가격표 사업자 머리 행 클릭은 펼침/접힘과 해당 사업자 중앙값 선택을 함께 수행한다. 개별 상품 행 클릭은 그 상품 하나의 offering_id 이력으로 전환하고 선택 배경·그래프 제목·상품명·단가 툴팁을 구분한다. 상품 상세는 추이 카드의 상세 보기로 유지하고 별 저장·비교용 상품 선택 화면은 보존한다. 사업자 체크 또는 머리 행 클릭으로 사업자 추이에 복귀하며 기간·통화를 유지한다. 조건이 달라지면 이전 상품 선택은 해제한다. 실제 API 사업자 집계는 provider+gpu_model로 조회하며 Reserved는 현재 BE 계약대로 약정기간별 선이다. 유형당 한 줄로 통합하려면 BE 원본 기반 통합 집계가 필요하므로 중앙값끼리 재집계하지 않는다. 로컬 브라우저에서 데모 Bentaus 전체 중앙값4.25에서 개별 On-Demand 상품6.50으로 전환·단일 계열·상세·복귀를 확인했고 테스트449개와 빌드가 통과했다.
+
 **2026-12-08 UnpricedOffer 수량 미확인 확인:** AI dev 732f851의 UnpricedOffer.gpu_count는 int 또는 null이며 answer.md.j2가 null을 ‘수량 미확인’, 명시된 수량을 ‘8장’처럼 출력한다. FE SSE는 data.unpriced_offers의 null과 Markdown 답변을 변환 없이 보존하고 표시하므로 별도 카드나 1장 기본값을 추가하지 않는다. 한글 바이트 분할 SSE와 Markdown 본문 표시 회귀 테스트 2개를 추가했고 관련 24개 테스트를 통과했다. 실제 운영에서 새 응답을 받는지는 AI 배포와 별개다. FE 실행 코드·Sites 빌드는 바뀌지 않았다.
 
 **2026-12-08 운영 AI 호환:** 현재 infra AI 이미지 afdaf0a는 view_context 없는 계약이다. 운영 배포용 브랜치에 agentWorkspaceEnabled 기본 false를 추가해 질문·대화 ID는 유지하고 미지원 화면 필드를 보내지 않는다. 지원 AI(dfbc877 이후) 운영 배포 후 런타임 agentWorkspaceEnabled를 true로 켠다. 데모 화면 동작은 기존 agentDemoWorkspace를 사용한다. 깨끗한 CI checkout의 테스트 준비에 node_modules/.cache 생성을 추가했다.

@@ -11,7 +11,7 @@ import { Checkbox } from './ui/checkbox.jsx';
 const types = { on_demand: 'On-Demand', spot: 'Spot', reserved: 'Reserved', custom: 'Custom' };
 const money = value => Number.isFinite(value) ? `$${value.toFixed(2)}` : '견적 문의';
 
-export default function ProviderComparisonGroup({ provider, model, billingType, hideUnknown, selectedKeys, onToggleGroup, favoriteOfferings, detailSelection, detailPanelId, onShowDetails, onToggleProduct }) {
+export default function ProviderComparisonGroup({ provider, model, billingType, hideUnknown, selectedKeys, onToggleGroup, onSelectGroup, historyProductKey, onSelectHistory, favoriteOfferings, detailSelection, detailPanelId, onShowDetails, onToggleProduct }) {
   const id = useId();
   const currency = provider.currency || 'USD';
   const money = value => displayPrice(value, currency);
@@ -25,10 +25,10 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
   return <li className="comparison-provider">
     <div className="comparison-provider-header" data-workspace-offerings={!open ? JSON.stringify(rows.map(row => favoriteOfferingKey({ model, id: row.id }))) : undefined}>
     {!onToggleProduct && <Checkbox className="comparison-company-check" aria-label={`${provider.name} 중앙값 가격 추이 비교`}
-      checked={rows.length > 0 && selected === rows.length}
-      indeterminate={selected > 0 && selected < rows.length}
+      checked={!historyProductKey && rows.length > 0 && selected === rows.length}
+      indeterminate={!historyProductKey && selected > 0 && selected < rows.length}
       onCheckedChange={() => onToggleGroup(rows.map(row => favoriteOffering(model, provider, row)))} />}
-    <button type="button" className="comparison-provider-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
+    <button type="button" className="comparison-provider-toggle" aria-expanded={open} aria-controls={id} onClick={() => { setOpen(value => !value); onSelectGroup?.(rows.map(row => favoriteOffering(model, provider, row))); }}>
       <ProviderLogo id={provider.id} name={provider.name} logo={provider.logo} />
       <span className="comparison-provider-caption"><strong>{provider.name}</strong><small>{rows.length}개 상품</small></span>
       <span className="comparison-provider-starting"><strong className="comparison-provider-price">{prices.length ? `${money(Math.min(...prices))}~` : currency === 'KRW' ? '원화 없음' : '견적 문의'}</strong>
@@ -43,14 +43,16 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
           const offering = favoriteOffering(model, provider, row), label = favoriteOfferingLabel(offering);
           const saved = favoriteOfferings.isFavorite(offering);
           // 2026-12-08 | data-workspace-offering: 영역 선택 질문이 어떤 상품을 골랐는지 찾는 표시(AI view_context.selection).
-          return <li key={row.id} className="comparison-product" data-workspace-offering={favoriteOfferingKey(offering)} data-comparison-selected={onToggleProduct && selectedKeys.has(favoriteOfferingKey(offering)) ? 'true' : undefined}>
+          const historySelected = historyProductKey === favoriteOfferingKey(offering);
+          return <li key={row.id} className="comparison-product" data-workspace-offering={favoriteOfferingKey(offering)} data-comparison-selected={historySelected || (onToggleProduct && selectedKeys.has(favoriteOfferingKey(offering))) ? 'true' : undefined}>
             <button type="button" className="provider-favorite-button" disabled={favoriteOfferings.blocked || (favoriteOfferings.status === 'error' && (!saved || !favoriteOfferings.canRemoveOnError))} aria-pressed={saved} aria-label={`${label} 즐겨찾기 ${saved ? '해제' : '추가'}`} onClick={() => favoriteOfferings.toggleFavorite(offering)}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" /></svg>
             </button>
-            {/* # 2026-11-25 | 행 자체를 상세 버튼으로 사용. 별은 형제 버튼이므로 상세 열기와 독립적이다. */}
-            <button type="button" className="comparison-product-detail" aria-label={`${label} 상세 정보`}
-              aria-expanded={detailSelection?.configuration.id === row.id && detailSelection?.provider.id === provider.id}
-              aria-controls={detailPanelId} onClick={event => onShowDetails(provider, row, event.currentTarget)}>
+            {/* 가격표 행은 상품 자체의 추이를 선택한다. 상세 보기는 추이 카드에서 연다. */}
+            <button type="button" className="comparison-product-detail" aria-label={`${label} ${onSelectHistory ? '가격 추이 보기' : '상세 정보'}`}
+              aria-pressed={onSelectHistory ? historySelected : undefined}
+              aria-expanded={onSelectHistory ? undefined : detailSelection?.configuration.id === row.id && detailSelection?.provider.id === provider.id}
+              aria-controls={onSelectHistory ? 'offering-comparison-title' : detailPanelId} onClick={event => onSelectHistory ? onSelectHistory(provider, row) : onShowDetails(provider, row, event.currentTarget)}>
               <span className="comparison-product-info"><strong>{offeringName(row.name, model, row.gpu_count)}</strong><small>{row.gpu_count}장 · {row.memory_gb_per_gpu == null ? '메모리 미확인' : `${row.memory_gb_per_gpu}GB/장`}</small>
                 </span>
               <span className="comparison-product-contract" title={row.billing_type === 'reserved' ? 'Reserved' : undefined}>{row.billing_type === 'reserved' && row.contract_months ? `${contractTermLabel(row.contract_months)} 약정` : types[row.billing_type]}</span>
