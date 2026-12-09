@@ -20,9 +20,15 @@ export function resolvePublicSettings(config = {}, env = {}) {
   const agentDemoWorkspace = flag('agentDemoWorkspace', 'VITE_AGENT_DEMO_WORKSPACE');
   // 운영 AI가 view_context 계약을 지원할 때만 켠다. 이전 AI는 추가 필드를 거부한다.
   const agentWorkspaceEnabled = flag('agentWorkspaceEnabled', 'VITE_AGENT_WORKSPACE_ENABLED');
+  const priceDataMode = mode('priceDataMode', 'VITE_PRICE_DATA_MODE', 'demo');
+  const priceApiBaseUrl = value('priceApiBaseUrl', 'VITE_PRICE_API_BASE_URL', '');
+  // 2026-12-09 | 뉴스(GET {newsApiBaseUrl}/news)는 따로 정하지 않으면 가격 모드와 가격 API 서버를 따른다.
+  // 운영(가격 api)은 /api/v1/news, 공개 데모·로컬 기본(가격 demo)은 public/news-articles.json 예시 기사.
+  const newsDataMode = mode('newsDataMode', 'VITE_NEWS_DATA_MODE', priceDataMode);
+  const priceApiRoot = /\/prices\/?$/.test(priceApiBaseUrl) ? priceApiBaseUrl.replace(/\/prices\/?$/, '') : '';
+  const newsApiBaseUrl = value('newsApiBaseUrl', 'VITE_NEWS_API_BASE_URL', '') || priceApiRoot || '/api/v1';
   return Object.freeze({
-    priceDataMode: mode('priceDataMode', 'VITE_PRICE_DATA_MODE', 'demo'),
-    priceApiBaseUrl: value('priceApiBaseUrl', 'VITE_PRICE_API_BASE_URL', ''),
+    priceDataMode, priceApiBaseUrl, newsDataMode, newsApiBaseUrl,
     agentMode, agentEndpoint, agentDemoWorkspace, agentWorkspaceEnabled, costApiEnabled,
     costApiBaseUrl: value('costApiBaseUrl', 'VITE_COST_API_BASE_URL', '/api/v1') || '/api/v1',
     authEnabled: flag('authEnabled', 'VITE_AUTH_ENABLED') || costApiEnabled || agentMode === 'api',

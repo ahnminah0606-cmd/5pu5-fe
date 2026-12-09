@@ -1,12 +1,20 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { parseNewsFeed } from '../services/newsArticles.js';
+import { getNewsFeed } from '../services/newsApi.js';
+import { getPublicSettings } from '../services/publicSettings.js';
 
 const NewsContext = createContext(null);
-const baselineKey = '5pus-news-baseline-v1';
-const readPrefix = '5pus-news-read-v1:';
 const refreshMs = 60_000;
 
-function readBaseline() {
+// 2026-12-09 | BE 기사 ID는 예시 기사 ID와 다르므로 읽음 기록을 모드별로 나눈다.
+// 같은 키를 쓰면 예시 기사로 만든 기준 목록 때문에 실제 기사 전체가 새 알림으로 뜬다.
+// main.jsx가 배포 설정을 읽은 뒤 Provider를 렌더링하므로 모드는 Provider 안에서 정한다.
+function newsStorageKeys(mode) {
+  return mode === 'api'
+    ? { baselineKey: '5pus-news-api-baseline-v1', readPrefix: '5pus-news-api-read-v1:' }
+    : { baselineKey: '5pus-news-baseline-v1', readPrefix: '5pus-news-read-v1:' };
+}
+
+function readBaseline(baselineKey) {
   try {
     const ids = JSON.parse(localStorage.getItem(baselineKey));
     return Array.isArray(ids) && ids.every(id => typeof id === 'string') ? ids : null;
@@ -14,6 +22,7 @@ function readBaseline() {
 }
 
 export function NewsFeedProvider({ children }) {
+  const [{ baselineKey, readPrefix }] = useState(() => newsStorageKeys(getPublicSettings().newsDataMode));
   const [articles, setArticles] = useState(null);
   const [failed, setFailed] = useState(false);
   const [readIds, setReadIds] = useState(() => new Set());
@@ -28,7 +37,7 @@ export function NewsFeedProvider({ children }) {
 
     function updateReadIds(items) {
       if (baseline.current === null) {
-        baseline.current = readBaseline();
+        baseline.current = readBaseline(baselineKey);
         if (baseline.current === null) {
           baseline.current = items.map(article => article.id);
           try { localStorage.setItem(baselineKey, JSON.stringify(baseline.current)); } catch { /* session only */ }
@@ -46,9 +55,8 @@ export function NewsFeedProvider({ children }) {
       if (busy || document.hidden) return;
       busy = true;
       try {
-        const response = await fetch('/news-articles.json', { cache: 'no-cache', signal: controller.signal });
-        if (!response.ok) throw new Error('뉴스 목록을 불러올 수 없어요.');
-        const items = parseNewsFeed(await response.json());
+        // API 실패는 오류로만 표시하고 예시 기사로 대체하지 않는다. 이전에 받은 목록은 그대로 둔다.
+        const items = await getNewsFeed({ signal: controller.signal });
         if (controller.signal.aborted) return;
         const read = updateReadIds(items);
         const previous = new Set(latest?.map(article => article.id));
@@ -63,7 +71,7 @@ export function NewsFeedProvider({ children }) {
     }
     function syncRead(event) {
       if (latest && (event.key === baselineKey || event.key?.startsWith(readPrefix))) {
-        if (event.key === baselineKey) baseline.current = readBaseline();
+        if (event.key === baselineKey) baseline.current = readBaseline(baselineKey);
         updateReadIds(latest);
       }
     }
@@ -79,7 +87,7 @@ export function NewsFeedProvider({ children }) {
       window.removeEventListener('focus', refresh);
       window.removeEventListener('storage', syncRead);
     };
-  }, []);
+  }, [baselineKey, readPrefix]);
   useEffect(() => {
     if (!arrival) return;
     const timer = setTimeout(() => setArrival(null), 7000);
