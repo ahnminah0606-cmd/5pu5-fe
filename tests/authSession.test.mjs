@@ -1,7 +1,7 @@
 // 2026-12-07 | BE PR #120 갱신 토큰 기준. access 토큰은 메모리에만 두고 새로고침, 만료, 401 때 /auth/refresh로 다시 받는다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAuthSession, AUTH_SESSION_KEY, AUTH_REFRESH_LOCK } from '../src/services/authSession.js';
+import { createAuthSession, AUTH_SESSION_KEY, AUTH_REFRESH_LOCK, AUTH_HINT_KEY } from '../src/services/authSession.js';
 import { createAuthApi, signupError } from '../src/services/authApi.js';
 const user = { user_id: 1, email: 'qa@example.invalid', display_name: '검증', role: 'user' };
 const other = { ...user, user_id: 2, email: 'other@example.invalid' };
@@ -12,10 +12,11 @@ const json = data => new Response(JSON.stringify({ success: true, data }), { hea
 const tick = () => new Promise(done => setTimeout(done, 0));
 // 예약된 타이머는 실행하지 않고 모아 두었다가 테스트에서 직접 부른다.
 function setup(api, extra = {}) {
-  const saved = storage(), timers = [], clock = { time: 1000000 };
-  const session = createAuthSession({ api, storage: () => saved, now: () => clock.time, schedule: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+  const saved = storage(), hintSaved = storage(), timers = [], clock = { time: 1000000 };
+  hintSaved.setItem(AUTH_HINT_KEY, '1');
+  const session = createAuthSession({ api, storage: () => saved, hintStorage: () => hintSaved, now: () => clock.time, schedule: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
     unschedule: () => {}, locks: () => null, openChannel: () => null, ...extra });
-  return { session, saved, timers, clock };
+  return { session, saved, hintSaved, timers, clock };
 }
 // 같은 출처의 탭끼리만 메시지를 주고받는 가짜 BroadcastChannel.
 function channelHub() {
@@ -201,4 +202,30 @@ test('가입 중단은 현재 세션의 가입 재요청만 막고 로그인·�
   assert.equal(session.getSnapshot().signupAvailable, false); assert.equal(session.getAccessToken(), null); session.dispose();
   const nextPage = setup(api).session;
   assert.equal(nextPage.getSnapshot().signupAvailable, true); nextPage.dispose();
+});
+
+
+test('로그인 흔적이 없는 첫 방문은 갱신 요청 없이 로그아웃 상태다', async () => {
+  let calls = 0;
+  const { session, hintSaved } = setup({ refresh: async () => { calls++; return issued('fresh'); } });
+  hintSaved.removeItem(AUTH_HINT_KEY);
+  await session.start(); await session.retry();
+  assert.equal(calls, 0); assert.equal(session.getSnapshot().status, 'signed-out'); session.dispose();
+});
+test('성공한 로그인은 표시만 저장하고 갱신 401·실제 로그아웃만 표시를 지운다', async () => {
+  const { session, hintSaved, saved } = setup({ login: async () => issued('secret'), refresh: async () => { throw unauthorized(); }, logout: async () => null });
+  hintSaved.removeItem(AUTH_HINT_KEY); await session.login(user.email, 'password');
+  assert.equal(hintSaved.getItem(AUTH_HINT_KEY), '1'); assert.equal(saved.getItem(AUTH_SESSION_KEY), null);
+  session.invalidate('secret'); assert.equal(hintSaved.getItem(AUTH_HINT_KEY), '1', '메모리만 비우는 invalidate는 쿠키 흔적을 보존');
+  await session.retry(); assert.equal(hintSaved.getItem(AUTH_HINT_KEY), null);
+  await session.login(user.email, 'password'); await session.logout(); assert.equal(hintSaved.getItem(AUTH_HINT_KEY), null); session.dispose();
+});
+test('흔적이 없어도 다른 탭의 로그인 알림은 재발급해 이어받는다', async () => {
+  const hub = channelHub(); let calls = 0;
+  const a = setup({ login: async () => issued('a') }, { openChannel: hub });
+  const b = setup({ refresh: async () => { calls++; return issued('b'); } }, { openChannel: hub });
+  b.hintSaved.removeItem(AUTH_HINT_KEY); await b.session.start();
+  await a.session.login(user.email, 'password'); await tick();
+  assert.equal(calls, 1); assert.equal(b.session.getSnapshot().status, 'signed-in'); assert.equal(b.hintSaved.getItem(AUTH_HINT_KEY), '1');
+  a.session.dispose(); b.session.dispose();
 });

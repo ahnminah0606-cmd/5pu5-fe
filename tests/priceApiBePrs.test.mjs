@@ -121,3 +121,23 @@ test('데모 모드의 새 조회는 관측을 만들지 않는다', async () =>
   assert.deepEqual((await demo('currencyChecks', { days: 7 })).items, []);
   assert.deepEqual((await demo('fxHistory', { days: 30 })).points, []);
 });
+
+
+test('엑셀의 요약·추이 요청은 목록 전용 재고 조건을 빼고 다른 조건은 유지한다', async () => {
+  for (const resource of ['summary', 'history']) {
+    const response = resource === 'summary' ? { min_price: 1, median_price: 2, max_price: 3, unit: 'USD/GPU-hour' } : [];
+    const { urls, get } = api(response);
+    await get(resource, { gpu_model:'H100', currency:'USD', provider:'runcrate', billing_type:'reserved', contract_months:12, include_unknown_stock:false, price_min:1 });
+    const sent = new URL(urls[0], 'http://local').searchParams;
+    assert.equal(sent.has('include_unknown_stock'), false);
+    for (const [key, value] of Object.entries({gpu_model:'H100', currency:'USD', provider:'runcrate', billing_type:'reserved', contract_months:'12', price_min:'1'})) assert.equal(sent.get(key), value);
+  }
+  const { urls, get } = api({ unit:'USD/GPU-hour', providers:[] });
+  await get('providers', { gpu_model:'H100', include_unknown_stock:false });
+  assert.equal(new URL(urls[0], 'http://local').searchParams.get('include_unknown_stock'), 'false');
+});
+test('즐겨찾기 상세의 확정 가격 상태를 보존하되 숫자만으로 확정이라고 추정하지 않는다', () => {
+  for (const [raw, expected] of [['VALID','valid'], ['confirmed','valid'], ['starting_at','starting_at'], ['range','range']])
+    assert.equal(normalizePriceResponse('offering', { ...offering, price_status:raw }).price_status, expected);
+  assert.equal(normalizePriceResponse('offering', offering).price_status, undefined);
+});

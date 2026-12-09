@@ -147,6 +147,7 @@ export function normalizePriceResponse(resource, data) {
         ...(Object.hasOwn(row, 'official_price') ? { official_price:officialPrice(row.official_price) } : {}) })) } : {}),
       // 2026-12-08 | BE #115 대표 가격 출처. 모양이 다르거나 열 수 없는 주소면 생략(상단 출처 버튼은 사업자 링크로 돌아감)
       ...(priceSource(data.price_source) ? { price_source:priceSource(data.price_source) } : {}),
+      ...(data.price_status != null ? { price_status: String(data.price_status).toLowerCase() === 'confirmed' ? 'valid' : String(data.price_status).toLowerCase() } : {}),
       id: data.id, name: data.name, billing_type: data.billing_type, contract_months: data.contract_months,
       memory_gb_per_gpu: data.memory_gb_per_gpu, vcpu: data.vcpu, ram_gb: data.ram_gb,
       normalized_price_usd_per_gpu_hour: data.normalized_price_usd_per_gpu_hour,
@@ -372,7 +373,8 @@ export function createPriceApi({ mode = 'demo', baseUrl = '', fetchImpl = global
       if (resource === 'offering' && query.currency) params.set('currency', query.currency);
       const sent = resource === 'publicationStatus' ? {gpu_model:query.gpu_model,currency:query.currency}
         : allowedQuery[resource] ? Object.fromEntries(Object.entries(query).filter(([key]) => allowedQuery[resource].includes(key)))
-        : resource === 'collectionStatus' ? Object.fromEntries(Object.entries(query).filter(([key]) => key !== 'currency')) : query;
+        : resource === 'collectionStatus' ? Object.fromEntries(Object.entries(query).filter(([key]) => key !== 'currency'))
+        : ['summary', 'history'].includes(resource) ? Object.fromEntries(Object.entries(query).filter(([key]) => key !== 'include_unknown_stock')) : query;
       if (!['offering', 'models'].includes(resource)) Object.entries(sent).forEach(([key, value]) => { if (value !== null && value !== undefined) params.set(key, String(value)); });
       const path = resource === 'offering' ? `offerings/${encodeURIComponent(query.offering_id)}` : resources[resource];
       // # 2026-11-13 | OPS-002는 /prices 하위가 아닌 /ops. 같은 API 서버와 개발 프록시 경로 유지

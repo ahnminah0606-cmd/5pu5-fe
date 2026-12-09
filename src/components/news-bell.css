@@ -14,3 +14,20 @@
 .news-bell-panel a:hover { text-decoration: underline; }
 .news-bell-toast { padding: 12px 16px; }
 .news-bell :is(button,a):focus-visible { outline: 2px solid var(--theme-accent, #3165f5); outline-offset: 2px; }
+.news-bell-panel { max-height: calc(100dvh - 100px); overflow-y: auto; width: min(360px, 90vw); }
+.news-bell-heading, .news-alert-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.news-bell-panel button { border: 1px solid var(--theme-line); background: var(--theme-soft); color: inherit; border-radius: 7px; padding: 6px 9px; cursor: pointer; font-size: 13px; }
+.news-bell-panel button:disabled { opacity: .5; cursor: default; }
+.news-alert-settings { display: grid; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--theme-line); }
+.news-alert-settings label { font-size: 14px; }
+.news-alert-enabled { display: flex; gap: 8px; align-items: center; }
+.news-alert-settings form { display: grid; gap: 8px; }
+.news-alert-add { display: flex; gap: 8px; }
+.news-alert-add input { min-width: 0; flex: 1; background: var(--theme-surface); color: inherit; border: 1px solid var(--theme-line); border-radius: 7px; padding: 8px; font-size: 14px; }
+.news-alert-keywords { display: flex; flex-wrap: wrap; gap: 7px; }
+.news-alert-keywords > span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 7px; background: var(--theme-soft); border-radius: 6px; font-size: 14px; }
+.news-alert-keywords button { padding: 2px 5px; border: 0; }
+.news-alert-actions { margin-top: 12px; }
+.news-bell-panel li[data-read="true"] strong { font-weight: 400; color: var(--theme-secondary); }
+/* 열린 설정은 도구 패널 위에 놓여 입력과 버튼이 가려지지 않는다. */
+.gpu-preview-shell .gpu-navigation:has(.news-bell-panel) { z-index: 75; }

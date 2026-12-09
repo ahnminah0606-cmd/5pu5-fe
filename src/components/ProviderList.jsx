@@ -182,7 +182,9 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
         ? filters.contractOptions.map(months => ({ type, months }))
         : [{ type, months: type === 'reserved' ? query.contract_months : null }]);
       const groups = await Promise.all(requests.map(async ({ type, months }) => {
-        const groupQuery = { ...reportQuery, billing_type: type, contract_months: months };
+        // 재고 숨김은 목록 전용이다. 요약·추이는 이 조건을 지원하지 않는다.
+        const { include_unknown_stock: ignoredStock, ...aggregateQuery } = reportQuery;
+        const groupQuery = { ...aggregateQuery, billing_type: type, contract_months: months };
         const [summary, history] = type === 'custom' ? [{ min: null, median: null, max: null }, { rows: [] }] : await Promise.all([
           getPriceData('summary', groupQuery),
           getPriceData('history', { ...groupQuery, period_months: 3, interval: cadence.interval, tz: cadence.timeZone, statistic: 'median' }),

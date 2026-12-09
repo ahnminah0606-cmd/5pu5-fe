@@ -9,6 +9,7 @@ import useCostSession, { costApiEnabled } from '../hooks/useCostSession.js';
 import { costCalculateRequest, costSaveRequest } from '../utils/costRequest.js';
 import { useWorkspaceSource } from '../hooks/useWorkspaceBridge.js';
 import { calculatedCostForContext, costDraftForContext } from '../utils/workspaceContract.js';
+import { quotePreviewDraft } from '../utils/quotePreview.js';
 import { invoiceValuesForPlan, patchCostDraft } from '../utils/workspaceActions.js';
 import CostCalculationResult from './CostCalculationResult.jsx';
 import GroupedNumberInput from './GroupedNumberInput.jsx';
@@ -37,7 +38,7 @@ function CostNumberField({ id, label, unit, value, onChange, disabled, min = 0, 
   </label>;
 }
 
-export default function CostCalculatorWorkspace({ active = true, models, defaultModel, resultsOpen = false, onResultsOpenChange = () => {}, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange, onCreateQuote, onShowQuotes }) {
+export default function CostCalculatorWorkspace({ active = true, models, defaultModel, resultsOpen = false, onResultsOpenChange = () => {}, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange, onPreviewQuote, onCreateQuote, onShowQuotes }) {
   const id = useId();
   const [resultTab,setResultTab]=useState('result');
   const [draft, setDraft] = useState(createCostDraft);
@@ -161,7 +162,7 @@ export default function CostCalculatorWorkspace({ active = true, models, default
   useWorkspaceSource('cost', { order: 20,
     read: base => base?.page !== 'cost' ? null : {
       costDraft: costDraftForContext(draft, { presetKeys, model }),
-      costRecordId: basisRecordId,
+      costRecordId: currentCalculation.status === 'success' ? recordState.savedRecord?.calculation_id ?? basisRecordId : basisRecordId,
       hasCostResult: currentCalculation.status === 'success',
       // 현재 입력으로 성공한 BE 결과만. 입력이 바뀌면 currentCalculation이 idle이 되어 빠진다.
       calculatedCost: currentCalculation.status === 'success' ? calculatedCostForContext(currentCalculation.result, currentCalculation.input) : null,
@@ -189,6 +190,16 @@ export default function CostCalculatorWorkspace({ active = true, models, default
       },
       // 원가 API가 꺼진 환경(공개 데모)에서는 등록하지 않아 AI에도 알리지 않는다.
       ...(costApiEnabled ? {
+        async preview_document(action, { context, batch, signal }) {
+          signal?.throwIfAborted();
+          if (!onPreviewQuote) throw new Error('견적 화면을 열 수 없어요.');
+          const current = currentCalculation.status === 'success' ? currentCalculation : null;
+          const calculatedCost = context.calculated_cost ?? (current ? calculatedCostForContext(current.result, current.input) : null);
+          const draft = quotePreviewDraft(action, { calculatedCost,
+            calculationId: current ? recordState.savedRecord?.calculation_id ?? (activeRestored ? basisRecordId : null) : null,
+            result: current?.result, offerings: [...context.offerings, ...(batch.resolvedOfferings || [])] });
+          onPreviewQuote(draft);
+        },
         async calculate_cost() {
           const outcome = await calculate({ saveRecord:false });
           if (outcome.status !== 'success') throw new Error(outcome.message);

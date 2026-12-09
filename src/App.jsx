@@ -42,6 +42,7 @@ import { WorkspaceBridgeProvider, useWorkspaceSource } from './hooks/useWorkspac
 import { createWorkspaceRegistry } from './utils/workspaceRegistry.js';
 import { comparisonFromSnapshot, resolveFilterChanges } from './utils/workspaceActions.js';
 import { getPriceData } from './services/priceApi.js';
+import { fixedUsdGpuHour } from './utils/workspaceContract.js';
 import { verifyResolvedOffering } from './services/workspaceOfferings.js';
 
 const sections = [
@@ -168,6 +169,7 @@ function DashboardApp() {
   }, []);
   const workspaceScroll = useRef({ home: 0, prices: 0, cost: 0, comparison: 0, picker: 0, news: 0, quotes: 0, search: 0 });
   const [quoteRequest, setQuoteRequest] = useState(null);
+  useEffect(() => { setQuoteRequest(null); }, [session.revision]);
   useEffect(() => {
     if (!dashboard || workspace !== 'prices') return;
     return createSectionMagnet(document.getElementById('workspace-prices'));
@@ -224,7 +226,7 @@ function DashboardApp() {
   useEffect(() => {
     if (workspace === 'search' && selectedGpu !== searchModel && models.includes(searchModel)) setSelectedGpu(searchModel);
   }, [workspace, searchModel, selectedGpu, models.join('|')]);
-  const detailsState = useFavoriteDetails(savedOfferings.favorites, selectedGpu);
+  const detailsState = useFavoriteDetails(savedOfferings.favorites, null);
   function openQuotes(kind, calculation) { setQuoteRequest({ id: crypto.randomUUID(), kind, calculation }); requestTool('quotes'); }
   const favoriteOfferings = { ...savedOfferings, detailsState };
   // # 2026-11-05 | 적용한 조건은 모델별로 부모에서 보관. 실제 가격 조회는 API 연결 후 구현
@@ -284,11 +286,11 @@ function DashboardApp() {
 
   // 2026-12-08 | 선택 영역 질문(AI V3 selection). sector는 가장 많이 겹친 화면 구역(market·trend·offers),
   // offeringKeys는 영역에 걸린 가격표 상품([model, id]). 채팅이 다음 질문의 view_context에 담고, 메뉴를 옮기면 버린다.
-  function askAboutSelection(text, { sector = null, offeringKeys = [], models: selectedModels = [] } = {}) {
+  function askAboutSelection(text, { sector = null, offeringKeys = [], models: selectedModels = [], currency = display.currency } = {}) {
     const page = !dashboard ? '5PUS 서비스 소개' : workspace === 'news' ? 'GPU 뉴스' : workspace === 'cost' ? '원가 계산' : workspace === 'quotes' ? '견적' : workspace === 'picker' || workspace === 'comparison' ? '상품 비교' : 'GPU 시장 가격';
     const quoteModels = selectedModels.filter(model => models.includes(model));
-    setSelectionRequest({ id: crypto.randomUUID(), sector, excerpt: text, offeringKeys, page: agentPages[workspace] || null,
-      prompt: selectionQuestion({ text, page, model: quoteModels.length ? quoteModels.join(', ') : selectedGpu, currency: display.currency, sector }) });
+    setSelectionRequest({ id: crypto.randomUUID(), sector, excerpt: text, offeringKeys, page: agentPage || null,
+      prompt: selectionQuestion({ text, page, model: quoteModels.length ? quoteModels.join(', ') : selectedGpu, currency, sector }) });
     if (!dashboard) showDashboard();
     requestTool(workspace === 'home' ? 'agent-selection' : 'agent');
   }
@@ -335,21 +337,25 @@ function DashboardApp() {
   // 2026-12-08 | AI 화면 동작(feat/85) 기준 구역. 질문 때 보낼 공통 화면 상태(read)와,
   // 응답 동작을 기존 화면 함수로 실행하는 처리기(handlers)를 등록한다. 계약: docs/agent-workspace.md
   // 채팅 패널은 그대로 두고 화면만 바꾼다(즐겨찾기는 기존처럼 같은 자리의 패널이라 채팅을 닫는다).
-  const agentPage = workspace === 'comparison' && favoritesOpen && dock.state.active.includes('favorites') ? 'favorites' : agentPages[workspace];
-  const favoriteEntry = (item, selected) => ({ item, selected, favorite: savedOfferings.isFavorite(item) });
+  const agentPage = workspace === 'comparison' && favoritesOpen ? 'favorites' : agentPages[workspace];
+  const favoriteEntry = (item, selected) => {
+    const result = detailsState.results.find(row => row.model === item.model && row.offeringId === item.id);
+    return { item, selected, favorite: savedOfferings.isFavorite(item), fixedUsdGpuHour: result?.status === 'success' ? fixedUsdGpuHour(result.data) : null };
+  };
 
   function readAppWorkspace() {
     if (!dashboard || !canUseTools || !agentPage) return null;
     return {
       page: agentPage,
       pages: agentPageList,
-      currency: display.currency,
-      filters: { model: selectedGpu, ...currentFilters },
+      currency: ['favorites', 'comparison'].includes(agentPage) ? 'USD' : display.currency,
+      filters: ['favorites', 'comparison'].includes(agentPage) ? { model: selectedGpu, billingType: 'all' } : { model: selectedGpu, ...currentFilters },
       account: session.status === 'signed-in' ? session.user?.user_id ?? null : null,
       comparisonHistory: comparisonHistory.scope === recentScope ? comparisonHistory.orders.map(order => JSON.parse(order)) : [],
       // 비교에 담은 상품이 먼저, 상품 상세를 보고 있으면 그 상품. 가격표 행은 offers 구역(ProviderList)이 더한다.
       offerings: [
         ...comparisonItems.map(item => favoriteEntry(item, true)),
+        ...(workspace === 'comparison' && favoritesOpen ? savedOfferings.favorites.map(item => favoriteEntry(item, false)) : []),
         ...(workspace === 'comparison' && favoriteDetailItem ? [favoriteEntry(favoriteDetailItem, false)] : []),
       ],
       busy: filterMetadataState.status === 'loading' || savedOfferings.blocked,
@@ -436,7 +442,7 @@ function DashboardApp() {
         window.history.replaceState(null,'',window.location.pathname+window.location.search+'#dashboard');
       }} />}
       <GpuNavigation preferences={tabPreferences}
-        snapshot={<MarketSnapshot active={['home', 'prices', 'search'].includes(workspace)} model={workspace === 'search' ? searchModel : selectedGpu} filters={workspace === 'search' ? { currency: display.currency, contractOptions: [] } : currentFilters}
+        snapshot={<MarketSnapshot active={dashboard} model={workspace === 'search' ? searchModel : selectedGpu} filters={workspace === 'search' ? { currency: display.currency, contractOptions: [] } : currentFilters}
         billingType={workspace === 'search' ? 'on_demand' : filtersByModel[selectedGpu]?.billingType === 'all' ? filtersByModel[selectedGpu]?.summaryBillingType || 'on_demand' : filtersByModel[selectedGpu]?.billingType || 'on_demand'}
         contractMonths={workspace === 'search' ? null : filtersByModel[selectedGpu]?.contractMonths} filterMetadataState={workspace === 'search' ? { status: 'success' } : filterMetadataState} />}
         models={models}
@@ -501,7 +507,7 @@ function DashboardApp() {
         </div>
         <div className="workspace-panel" role="region" id="workspace-cost" aria-label="원가계산" hidden={workspace !== 'cost' || !canUseTools}>
           <CostCalculatorWorkspace active={workspace === 'cost' && canUseTools} panelWidth={costPanelWidth} onPanelWidthChange={setCostPanelWidth} onResizeStateChange={setAgentResizing} models={models} defaultModel={selectedGpu} resultsOpen={costResultsOpen} onResultsOpenChange={setCostResultsOpen}
-            onCreateQuote={record => openQuotes('create', record)} onShowQuotes={() => requestTool('quotes')} />
+            onPreviewQuote={draft => { setQuoteRequest({ id: crypto.randomUUID(), kind: 'preview', draft }); requestTool('quotes'); }} onCreateQuote={record => openQuotes('create', record)} onShowQuotes={() => requestTool('quotes')} />
         </div>
         <div className="workspace-panel" role="region" id="workspace-quotes" aria-label="견적" hidden={workspace !== 'quotes' || !canUseTools}>
           <QuoteWorkspace active={workspace === 'quotes' && canUseTools} request={quoteRequest} onRequestHandled={() => setQuoteRequest(null)} onOpenCost={() => requestTool('cost')} />
@@ -516,7 +522,7 @@ function DashboardApp() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }} />
       </div>
-      {(workspace === 'home' || workspace === 'prices' || workspace === 'news') && <SelectionAgentMenu rootId={workspace === 'news' ? 'workspace-news' : workspace === 'home' ? 'workspace-home' : 'workspace-prices'} onAsk={askAboutSelection} />}
+      {['home', 'prices', 'news', 'comparison', 'picker'].includes(workspace) && <SelectionAgentMenu rootId={favoritesOpen && dock.state.active.includes('favorites') ? 'workspace-favorites' : workspace === 'news' ? 'workspace-news' : workspace === 'home' ? 'workspace-home' : workspace === 'comparison' ? 'workspace-comparison' : workspace === 'picker' ? 'workspace-picker' : 'workspace-prices'} onAsk={askAboutSelection} />}
       <ToolDock dock={dock} width={agentPanelWidth} onWidthChange={setAgentPanelWidth} />
       <AgentChat workspacePage={agentPage} selectionRequest={selectionRequest} onSelectionConsumed={() => setSelectionRequest(null)} panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen && canUseTools} onOpenChange={value => { if (value || !dock.state.active.includes('agent')) requestTool('agent'); else { setAgentOpen(false); setPendingTool(null); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
         homeSelected={workspace === 'home'} onHomeSelect={() => { setPendingTool(null); setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('home'); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })); }}

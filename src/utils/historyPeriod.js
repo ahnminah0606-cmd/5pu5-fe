@@ -24,7 +24,7 @@ export function historyPlotWindow(series, snapshotDate, months, interval = 'week
   const lines = series.map(line => {
     const lineEnd = Number.isFinite(timestamp(line.snapshotDate)) ? timestamp(line.snapshotDate) : end;
     const cutoff = historyPeriodStart(lineEnd, months);
-    const boundary = interval === 'daily' ? cutoff : utcWeekStart(cutoff);
+    const boundary = (line.interval || interval) === 'daily' ? cutoff : utcWeekStart(cutoff);
     return { ...line, cutoff, rows: line.rows.filter(row => timestamp(row.date) >= boundary && timestamp(row.date) <= lineEnd) };
   });
   const rows = lines.flatMap(line => line.rows);

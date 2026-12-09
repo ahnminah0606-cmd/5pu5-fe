@@ -39,6 +39,7 @@ export function chartCaptureText(data, { from=0, to=1 }={}) {
     const gaps=(line.gaps||[]).filter(inGapSelection);
     if(!rows.length&&!gaps.length)continue;
     lines.push('',line.label.replace(/^시장 · /,''));
+    if (line.external) lines.push(`외부 주간 집계 · ${line.source?.name || '출처 미확인'} · ${line.source?.license || ''}`, line.source?.dataset_url || '', line.source?.note || '');
     const values=rows.filter(row=>Number.isFinite(row.median_price));
     if(values.length) {
       const low=values.reduce((a,b)=>a.median_price<b.median_price?a:b),high=values.reduce((a,b)=>a.median_price>b.median_price?a:b);
