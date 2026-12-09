@@ -90,9 +90,9 @@
 .comparison-detail-source:hover { border-color: var(--theme-muted); }
 .comparison-detail-source:focus-visible { outline: 2px solid var(--history-on-demand); outline-offset: 3px; }
 .comparison-wide-detail .provider-offering-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 0 24px; margin: 0; }
-.comparison-wide-detail .provider-offering-fields > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; text-align: center; gap: 12px; min-width: 0; padding: 12px 0; border-bottom: 1px solid var(--theme-line); }
+.comparison-wide-detail .provider-offering-fields > div { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); align-items: center; text-align: left; gap: 16px; min-width: 0; padding: 12px; border-bottom: 1px solid var(--theme-line); }
 .comparison-wide-detail .provider-offering-fields dt { margin: 0; font-size: 12px; line-height: 1.5; }
-.comparison-wide-detail .provider-offering-fields dd { font-size: 13px; line-height: 1.6; }
+.comparison-wide-detail .provider-offering-fields dd { min-width: 0; text-align: right; font-size: 13px; line-height: 1.6; font-variant-numeric: tabular-nums; }
 .comparison-periods { display: flex; gap: 3px; }
 .comparison-periods button, .comparison-chart-caption button, .comparison-chart-status button { border: 0; border-radius: 5px; background: transparent; padding: 5px 7px; color: var(--theme-muted); font-size: 11px; }
 .comparison-periods button[aria-pressed="true"] { color: var(--theme-text); background: var(--theme-soft); }
@@ -193,10 +193,6 @@
 .comparison-wide-detail-body { align-items:stretch; }
 .comparison-wide-detail-summary { align-self:stretch; }
 .comparison-wide-detail .provider-offering-fields { grid-auto-rows:minmax(44px,auto); }
-.comparison-wide-detail .provider-offering-fields > div:last-child:nth-child(odd) { grid-column:1/-1; }
-@container(min-width:881px) {
-  .comparison-wide-detail .provider-offering-fields > div:last-child:nth-child(odd) { grid-template-columns:repeat(4,minmax(0,1fr)); }
-}
 
 /* Keep all provider and expanded product prices 10px further from the right edge. */
 .comparison-provider-price { margin-right:10px; }
