@@ -15,6 +15,7 @@ import { isAgentPreview } from '../services/agentApi.js';
 import { useWorkspaceRegistry } from '../hooks/useWorkspaceBridge.js';
 import WorkspaceRunStatus from './WorkspaceRunStatus.jsx';
 import { workspaceAnswerText } from '../utils/agentSuggestions.js';
+import { agentSourceTime } from '../utils/agentSourceTime.js';
 
 // 2026-12-08 | AI 추천은 답변(또는 화면 동작을 마친) 화면용. 사용자가 다른 메뉴로 옮겼으면 AI 추천만 숨긴다.
 function suggestionsForPage(message, page) {
@@ -185,7 +186,10 @@ export default function AgentChat({ workspacePage = null, selectionRequest, onSe
           {message.status === 'failed' && <small>답변 미완료</small>}
           {message.status === 'completed' && message.memoryResetReason && <small>이전 대화 기억이 초기화되어 새 대화로 답변했어요.</small>}
           <WorkspaceRunStatus run={message.workspace} onStop={() => chat.stopWorkspace(message.id)} />
-          {message.sources?.length > 0 && <ul>{message.sources.map((source, index) => <li key={`${source.url}-${index}`}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>{source.fetchedAt && <time> · {source.fetchedAt}</time>}</li>)}</ul>}
+          {message.sources?.length > 0 && <ul>{message.sources.map((source, index) => {
+            const fetched = agentSourceTime(source.fetchedAt);
+            return <li key={`${source.url}-${index}`}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>{fetched && <time dateTime={fetched.dateTime}> · 수집 {fetched.label}</time>}</li>;
+          })}</ul>}
         </div>; })}
         <div ref={bottom} />
       </div>
