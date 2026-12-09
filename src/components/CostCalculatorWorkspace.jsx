@@ -38,7 +38,14 @@ function CostNumberField({ id, label, unit, value, onChange, disabled, min = 0, 
   </label>;
 }
 
-export default function CostCalculatorWorkspace({ active = true, models, defaultModel, resultsOpen = false, onResultsOpenChange = () => {}, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange, onPreviewQuote, onCreateQuote, onShowQuotes }) {
+export default function CostCalculatorWorkspace(props) {
+  const session = useCostSession();
+  // 계정 경계에서 폼 전체를 교체한다. 청구서·입력·결과·보호한 환율과 대기 요청도 이전 계정에서 끝낸다.
+  // 같은 계정의 토큰 갱신은 revision을 바꾸지 않아 작성 중인 값은 유지된다.
+  return <AccountCostCalculator key={session.revision} {...props} session={session} />;
+}
+
+function AccountCostCalculator({ session, active = true, models, defaultModel, resultsOpen = false, onResultsOpenChange = () => {}, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange, onPreviewQuote, onCreateQuote, onShowQuotes }) {
   const id = useId();
   const [resultTab,setResultTab]=useState('result');
   const [draft, setDraft] = useState(createCostDraft);
@@ -60,9 +67,6 @@ export default function CostCalculatorWorkspace({ active = true, models, default
   const [invoice, setInvoice] = useState({ status: 'idle' });
   const [bill, setBill] = useState(null);
   const [hoursTouched, setHoursTouched] = useState(false);
-  const session = useCostSession();
-  // 계정이 바뀌면 이전 계정의 기준 기록·청구서 계획을 쓰지 않는다.
-  useEffect(() => { setBasisRecordId(null); setInvoicePlan(null); }, [session.revision]);
   const fx = useCostFx(active), fxProtected = useRef(false);
   const [fxInfo, setFxInfo] = useState(null);
   // 2026-12-08 | BE 환율이 오면 빈 환율 칸에 채운다. 쓸 환율이 없으면(BE 기본값, 호출 실패) 칸을 비워 두고 직접 입력을 안내한다.

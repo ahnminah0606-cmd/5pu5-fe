@@ -3,12 +3,14 @@ import { Bell } from 'lucide-react';
 import { useNewsFeed } from '../hooks/useNewsFeed.jsx';
 import useNewsAlerts from '../hooks/useNewsAlerts.js';
 import { newsDateLabel } from '../services/newsArticles.js';
+import NewsAlertItem from './NewsAlertItem.jsx';
 import './news-bell.css';
 
 export default function NewsBell() {
   const { articles, failed, readIds, markRead, arrival, dismissArrival } = useNewsFeed();
   const alerts = useNewsAlerts();
   const [open, setOpen] = useState(false), [settingsOpen, setSettingsOpen] = useState(false), [keyword, setKeyword] = useState('');
+  const [now, setNow] = useState(Date.now);
   const root = useRef(null), toggle = useRef(null);
   const panelId = useId();
   const accountMode = ['ready', 'checking'].includes(alerts.access);
@@ -17,7 +19,14 @@ export default function NewsBell() {
   const count = accountMode ? alerts.unreadCount : unread.length;
   const notice = !accountMode && arrival && unread.some(article => article.id === arrival.id) ? arrival : null;
   useEffect(() => { if (!alerts.settings) setKeyword(''); }, [alerts.settings]);
-  useEffect(() => { if (open && ready) void alerts.loadNotifications(); }, [open, ready, alerts.unreadCount, alerts.loadNotifications]);
+  useEffect(() => {
+    if (!open) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, [open]);
+  // 읽음 처리는 store가 현재 목록에 반영한다. 배지 변경마다 첫 쪽을 다시 읽으면 더보기 목록이 사라진다.
+  useEffect(() => { if (open && ready) void alerts.loadNotifications(); }, [open, ready, alerts.accountKey, alerts.loadNotifications]);
   useEffect(() => {
     if (!open) return;
     const outside = event => { if (!root.current.contains(event.target)) setOpen(false); };
@@ -67,11 +76,8 @@ export default function NewsBell() {
           {alerts.listStatus === 'ready' && !alerts.notifications.length && <p>{alerts.settings?.keywords.length ? '키워드와 맞는 새 알림이 없어요.' : '키워드 설정에서 관심 있는 제품이나 주제를 추가해 보세요.'}</p>}
           {alerts.listError && <p role="alert">{alerts.listError} <button type="button" onClick={alerts.loadNotifications}>다시 시도</button></p>}
           {alerts.unreadError && <p role="alert">{alerts.unreadError} <button type="button" onClick={alerts.refreshUnread}>알림 수 다시 확인</button></p>}
-          {!!alerts.notifications.length && <ul>{alerts.notifications.map(item => <li key={item.id} data-read={item.read}>
-            <a href={item.article.url} target="_blank" rel="noopener noreferrer" onClick={() => { toggle.current.focus(); void alerts.markRead(item.id); }}>
-              <strong>{!item.read && <span className="sr-only">읽지 않음 · </span>}{item.article.title}</strong>
-              <small>{item.article.source}{item.article.date ? ` · ${item.article.date.replaceAll('-', '.')}` : ''}</small><small>{item.keywords.join(' · ')}</small>
-            </a></li>)}</ul>}
+          {!!alerts.notifications.length && <ul>{alerts.notifications.map(item => <NewsAlertItem key={item.id} item={item} articles={articles || []} now={now}
+            onRead={id => { toggle.current.focus(); void alerts.markRead(id); }} />)}</ul>}
           {alerts.nextBeforeId != null && <button type="button" disabled={alerts.loadingMore} onClick={alerts.loadMoreNotifications}>{alerts.loadingMore ? '불러오는 중…' : '더 보기'}</button>}
           {alerts.actionError && <p role="alert">{alerts.actionError}</p>}
         </>}
