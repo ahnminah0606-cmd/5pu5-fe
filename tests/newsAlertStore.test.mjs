@@ -25,6 +25,81 @@ function setup({ signedIn = true, enabled = true, overrides = {}, visible = true
   return { store, calls, change, ticks, state: () => store.getSnapshot() };
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
+const deferred = () => {
+  let resolve;
+  const promise = new Promise(done => { resolve = done; });
+  return { promise, resolve };
+};
+
+test('모두 읽음 전에 시작한 배지 조회는 늦게 도착해도 0건을 되돌리지 않는다', async () => {
+  const old = deferred();
+  const { store, state } = setup({ overrides: { getUnreadCount: () => old.promise } });
+  const stop = store.start();
+  assert.equal(await store.markAllRead(), true);
+  old.resolve(3); await settle();
+  assert.equal(state().unreadCount, 0);
+  assert.equal(state().unreadStatus, 'ready');
+  stop();
+});
+
+test('배지 조회끼리 순서가 뒤집히면 나중에 시작한 조회 결과를 유지한다', async () => {
+  const old = deferred(); let calls = 0;
+  const { store, state } = setup({ overrides: { getUnreadCount: () => ++calls === 1 ? old.promise : Promise.resolve(4) } });
+  const stop = store.start();
+  await store.refreshUnread(); old.resolve(2); await settle();
+  assert.equal(state().unreadCount, 4);
+  stop();
+});
+
+test('여러 읽음 요청은 순서대로 보내고, 대기 중 배지 조회는 보내지 않는다', async () => {
+  const first = deferred(), sent = [];
+  const { store, state, calls } = setup({ overrides: { markRead: id => { sent.push(id); return id === 2 ? first.promise : Promise.resolve(0); } } });
+  const stop = store.start(); await settle();
+  const a = store.markRead(2), b = store.markRead(1); await settle();
+  assert.deepEqual(sent, [2]);
+  const unreadCalls = calls.filter(call => call === 'unread').length;
+  assert.equal(await store.refreshUnread(), null);
+  assert.equal(calls.filter(call => call === 'unread').length, unreadCalls);
+  first.resolve(1); await Promise.all([a, b]);
+  assert.deepEqual(sent, [2, 1]);
+  assert.equal(state().unreadCount, 0); assert.deepEqual(state().markingIds, []);
+  stop();
+});
+
+test('더보기 조회 중 읽음이 바뀌면 같은 쪽을 다시 읽고 기존 목록과 읽음 상태를 유지한다', async () => {
+  const old = deferred(), pages = []; let moreCalls = 0, read = false;
+  const { store, state } = setup({ overrides: {
+    markAllRead: async () => { read = true; return 0; },
+    listNotifications: async ({ beforeId }) => {
+      pages.push(beforeId);
+      if (beforeId === 2 && ++moreCalls === 1) return old.promise;
+      return beforeId === null ? { notifications: [note(3), note(2)], nextBeforeId: 2, unreadCount: 3 }
+        : { notifications: [note(1, read)], nextBeforeId: null, unreadCount: read ? 0 : 3 };
+    },
+  } });
+  const stop = store.start(); await settle(); await store.loadNotifications();
+  const more = store.loadMoreNotifications(); await settle();
+  await store.markAllRead();
+  old.resolve({ notifications: [note(1)], nextBeforeId: null, unreadCount: 3 });
+  await more;
+  assert.deepEqual(pages, [null, 2, 2]);
+  assert.deepEqual(state().notifications.map(item => item.id), [3, 2, 1]);
+  assert.ok(state().notifications.every(item => item.read));
+  assert.equal(state().unreadCount, 0); assert.equal(state().loadingMore, false);
+  stop();
+});
+
+test('계정 전환은 대기하던 읽음 요청을 새 계정으로 보내지 않는다', async () => {
+  const old = deferred(), sent = [];
+  const { store, state, change } = setup({ overrides: { markRead: id => { sent.push(id); return old.promise; } } });
+  const stop = store.start(); await settle();
+  const first = store.markRead(2), queued = store.markRead(1); await settle();
+  change({ user: { user_id: 2 } }); await settle();
+  old.resolve(0); await Promise.all([first, queued]);
+  assert.deepEqual(sent, [2]); assert.equal(state().unreadCount, 2);
+  assert.deepEqual(state().markingIds, []);
+  stop();
+});
 
 test('데모·인증 꺼짐·로그인 전에는 BE를 부르지 않고 안 읽은 수를 null로 둔다', async () => {
   for (const [options, access] of [[{ enabled: false }, 'off'], [{ signedIn: false }, 'signed-out']]) {

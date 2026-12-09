@@ -13,6 +13,7 @@ export const NEWS_ALERT_POLL_MS = 5 * 60 * 1000;
 const initialState = available => ({
   // 'off': 이 배포에서 쓰지 않음(데모·인증 꺼짐), 'signed-out': 로그인 전, 'checking': 로그인 확인 중, 'ready': 로그인됨
   access: available,
+  accountKey: null,
   settings: null, settingsStatus: 'idle', settingsError: '',
   saving: false, saveError: '', fieldError: null,
   // null은 "아직 모름 또는 쓸 수 없음", 0은 "안 읽은 알림 없음"이다.
@@ -25,6 +26,7 @@ export function createNewsAlertStore({ api, auth, enabled = true, pollMs = NEWS_
   every = setInterval, cancel = clearInterval, visible = () => globalThis.document?.visibilityState !== 'hidden' } = {}) {
   let state = initialState(enabled ? 'signed-out' : 'off');
   let generation = 0, identity = '', unsubscribe = null, timer = 0, users = 0;
+  let readRevision = 0, unreadRequest = 0, readQueue = Promise.resolve();
   const controllers = new Set();
   const listeners = new Set();
   const emit = patch => { state = { ...state, ...patch }; listeners.forEach(fn => fn()); };
@@ -39,11 +41,24 @@ export function createNewsAlertStore({ api, auth, enabled = true, pollMs = NEWS_
   }
   const ready = () => state.access === 'ready';
 
+  // 읽음 POST는 직렬화한다. 늦게 도착한 예전 배지/목록 GET이 성공한 읽음 처리를 되돌리지 않게 한다.
+  async function changeReadStatus(task) {
+    readRevision++; unreadRequest++;
+    const result = await run(signal => {
+      const pending = readQueue.then(() => { signal.throwIfAborted(); return task(signal); });
+      readQueue = pending.catch(() => {});
+      return pending;
+    });
+    if (result.current()) { readRevision++; unreadRequest++; }
+    return result;
+  }
+
   async function refreshUnread() {
-    if (!ready()) return null;
+    if (!ready() || state.markingIds.length) return null;
+    const revision = readRevision, request = ++unreadRequest;
     emit({ unreadStatus: state.unreadCount === null ? 'loading' : 'refreshing', unreadError: '' });
     const result = await run(signal => api.getUnreadCount(signal));
-    if (!result.current()) return null;
+    if (!result.current() || revision !== readRevision || request !== unreadRequest || state.markingIds.length) return null;
     if (result.error) { emit({ unreadStatus: 'error', unreadError: result.error.message }); return null; }
     emit({ unreadCount: result.value, unreadStatus: 'ready' });
     return result.value;
@@ -88,20 +103,32 @@ export function createNewsAlertStore({ api, auth, enabled = true, pollMs = NEWS_
     if (more && state.nextBeforeId === null) return false;
     emit(more ? { loadingMore: true, listError: '' } : { listStatus: 'loading', listError: '' });
     const beforeId = more ? state.nextBeforeId : null;
-    const result = await run(signal => api.listNotifications({ beforeId }, signal));
+    const result = await run(async signal => {
+      for (;;) {
+        await readQueue;
+        signal.throwIfAborted();
+        const revision = readRevision, request = ++unreadRequest;
+        const page = await api.listNotifications({ beforeId }, signal);
+        signal.throwIfAborted();
+        // 조회 도중 읽음이 바뀌었으면 같은 쪽만 다시 읽는다. 오래된 read:false와 배지는 버린다.
+        if (revision === readRevision && !state.markingIds.length) return { page, request };
+      }
+    });
     if (!result.current()) return false;
     if (result.error) { emit(more ? { loadingMore: false, listError: result.error.message } : { listStatus: 'error', listError: result.error.message }); return false; }
-    const page = result.value;
+    const { page, request } = result.value;
     const seen = new Set(more ? state.notifications.map(item => item.id) : []);
     const notifications = more ? [...state.notifications, ...page.notifications.filter(item => !seen.has(item.id))] : page.notifications;
-    emit({ notifications, nextBeforeId: page.nextBeforeId, unreadCount: page.unreadCount, unreadStatus: 'ready', listStatus: 'ready', loadingMore: false });
+    emit({ notifications, nextBeforeId: page.nextBeforeId,
+      ...(request === unreadRequest ? { unreadCount: page.unreadCount, unreadStatus: 'ready' } : {}),
+      listStatus: 'ready', loadingMore: false });
     return true;
   }
 
   async function markRead(id) {
     if (!ready() || state.markingIds.includes(id)) return false;
     emit({ markingIds: [...state.markingIds, id], actionError: '' });
-    const result = await run(signal => api.markRead(id, signal));
+    const result = await changeReadStatus(signal => api.markRead(id, signal));
     if (!result.current()) return false;
     const markingIds = state.markingIds.filter(value => value !== id);
     if (result.error) {
@@ -109,21 +136,28 @@ export function createNewsAlertStore({ api, auth, enabled = true, pollMs = NEWS_
       if (result.error.status === 404) {
         emit({ markingIds, notifications: state.notifications.filter(item => item.id !== id) });
         void refreshUnread();
-      } else emit({ markingIds, actionError: result.error.message });
+      } else {
+        emit({ markingIds, actionError: result.error.message });
+        if (!markingIds.length) void refreshUnread();
+      }
       return false;
     }
-    emit({ markingIds, unreadCount: result.value, notifications: state.notifications.map(item => item.id === id ? { ...item, read: true } : item) });
+    emit({ markingIds, unreadCount: result.value, unreadStatus: 'ready', notifications: state.notifications.map(item => item.id === id ? { ...item, read: true } : item) });
     return true;
   }
 
   async function markAllRead() {
     if (!ready() || state.markingIds.includes('all')) return false;
     emit({ markingIds: [...state.markingIds, 'all'], actionError: '' });
-    const result = await run(signal => api.markAllRead(signal));
+    const result = await changeReadStatus(signal => api.markAllRead(signal));
     if (!result.current()) return false;
     const markingIds = state.markingIds.filter(value => value !== 'all');
-    if (result.error) { emit({ markingIds, actionError: result.error.message }); return false; }
-    emit({ markingIds, unreadCount: result.value, notifications: state.notifications.map(item => ({ ...item, read: true })) });
+    if (result.error) {
+      emit({ markingIds, actionError: result.error.message });
+      if (!markingIds.length) void refreshUnread();
+      return false;
+    }
+    emit({ markingIds, unreadCount: result.value, unreadStatus: 'ready', notifications: state.notifications.map(item => ({ ...item, read: true })) });
     return true;
   }
 
@@ -133,9 +167,9 @@ export function createNewsAlertStore({ api, auth, enabled = true, pollMs = NEWS_
       : ['checking', 'restore-error', 'loading'].includes(session?.status) ? 'checking' : 'signed-out';
     const key = access === 'ready' ? `ready:${session.user?.user_id}:${session.revision}` : access;
     if (key === identity) return;
-    identity = key; generation++;
+    identity = key; generation++; readRevision++; unreadRequest++; readQueue = Promise.resolve();
     controllers.forEach(controller => controller.abort()); controllers.clear();
-    state = initialState(access); listeners.forEach(fn => fn());
+    state = { ...initialState(access), accountKey: access === 'ready' ? key : null }; listeners.forEach(fn => fn());
     if (access === 'ready') { void refreshUnread(); void loadSettings(); }
   }
 

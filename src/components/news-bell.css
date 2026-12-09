@@ -29,5 +29,10 @@
 .news-alert-keywords button { padding: 2px 5px; border: 0; }
 .news-alert-actions { margin-top: 12px; }
 .news-bell-panel li[data-read="true"] strong { font-weight: 400; color: var(--theme-secondary); }
+.news-alert-item + .news-alert-item { border-top: 1px solid var(--theme-line); }
+.news-bell-panel .news-alert-item a { gap: 6px; padding: 13px 4px; }
+.news-alert-item strong { overflow-wrap: anywhere; }
+.news-alert-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.news-alert-meta { line-height: 1.6; overflow-wrap: anywhere; }
 /* 열린 설정은 도구 패널 위에 놓여 입력과 버튼이 가려지지 않는다. */
 .gpu-preview-shell .gpu-navigation:has(.news-bell-panel) { z-index: 75; }
