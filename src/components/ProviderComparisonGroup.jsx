@@ -48,11 +48,11 @@ export default function ProviderComparisonGroup({ provider, model, billingType, 
             <button type="button" className="provider-favorite-button" disabled={favoriteOfferings.blocked || (favoriteOfferings.status === 'error' && (!saved || !favoriteOfferings.canRemoveOnError))} aria-pressed={saved} aria-label={`${label} 즐겨찾기 ${saved ? '해제' : '추가'}`} onClick={() => favoriteOfferings.toggleFavorite(offering)}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.55 4.45 1.08 6.3L12 17.37l-5.63 2.98 1.08-6.3L2.9 9.6l6.3-.9L12 3Z" /></svg>
             </button>
-            {/* 가격표 행은 상품 자체의 추이를 선택한다. 상세 보기는 추이 카드에서 연다. */}
-            <button type="button" className="comparison-product-detail" aria-label={`${label} ${onSelectHistory ? '가격 추이 보기' : '상세 정보'}`}
+            {/* 상품 행에서 추이 선택과 아래 상세 박스 열기를 함께 수행한다. 별 버튼은 독립적으로 동작한다. */}
+            <button type="button" className="comparison-product-detail" aria-label={`${label} ${onSelectHistory ? '가격 추이 및 상세 정보' : '상세 정보'}`}
               aria-pressed={onSelectHistory ? historySelected : undefined}
-              aria-expanded={onSelectHistory ? undefined : detailSelection?.configuration.id === row.id && detailSelection?.provider.id === provider.id}
-              aria-controls={onSelectHistory ? 'offering-comparison-title' : detailPanelId} onClick={event => onSelectHistory ? onSelectHistory(provider, row) : onShowDetails(provider, row, event.currentTarget)}>
+              aria-expanded={detailSelection?.configuration.id === row.id && detailSelection?.provider.id === provider.id || false}
+              aria-controls={detailPanelId} onClick={event => { onSelectHistory?.(provider, row); onShowDetails(provider, row, event.currentTarget); }}>
               <span className="comparison-product-info"><strong>{offeringName(row.name, model, row.gpu_count)}</strong><small>{row.gpu_count}장 · {row.memory_gb_per_gpu == null ? '메모리 미확인' : `${row.memory_gb_per_gpu}GB/장`}</small>
                 </span>
               <span className="comparison-product-contract" title={row.billing_type === 'reserved' ? 'Reserved' : undefined}>{row.billing_type === 'reserved' && row.contract_months ? `${contractTermLabel(row.contract_months)} 약정` : types[row.billing_type]}</span>

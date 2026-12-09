@@ -17,7 +17,7 @@ import PricePeriodPicker from './PricePeriodPicker.jsx';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardAction } from './ui/card.jsx';
 import { Button } from './ui/button.jsx';
 
-export default function OfferingComparisonHistory({ model, selections, selectedProviders = comparisonCompanies(selections), selectionCount = comparisonCompanies(selections).length, product = null, onProductDetails, providers, query, ready, onClear }) {
+export default function OfferingComparisonHistory({ model, selections, selectedProviders = comparisonCompanies(selections), selectionCount = comparisonCompanies(selections).length, product = null, providers, query, ready, onClear }) {
   const display = useChartCurrency();
   const [months, setMonths] = useState(1), [retry, setRetry] = useState(0);
   // 비슷한 난수 색 대신 명도·색상이 다른 팔레트를 사용하고 재선택 시에도 같은 색을 유지한다.
@@ -55,7 +55,7 @@ export default function OfferingComparisonHistory({ model, selections, selectedP
   return <Card as="section" className="offering-comparison-chart" aria-labelledby="offering-comparison-title">
     <CardHeader className="comparison-panel-heading"><CardTitle id="offering-comparison-title">{title}</CardTitle>
       <CardAction><PricePeriodPicker className="comparison-periods" value={months} label="사업자 비교 조회 기간" onChange={setMonths} /></CardAction>
-      <CardDescription className="comparison-chart-caption"><span>{display.currency} / GPU 1장 / 1시간</span><span>{product && <Button variant="ghost" size="sm" onClick={onProductDetails}>상세 보기</Button>}{activeCount > 0 && <Button variant="ghost" size="sm" onClick={onClear}>선택 해제</Button>}</span></CardDescription>
+      <CardDescription className="comparison-chart-caption"><span>{display.currency} / GPU 1장 / 1시간</span><span>{activeCount > 0 && <Button variant="ghost" size="sm" onClick={onClear}>선택 해제</Button>}</span></CardDescription>
     </CardHeader>
     <CardContent className="comparison-chart-body">
     {!product && series.length > 0 && <div className="comparison-contract-legend" aria-label="사업자별 계약 유형 범례">{legend.map(group => <div key={group.key}>

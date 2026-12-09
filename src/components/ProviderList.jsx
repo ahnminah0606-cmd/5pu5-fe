@@ -263,7 +263,6 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
                 onSelectHistory={comparisonPicker ? undefined : (provider, configuration) => {
                   const item = favoriteOffering(model, provider, configuration);
                   setHistoryProduct({ conditionKey, provider, configuration, item });
-                  onOfferingView?.(item);
                 }}
                 onSelectGroup={comparisonPicker ? undefined : offerings => {
                   setHistoryProduct(null);
@@ -280,7 +279,6 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
 
       </Card>
       {!comparisonPicker && <OfferingComparisonHistory model={model} selections={selected} selectedProviders={selectedCompanies} selectionCount={selectedCompanies.length} product={activeHistoryProduct?.item}
-        onProductDetails={activeHistoryProduct ? event => showDetails(activeHistoryProduct.provider, activeHistoryProduct.configuration, event.currentTarget) : undefined}
         providers={state.status === 'success' ? providers : []} query={query} ready={metadataReady && state.status === 'success'}
         onClear={() => { setHistoryProduct(null); setSelections(current => current.filter(item => item.model !== model)); }} />}
     </div>

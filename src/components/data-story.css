@@ -26,7 +26,7 @@ html:has(#workspace-prices:not([hidden])):not([data-section-magnet]) { scroll-sn
   }
   .gpu-preview-shell .provider-ranking.has-detail .provider-ranking-controls { margin-block: 8px; }
   .gpu-preview-shell .provider-ranking.has-detail .offering-comparison-grid > [data-slot="card"] { padding: 16px; }
-  .provider-ranking.has-detail .comparison-wide-detail { padding: 12px; }
+  .provider-ranking.has-detail .comparison-wide-detail { padding: 16px 28px; }
   .provider-ranking.has-detail .comparison-wide-detail-body { margin-top: 8px; }
   .provider-ranking.has-detail .comparison-wide-detail-identity { gap: 6px; }
   .provider-ranking.has-detail .comparison-wide-detail-identity > :is(img, .provider-logo-fallback) { width: 24px; height: 24px; }
