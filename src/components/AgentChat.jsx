@@ -33,7 +33,7 @@ const answerComponents = {
 // 2026-12-08 | 가격 범위 표기($1.75~)의 물결표 하나가 취소선으로 바뀌지 않게 한다. 취소선은 ~~두 개~~일 때만.
 const answerRemarkPlugins = [[remarkGfm, { singleTilde: false }], remarkAgentSupportingDetails];
 
-export default function AgentChat({ workspacePage = null, selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, homeSelected, onHomeSelect, onCostSelect, costSelected = false, onQuoteSelect, quoteSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
+export default function AgentChat({ workspacePage = null, selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, homeSelected, onHomeSelect, onCostSelect, costSelected = false, onReportSelect, reportSelected = false, onQuoteSelect, quoteSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
   const session = useAuthSession();
   const authorized = isAgentPreview || session.status === 'signed-in';
   const [input, setInput] = useState('');
@@ -260,6 +260,13 @@ export default function AgentChat({ workspacePage = null, selectionRequest, onSe
           <path d="M4 9h6M7 6v6M10.5 17 13.5 7M14 15h6" />
         </svg>
         <span className="agent-rail-tooltip" aria-hidden="true">원가계산</span>
+      </button>}
+      {onReportSelect && <button className="agent-rail-tab report-rail-tab" type="button" aria-label="원가 분석 보고서 보기" aria-pressed={reportSelected}
+        aria-controls="workspace-report" onClick={onReportSelect}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 3h9l5 5v13H5zM14 3v5h5M8 11h8M8 17v1M12 15v3M16 13v5" />
+        </svg>
+        <span className="agent-rail-tooltip" aria-hidden="true">원가 보고서</span>
       </button>}
       {/* 2026-12-04 | 원가 다음 단계인 견적 화면. 원가와 같은 로그인을 쓴다. */}
       {onQuoteSelect && <button className="agent-rail-tab quote-rail-tab" type="button" aria-label="견적 보기" aria-pressed={quoteSelected}

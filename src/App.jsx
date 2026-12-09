@@ -28,6 +28,7 @@ import { toggleComparison } from './utils/favoriteComparison.js';
 import { favoriteOfferingKey } from './utils/favoriteOfferings.js';
 import CostCalculatorWorkspace from './components/CostCalculatorWorkspace.jsx';
 import QuoteWorkspace from './components/QuoteWorkspace.jsx';
+import CostReportWorkspace from './components/CostReportWorkspace.jsx';
 import { createDefaultFilters } from './utils/filterDefaults.js';
 import usePriceData from './hooks/usePriceData.js';
 import { GPU_MODELS, visibleGpuModels } from './utils/gpuModels.js';
@@ -50,7 +51,7 @@ const sections = [
   { id: 'price-comparison', label: '가격 추이' }, // # 2026-11-09 | 두 번째 구역과 인덱스 제목 변경
   { id: 'comparison-guide', label: '가격 비교' }, // # 2026-11-09 | 가격 순위 목록 제목
 ];
-// 2026-12-08 | FE 탭 ↔ AI 화면 이름(view_context.page). 보고서 화면은 아직 없어 알리지 않는다.
+// FE 탭 ↔ AI 화면 이름(view_context.page). 보고서의 AI 화면 조작은 별도 연결 전까지 알리지 않는다.
 const agentPages = { prices: 'prices', picker: 'picker', comparison: 'comparison', cost: 'cost', quotes: 'quote' };
 const agentWorkspaces = Object.fromEntries(Object.entries(agentPages).map(([tab, page]) => [page, tab]));
 const agentPageList = ['prices', 'favorites', 'picker', 'comparison', 'cost', 'quote'];
@@ -66,6 +67,7 @@ const workspaceRoutes = {
   comparison: '#favorites-compare',
   cost: '#cost-calculator',
   quotes: '#quotes',
+  report: '#cost-report',
 };
 
 function modelFromSearchHash(hash) {
@@ -148,6 +150,7 @@ function DashboardApp() {
   const [workspace, setWorkspace] = useState(() => workspaceForHash(window.location.hash) || 'home');
   const [searchModel, setSearchModel] = useState(() => modelFromSearchHash(window.location.hash));
   const [newsModel, setNewsModel] = useState(() => new URLSearchParams(window.location.hash.split('?')[1] || '').get('model') || 'all');
+  const [reportRecordId, setReportRecordId] = useState(() => new URLSearchParams(window.location.hash.split('?')[1] || '').get('record'));
   useEffect(() => {
     function syncWorkspace() {
       const hash = window.location.hash;
@@ -157,9 +160,10 @@ function DashboardApp() {
       setWorkspace(next);
       if (next === 'search') setSearchModel(modelFromSearchHash(hash));
       if (next === 'news') setNewsModel(new URLSearchParams(hash.split('?')[1] || '').get('model') || 'all');
+      if (next === 'report') setReportRecordId(new URLSearchParams(hash.split('?')[1] || '').get('record'));
       setEntrance(hash === '#landing' || !hash);
       if (next === 'home') requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      if (['prices', 'news', 'search'].includes(next)) requestAnimationFrame(() => {
+      if (['prices', 'news', 'search', 'report'].includes(next)) requestAnimationFrame(() => {
         document.getElementById(`workspace-${next}`)?.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: 'instant' });
       });
@@ -167,7 +171,7 @@ function DashboardApp() {
     window.addEventListener('hashchange', syncWorkspace);
     return () => window.removeEventListener('hashchange', syncWorkspace);
   }, []);
-  const workspaceScroll = useRef({ home: 0, prices: 0, cost: 0, comparison: 0, picker: 0, news: 0, quotes: 0, search: 0 });
+  const workspaceScroll = useRef({ home: 0, prices: 0, cost: 0, comparison: 0, picker: 0, news: 0, quotes: 0, search: 0, report: 0 });
   const [quoteRequest, setQuoteRequest] = useState(null);
   useEffect(() => { setQuoteRequest(null); }, [session.revision]);
   useEffect(() => {
@@ -180,6 +184,10 @@ function DashboardApp() {
     setWorkspace(next);
     window.history.pushState(historyState, '', route);
     requestAnimationFrame(() => window.scrollTo({ top: workspaceScroll.current[next], behavior: 'instant' }));
+  }
+  function openCostReport() {
+    setReportRecordId(null); setCostResultsOpen(false); selectWorkspace('report');
+    requestAnimationFrame(() => { document.getElementById('workspace-report')?.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: 'instant' }); });
   }
   // 로그인은 공통 중앙 팝업에서만 한다. 성공하면 처음 요청한 도구로 이어간다.
   function enterTool(requestedTool) {
@@ -452,7 +460,7 @@ function DashboardApp() {
         onApplyFilters={(model, filters) => { applyGpuFilters(model, filters); if (workspace !== 'picker') showPriceData(); }}
       />
       <div className="gpu-workspace-page">
-      <DataStoryScene kind="intro" active={workspace === 'home'} portal={<PortalSearch key={entrance ? 'vault' : 'home'} models={models} onModel={showSearchResults} onCost={() => requestTool('cost')} onAsk={(prompt,{submit=false}={})=>{if(prompt)setSelectionRequest({id:crypto.randomUUID(),prompt,autoSend:submit});requestTool('agent');}}/>} news={<HomeUpdates active={workspace === 'home'} models={models} onOpenNews={showNews} onCompare={showPriceData} onModelSelect={model => { setSelectedGpu(model); showPriceData(); }} />} />
+      <DataStoryScene kind="intro" active={workspace === 'home'} portal={<PortalSearch key={entrance ? 'vault' : 'home'} models={models} onModel={showSearchResults} onCost={() => requestTool('cost')} onReport={openCostReport} onAsk={(prompt,{submit=false}={})=>{if(prompt)setSelectionRequest({id:crypto.randomUUID(),prompt,autoSend:submit});requestTool('agent');}}/>} news={<HomeUpdates active={workspace === 'home'} models={models} onOpenNews={showNews} onCompare={showPriceData} onModelSelect={model => { setSelectedGpu(model); showPriceData(); }} />} />
       <main hidden={workspace === 'home'} id="main-content" className="gpu-preview-content price-dashboard-content" tabIndex={-1}>
         <div className="workspace-panel" role="region" id="workspace-prices" tabIndex={-1} aria-label="가격 비교" hidden={workspace !== 'prices'}>
         <div className="gpu-section-stack">
@@ -512,6 +520,9 @@ function DashboardApp() {
         <div className="workspace-panel" role="region" id="workspace-quotes" aria-label="견적" hidden={workspace !== 'quotes' || !canUseTools}>
           <QuoteWorkspace active={workspace === 'quotes' && canUseTools} request={quoteRequest} onRequestHandled={() => setQuoteRequest(null)} onOpenCost={() => requestTool('cost')} />
         </div>
+        <div className="workspace-panel" role="region" id="workspace-report" aria-label="원가 분석 보고서" tabIndex={-1} hidden={workspace !== 'report'}>
+          {workspace === 'report' && <CostReportWorkspace recordId={reportRecordId} onBack={() => requestTool('cost')} />}
+        </div>
         <div className="workspace-panel" role="region" id="workspace-comparison" aria-label={favoriteDetailItem ? '상품 상세' : '상품 비교'} hidden={workspace !== 'comparison' || !canUseTools}>
           {favoriteDetailItem ? <FavoriteProductWorkspace key={favoriteOfferingKey(favoriteDetailItem)} item={favoriteDetailItem} selected={comparisonItems.some(item => favoriteOfferingKey(item) === favoriteOfferingKey(favoriteDetailItem))} onToggleComparison={toggleComparisonItem} onCompare={showFavoriteComparison} notice={comparisonSelection.scope === recentScope ? comparisonSelection.message : ''} /> : <FavoriteComparisonWorkspace items={comparisonItems} billedHours={comparisonBilledHours} recentItems={recentOfferings.items} onToggleRecent={toggleComparisonItem} onOpenRecent={showFavoriteProduct} recentStorageError={recentOfferings.storageError} notice={comparisonSelection.scope === recentScope ? comparisonSelection.message : ''} onRemove={toggleComparisonItem} onOpenFavorites={showProductPicker} />}
         </div>
@@ -527,6 +538,7 @@ function DashboardApp() {
       <AgentChat workspacePage={agentPage} selectionRequest={selectionRequest} onSelectionConsumed={() => setSelectionRequest(null)} panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen && canUseTools} onOpenChange={value => { if (value || !dock.state.active.includes('agent')) requestTool('agent'); else { setAgentOpen(false); setPendingTool(null); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
         homeSelected={workspace === 'home'} onHomeSelect={() => { setPendingTool(null); setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('home'); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })); }}
         costSelected={workspace === 'cost'} onCostSelect={() => requestTool('cost')}
+        reportSelected={workspace === 'report'} onReportSelect={openCostReport}
         favoritesOpen={favoritesOpen && canUseTools && dock.state.active.includes('favorites')} favoriteCount={savedOfferings.favorites.length} onFavoritesToggle={() => { if (favoritesOpen && canUseTools && dock.state.active.includes('favorites')) { setFavoritesOpen(false); setFavoriteDetail(null); } else requestTool('favorites'); }} />
       {favoritesOpen && canUseTools && <FavoriteOfferingsPanel favoriteOfferings={favoriteOfferings} onProductOpen={showFavoriteProduct} comparisonItems={comparisonItems} onToggleComparison={toggleComparisonItem} comparisonMessage={comparisonSelection.scope === recentScope ? comparisonSelection.message : ''} onCompare={() => { setFavoritesOpen(false); setFavoriteDetail(null); selectWorkspace('comparison'); requestAnimationFrame(() => { window.scrollTo({ top: 0, behavior: 'instant' }); document.getElementById('favorite-comparison-title')?.focus({ preventScroll: true }); }); }} onClose={() => setFavoritesOpen(false)} />}
     </div>

@@ -38,7 +38,7 @@ const mocks = new Map([
   ['../hooks/useCostSession.js', 'useCostSession'], ['../hooks/useCostFx.js', 'useCostFx'],
   ['../hooks/useNewsAlerts.js', 'useNewsAlerts'],
 ]);
-for (const name of ['CostCalculatorWorkspace', 'NewsBell']) await build({
+for (const name of ['CostCalculatorWorkspace', 'NewsBell', 'PortalSearch']) await build({
   entryPoints: [`src/components/${name}.jsx`], outfile: `${directory}/${name}.mjs`, bundle: true,
   format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', loader: { '.css': 'empty' }, logLevel: 'silent',
   plugins: [{ name: 'ui-fixtures', setup(builder) {
@@ -58,6 +58,7 @@ const hooks = await import(pathToFileURL(`${directory}/hooks.mjs`));
 const fixture = await import(pathToFileURL(`${directory}/fixtures.mjs`));
 const { default: CostWorkspace } = await import(pathToFileURL(`${directory}/CostCalculatorWorkspace.mjs`));
 const { default: NewsBell } = await import(pathToFileURL(`${directory}/NewsBell.mjs`));
+const { default: PortalSearch } = await import(pathToFileURL(`${directory}/PortalSearch.mjs`));
 const previousWindow = globalThis.window, previousDocument = globalThis.document;
 globalThis.window = { innerWidth: 1920, addEventListener() {}, removeEventListener() {} };
 globalThis.document = { body: {}, addEventListener() {}, removeEventListener() {} };
@@ -102,6 +103,20 @@ test('계정 전환 전에 읽던 청구서는 늦게 끝나도 새 폼에 반�
   complete({ values: { facility: 999999 }, bill: { file_name: 'A계정.xlsx' }, warnings: [] });
   await read;
   assert.equal(field(render(), '상면·전력·냉각').props.value, '');
+});
+
+test('보고서 바로가기는 홈 원가계산 아이콘 뒤에 있고, 원가 사이드바는 기존 세 탭을 유지한다', () => {
+  hooks.reset(); fixture.setSession(session(1));
+  const tree = costRenderer()({ resultsOpen: true });
+  const tabs = nodes(tree).find(node => node.props?.className === 'cost-panel-tabs');
+  assert.deepEqual(nodes(tabs).filter(node => node.type === 'button').map(node => node.props.children), ['계산 결과', '추이', '저장 기록']);
+  hooks.reset(); let opens = 0;
+  const portal = renderHook(PortalSearch, { models: ['B300'], onReport: () => { opens++; } });
+  const shortcuts = nodes(portal).find(node => node.props?.className === 'portal-shortcut-row');
+  const entries = nodes(shortcuts).filter(node => ['a', 'button'].includes(node.type));
+  assert.deepEqual(entries.map(node => node.props['aria-label']), ['가격 대시보드 바로가기', 'GPU 뉴스 바로가기', '원가계산 바로가기', '원가 분석 보고서 바로가기']);
+  entries.at(-1).props.onClick();
+  assert.equal(opens, 1);
 });
 
 test('알림 배지가 바뀌어도 더보기 목록을 재조회하지 않고, 계정이 바뀌면 새 목록을 읽는다', () => {

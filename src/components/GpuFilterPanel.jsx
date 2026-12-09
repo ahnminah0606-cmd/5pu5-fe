@@ -62,7 +62,7 @@ export default function GpuFilterPanel({ model, appliedFilters, onApply }) {
     </div>
     {/* # 2026-11-17 | 기본 비교 조건에 집중하고 국가는 추가 조건으로 제공 */}
     <div id={additionalId} className="gpu-filter-additional" hidden={!showAdditional}>
-      <FilterSelect label="사업자 국가" description="사업자 본사 기준" value={values?.region || 'all'} disabled={disabled || !metadata?.regions.length}
+      <SearchableFilterSelect searchPlaceholder="국가명 검색" label="사업자 국가" description="사업자 본사 기준" value={values?.region || 'all'} disabled={disabled || !metadata?.regions.length}
         options={disabled ? [['all', placeholder]] : [['all', '전체 국가'], ...metadata.regions.map(item => [item.code, regionLabel(item.code, item.label)])]}
         onChange={value => change('region', value)} />
     </div>
