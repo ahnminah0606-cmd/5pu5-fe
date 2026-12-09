@@ -8,7 +8,8 @@
     <script>
       try {
         const saved = localStorage.getItem('5pus-theme');
-        document.documentElement.dataset.theme = ['light', 'dark'].includes(saved) ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = saved === 'winter' ? 'dark' : ['light', 'dark'].includes(saved) ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.season = saved === 'winter' ? 'winter' : '';
       } catch { document.documentElement.dataset.theme = 'light'; }
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
