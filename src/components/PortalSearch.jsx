@@ -1,7 +1,7 @@
 import {useId, useState} from 'react';
 import {Search} from 'lucide-react';
 import './portal-search.css';
-export default function PortalSearch({models,onModel,onAsk,onCost}){
+export default function PortalSearch({models,onModel,onAsk,onCost,onReport}){
  const [value, setValue] = useState('');
  const [open, setOpen] = useState(false);
  const [activeIndex, setActiveIndex] = useState(-1);
@@ -111,6 +111,15 @@ export default function PortalSearch({models,onModel,onAsk,onCost}){
       <rect x="10" y="22" width="3" height="3" rx=".7" /><rect x="15" y="22" width="3" height="3" rx=".7" />
      </g>
      <rect x="20" y="17" width="3" height="8" rx=".7" fill="currentColor" />
+    </svg>
+   </button>
+   <button type="button" aria-label="원가 분석 보고서 바로가기" title="원가 분석 보고서" onClick={onReport}>
+    <svg viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true">
+     <path d="M7 3h12l6 6v20H7zM19 3v6h6" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+     <path d="M11 13h10" stroke="#111" strokeWidth="2" strokeLinecap="round" />
+     <rect x="11" y="21" width="2.8" height="4" rx=".6" fill="currentColor" opacity=".45" />
+     <rect x="15" y="18" width="2.8" height="7" rx=".6" fill="currentColor" opacity=".72" />
+     <rect x="19" y="16" width="2.8" height="9" rx=".6" fill="currentColor" />
     </svg>
    </button>
   </nav>

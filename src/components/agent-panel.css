@@ -51,7 +51,7 @@
 .agent-rail-tab:hover, .agent-rail-tab[aria-expanded="true"] { background: var(--theme-selected); }
 .agent-rail-tab:active { transform: scale(.94); }
 .agent-rail-tab + .agent-rail-tab { margin-top: 18px; }
-.home-rail-tab[aria-pressed="true"], .cost-rail-tab[aria-pressed="true"] { background: var(--theme-selected); }
+.home-rail-tab[aria-pressed="true"], .cost-rail-tab[aria-pressed="true"], .report-rail-tab[aria-pressed="true"] { background: var(--theme-selected); }
 :root[data-theme="dark"] .agent-rail-tab img { filter: invert(1); }
 
 /* # 2026-11-20 | 기본 title과 중복되지 않는 Gmail형 설명. 마우스·키보드 초점에만 표시 */

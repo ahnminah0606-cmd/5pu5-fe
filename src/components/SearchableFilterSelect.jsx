@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import './searchable-filter-select.css';
 import useContainedFilterMenu from '../hooks/useContainedFilterMenu.js';
 
-export default function SearchableFilterSelect({ label, description, value, options, onChange, disabled = false, className = '' }) {
+export default function SearchableFilterSelect({ label, description, value, options, onChange, disabled = false, className = '', searchPlaceholder = '사업자명 검색' }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -32,7 +32,7 @@ export default function SearchableFilterSelect({ label, description, value, opti
       <input id={`${id}-input`} ref={input} type="text" role="combobox" autoComplete="off" disabled={disabled}
         aria-expanded={open && !disabled} aria-autocomplete="list" aria-controls={`${id}-options`}
         aria-activedescendant={open && matches[active] ? `${id}-option-${active}` : undefined}
-        placeholder={open ? '사업자명 검색' : ''} value={open ? query : selected}
+        placeholder={open ? searchPlaceholder : ''} value={open ? query : selected}
         onFocus={show} onClick={show}
         onChange={event => { setQuery(event.target.value); setActive(0); setOpen(true); }}
         onKeyDown={event => {
