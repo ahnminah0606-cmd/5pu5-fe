@@ -288,3 +288,21 @@ npm run build
 ## v0.4 추가 필드
 
 가격 요약의 nullable p25_price/p75_price를 p25/p75로 정규화한다. 수집 현황의 last_data_at을 실제 가격 저장 시각으로 표시하고 바닥글은 한국 시간으로 표기한다. null이면 저장 이력이 없다고 표시하며 last_success_at으로 대체하지 않는다. daily.no_new_data는 success에 포함된 부분집합으로 검증하고 success에서 빼지 않는다.
+
+## 외부 주간 시장 추이 (BE #140, V19) · 기능 함수만
+
+2026-12-09: 우리 가격 수집은 2026-11-24부터라 그래프(PRICE-002)는 그 전을 그릴 수 없다. infra가 GetDeploying 주간 CSV(CC BY 4.0)를 BE V19 `market_weekly_prices`에 한 번 넣었고, BE는 이것을 `GET /api/v1/prices/market-history`로만 준다. PRICE-002(`price_observations`)와 표본이 달라 서로 섞지 않는다. 이번 작업은 화면 없이 요청·응답·선 변환 함수만 연결했다.
+
+| 함수 | 하는 일 |
+|---|---|
+| `marketHistoryQuery(model, { periodMonths, contractMonths })` | `gpu_model`, `billing_type=all`, `contract_months`(유효할 때만), `period_months`만 만든다 |
+| `hooks/useMarketHistory.js` | 위 쿼리로 `usePriceData('marketHistory')`를 부른다. 데모 모드는 빈 목록 |
+| `normalizePriceResponse('marketHistory')` | USD만 받는다. 최저·중앙·최고는 숫자 필수, 사업자 중앙값·사업자 수·상품 수는 null 허용 |
+| `marketHistorySeries(kinds, data, contractMonths)` | 그래프 선으로 바꾼다. `id`는 `external:` 접두사, `external: true`, `interval: 'weekly'`, `currency`, `source`를 싣는다 |
+
+- 서버가 받는 쿼리는 `gpu_model`, `billing_type`, `contract_months`, `period_months`(1·3·6·12·24, 생략 시 6), `from`, `to`뿐이다. 그 밖의 키는 400 INVALID_INPUT이다. 특히 `currency`를 보내면 400이므로 화면 통화를 붙이지 않는다(`currencyQuery`·`allowedQuery`·`currencylessPriceResources`에서 모두 뺐다). 2026-12-09 운영에서 `currency=USD`를 붙인 요청이 400인 것을 확인했다.
+- 원화 화면에서 이 선을 숨길지, USD로 따로 표시할지는 화면 담당이 정한다. 지난 주의 환율이 없어 FE가 원화로 환산하지 않는다.
+- 출처 표기(이름·라이선스·데이터셋 링크·표본 설명)는 라이선스 조건이므로 선을 그릴 때 함께 보여 준다. `source.note`의 문구를 그대로 쓴다.
+- 서버는 넣은 날 기준으로 끝난 주만 준다. 2026-12-08에 넣은 파일은 2026-11-30 주까지다. 기간은 오늘 한국 날짜에서 거꾸로 센다.
+- 2026-12-09 운영 응답(`period_months=24`) 기준 행 수: H100 477, H200 468, B300 292, GB200 NVL72 151, GB300 NVL72 55, VR200 NVL72 14. 여섯 모델 모두 새 응답 검사를 통과했다. VR200은 Reserved 24·36·48·60개월과 미확인 약정만 있어 12개월 약정을 고르면 선이 없다.
+- 화면 연결 예시(로컬 브랜치 `feat/v11-maximal-web`의 `MarketPriceHistory.jsx`가 같은 방식): `useMarketHistory(model, { periodMonths: months, contractMonths: selectedTerm })`의 성공 데이터를 `marketHistorySeries(kinds, data, selectedTerm)`로 바꿔 시장 선 뒤에 붙이고, 범례 표시 여부로 거른다. 그 브랜치는 `currency`를 보내므로 그대로 가져오면 400이 난다.

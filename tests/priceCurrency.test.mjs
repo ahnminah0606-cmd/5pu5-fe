@@ -14,3 +14,7 @@ test('currency is excluded from models and collection status and respects explic
   assert.equal(currencyQuery('summary',{},'KRW').currency,'KRW');
   assert.equal(currencyQuery('offering',{currency:'USD'},'KRW').currency,'USD');
 });
+test('외부 주간 시장 추이(BE #140)는 원화 화면에서도 currency를 붙이지 않는다',()=>{
+  assert.deepEqual(currencyQuery('marketHistory',{gpu_model:'B300',period_months:6},'KRW'),{gpu_model:'B300',period_months:6});
+  assert.deepEqual(currencyQuery('marketHistory',{gpu_model:'B300',currency:'USD'},'USD'),{gpu_model:'B300'});
+});

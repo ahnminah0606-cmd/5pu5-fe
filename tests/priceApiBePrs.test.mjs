@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 
 const compiled = await build({ entryPoints: ['src/services/priceApi.js'], bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent' });
-const { createPriceApi, normalizePriceResponse, offeringSourceUrl } = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString('base64')}`);
+const { createPriceApi, normalizePriceResponse, offeringSourceUrl, marketHistoryQuery } = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString('base64')}`);
 const json = value => ({ ok: true, status: 200, json: async () => ({ success: true, data: value }) });
 function api(response) {
   const urls = [];
@@ -71,27 +71,53 @@ test('#123 환율 추이: /api/v1/fx/usd-krw/history 경로로 days·tz만 보�
   assert.throws(() => normalizePriceResponse('fxHistory', { pair: 'USD/KRW', days: 1, tz: 'UTC', points: [{ date: '2026-12-03', fx_krw_per_usd: 0, base_date: null, source: 's', stale: false, fetched_at: null }] }), /형식/);
 });
 
-test('#124 외부 주간 시장 추이: 허용 쿼리만 보내고 출처 표기를 싣고 환율 미적용 주는 공백으로 둔다', async () => {
-  const response = { gpu_model: 'GB200 NVL72', unit: 'KRW/GPU-hour', currency: 'KRW', earliest_date: '2025-12-01', latest_date: '2026-11-23',
-    source: { source_id: 'getdeploying_weekly_csv', name: 'GetDeploying', license: 'CC BY 4.0', license_url: 'https://creativecommons.org/licenses/by/4.0/',
-      dataset_url: 'https://getdeploying.com/dataset/gpu-prices', note: '품절 상품을 뺀 주간 집계 표본' },
-    rows: [
-      { date: '2026-11-23', billing_type: 'on_demand', contract_months: null, min_price: 10000, median_price: 14000, max_price: 36000, provider_median_price: 14000, provider_count: 5, offering_count: 5 },
-      { date: '2026-11-23', billing_type: 'reserved', contract_months: 12, min_price: null, median_price: null, max_price: null, provider_median_price: null, provider_count: 1, offering_count: 1 }] };
-  const { urls, get } = api(response);
-  const data = await get('marketHistory', { gpu_model: 'GB200 NVL72', billing_type: 'all', period_months: 6, currency: 'KRW', region: 'all', provider: 'all', interval: 'week' });
-  assert.equal(urls[0], '/api/v1/prices/market-history?gpu_model=GB200+NVL72&billing_type=all&period_months=6&currency=KRW');
+// 2026-12-09 | 병합된 BE #140(V19) 운영 응답 모양. USD만 있고 source_id가 없다.
+const marketResponse = { gpu_model: 'B300', unit: 'USD/GPU-hour', currency: 'USD', earliest_date: '2025-12-08', latest_date: '2026-11-30',
+  source: { name: 'GetDeploying', license: 'CC BY 4.0', license_url: 'https://creativecommons.org/licenses/by/4.0/',
+    dataset_url: 'https://getdeploying.com/dataset/gpu-prices', note: '품절 상품을 뺀 주간 집계 표본이라 현재 가격(사업자별 최신 관측)과 값이 다를 수 있습니다.' },
+  rows: [
+    { date: '2025-12-08', billing_type: 'on_demand', contract_months: null, min_price: 4.95, median_price: 5.67, max_price: 7.25, provider_median_price: 5.0, provider_count: 3, offering_count: 11 },
+    { date: '2025-12-08', billing_type: 'reserved', contract_months: 12, min_price: 3.1, median_price: 3.4, max_price: 4.0, provider_median_price: null, provider_count: null, offering_count: null },
+    { date: '2025-12-08', billing_type: 'reserved', contract_months: null, min_price: 3.5, median_price: 3.5, max_price: 3.5, provider_median_price: 3.5, provider_count: 1, offering_count: 1 }] };
+
+test('#140 외부 주간 시장 추이: 서버가 받는 쿼리만 보내고 화면 통화는 붙이지 않는다', async () => {
+  const { urls, get } = api(marketResponse);
+  // 원화 화면에서 불러도 currency를 보내지 않는다(보내면 운영 BE가 400 INVALID_INPUT). 응답은 USD 그대로 받는다.
+  const data = await get('marketHistory', { gpu_model: 'B300', billing_type: 'all', period_months: 12, currency: 'KRW', region: 'all', provider: 'all', interval: 'week' });
+  assert.equal(urls[0], '/api/v1/prices/market-history?gpu_model=B300&billing_type=all&period_months=12');
+  assert.equal(data.currency, 'USD');
   assert.equal(data.source.license, 'CC BY 4.0');
-  assert.equal(data.rows.length, 1);
-  assert.equal(data.rows[0].billing_type, 'ON_DEMAND');
-  assert.equal(data.rows[0].provider_median_price, 14000);
-  assert.throws(() => normalizePriceResponse('marketHistory', { ...response, rows: [{ ...response.rows[0], billing_type: 'spot', contract_months: 12 }] }), /형식/);
-  assert.throws(() => normalizePriceResponse('marketHistory', { ...response, source: null }), /형식/);
+  assert.equal(data.source.source_id, null);
+  assert.deepEqual(data.rows.map(row => [row.billing_type, row.reservation_months]), [['ON_DEMAND', null], ['RESERVATION', 12], ['RESERVATION', null]]);
+  assert.equal(data.rows[1].provider_count, null, '사업자 수 null은 모름으로 둔다');
+  assert.equal(data.rows[0].provider_median_price, 5);
+});
+
+test('#140 외부 주간 시장 추이: 원화·빈 가격·잘못된 약정은 형식 오류로 막는다', () => {
+  assert.equal(normalizePriceResponse('marketHistory', marketResponse).rows.length, 3);
+  assert.throws(() => normalizePriceResponse('marketHistory', { ...marketResponse, unit: 'KRW/GPU-hour', currency: 'KRW' }), /형식/);
+  assert.throws(() => normalizePriceResponse('marketHistory', { ...marketResponse, currency: 'KRW' }), /형식/);
+  assert.throws(() => normalizePriceResponse('marketHistory', { ...marketResponse, rows: [{ ...marketResponse.rows[0], median_price: null }] }), /형식/);
+  assert.throws(() => normalizePriceResponse('marketHistory', { ...marketResponse, rows: [{ ...marketResponse.rows[0], min_price: 6 }] }), /형식/);
+  assert.throws(() => normalizePriceResponse('marketHistory', { ...marketResponse, rows: [{ ...marketResponse.rows[0], billing_type: 'spot', contract_months: 12 }] }), /형식/);
+  assert.throws(() => normalizePriceResponse('marketHistory', { ...marketResponse, rows: [marketResponse.rows[0], marketResponse.rows[0]] }), /형식/);
+  assert.throws(() => normalizePriceResponse('marketHistory', { ...marketResponse, source: null }), /형식/);
+  const empty = normalizePriceResponse('marketHistory', { ...marketResponse, earliest_date: null, latest_date: null, rows: [] });
+  assert.deepEqual(empty.rows, []);
+});
+
+test('#140 외부 주간 시장 추이 쿼리: 모델·약정·기간만 만들고 없는 약정은 비운다', () => {
+  assert.deepEqual(marketHistoryQuery('GB200 NVL72', { periodMonths: 6, contractMonths: 12 }),
+    { gpu_model: 'GB200 NVL72', billing_type: 'all', contract_months: 12, period_months: 6 });
+  assert.deepEqual(marketHistoryQuery('H100', { periodMonths: 3, contractMonths: null }),
+    { gpu_model: 'H100', billing_type: 'all', contract_months: null, period_months: 3 });
+  assert.equal(marketHistoryQuery('H100', { contractMonths: 0 }).contract_months, null);
 });
 
 test('데모 모드의 새 조회는 관측을 만들지 않는다', async () => {
   const demo = createPriceApi({ mode: 'demo' });
   assert.deepEqual((await demo('marketHistory', { gpu_model: 'B300', currency: 'USD' })).rows, []);
+  assert.equal((await demo('marketHistory', { gpu_model: 'B300', currency: 'KRW' })).unit, 'USD/GPU-hour', '외부 주간 추이는 데모도 USD만');
   assert.deepEqual((await demo('currencyChecks', { days: 7 })).items, []);
   assert.deepEqual((await demo('fxHistory', { days: 30 })).points, []);
 });
