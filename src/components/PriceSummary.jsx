@@ -1,6 +1,7 @@
 import PricePublicationStatus from './PricePublicationStatus.jsx';
 import CompanionSummary from './CompanionSummary.jsx';
 import { companionSummaryQuery } from '../utils/companionSummary.js';
+import { priceFxBasis } from '../utils/priceFxBasis.js';
 import { priceChange } from '../utils/summaryPresentation.js';
 import './price-improvements.css';
 // # 2026-11-13 | PRICE-001 서버 집계 원본을 유지하고 화면에서만 두 자리로 표시
@@ -36,6 +37,10 @@ export default function PriceSummary({ model, filters, billingType, contractMont
   const state = filterMetadataState.status === 'success' ? priceState : filterMetadataState;
   const summary = state.data;
   const isPreview = priceDataMode === 'demo';
+  const krwSummary = (display.currency === 'KRW' ? state : companionQuery ? companionState : null);
+  const hasKrw = krwSummary?.status === 'success' && Number.isFinite(krwSummary.data?.median);
+  const fxHistory = usePriceData('fxHistory', { days: 90, tz: query.tz || 'UTC' }, { enabled: !isPreview && hasKrw });
+  const fxBasis = hasKrw ? priceFxBasis(krwSummary.data?.snapshot_date, isPreview ? { status: 'unavailable' } : fxHistory) : null;
   // 분포는 요약과 동일한 조건으로 조회. 통계에는 품절도 포함한다.
   const providerState = usePriceData('providers', { ...query, include_unknown_stock: true },
     { enabled: state.status === 'success' && !summary?.empty });
@@ -67,8 +72,8 @@ export default function PriceSummary({ model, filters, billingType, contractMont
     <div className="price-overview-values">
     {display.currency === 'KRW' && !display.storedKrwAvailable
       ? <p className="stored-krw-notice" role="status">원화 미제공<span>현재 가격 응답에 수집 원화가 제공되지 않았어요. 현재 환율로 대신 계산하지 않습니다.</span></p>
-      : <div className="price-overview-dual-values"><AnimatedPriceValues key={JSON.stringify([query, values])} values={values} currency={display.currency} factor={display.factor} />
-        <CompanionSummary currency={companionCurrency} state={companionQuery ? companionState : { status:'unavailable' }} snapshotDate={summary?.snapshot_date} />
+      : <div className="price-overview-dual-values"><AnimatedPriceValues key={JSON.stringify([query, values])} values={values} currency={display.currency} factor={display.factor} fxBasis={fxBasis} />
+        <CompanionSummary currency={companionCurrency} state={companionQuery ? companionState : { status:'unavailable' }} snapshotDate={summary?.snapshot_date} fxBasis={fxBasis} />
         {companionState.status === 'success' && companionQuery && Number.isFinite(companionState.data?.median) && summary?.sample_count != null && companionState.data.sample_count != null
           && summary.sample_count !== companionState.data.sample_count && <span className="price-overview-currency-samples">통화별 유효 표본이 달라요 · {display.currency} {summary.sample_count}개 / {companionCurrency} {companionState.data.sample_count}개</span>}
       </div>}
@@ -102,7 +107,7 @@ export default function PriceSummary({ model, filters, billingType, contractMont
 }
 
 // # 2026-11-20 | 대표 중앙값은 목표 금액의 95%부터 0.5초 동안 도달. 가격 범위는 원본으로 표시
-export function AnimatedPriceValues({ values, currency = 'USD', factor = 1 }) {
+export function AnimatedPriceValues({ values, currency = 'USD', factor = 1, fxBasis }) {
   const element = useRef(null);
   const [progress, setProgress] = useState(0.95);
   useEffect(() => {
@@ -140,7 +145,7 @@ export function AnimatedPriceValues({ values, currency = 'USD', factor = 1 }) {
 
   const [minimum, median, maximum] = values;
   const format = value => formatChartPrice(Number.isFinite(value) ? value * factor : value, currency);
-  return <div ref={element} className="price-overview-prices">
+  return <div ref={element} className="price-overview-prices" title={currency === 'KRW' ? fxBasis : undefined} tabIndex={currency === 'KRW' && fxBasis ? 0 : undefined}>
     <strong className="price-overview-median" aria-label={`중앙값 ${format(median.value)}`}>
       {/* # 2026-11-24 | 숫자 기준선을 유지하면서 대표 가격의 의미를 작게 표시 */}
       <span className="price-overview-median-label" aria-hidden="true">중앙값</span>

@@ -25,3 +25,13 @@ test('서버 원화 금액을 원 단위로 표시하고 달러·결측·0원·�
   assert.match(render({currency:'KRW',state:{status:'error',retry:()=>{}}}),/다시 시도/);
   assert.match(render({currency:'KRW',state:{status:'unavailable'}}),/가격 범위를 해제/);
 });
+test('환율 기준일 안내는 원화 금액의 hover 도움말에만 둔다', () => {
+  const state={status:'success',data:{median:13744.25,min:8000,max:25000}};
+  const fxBasis='최근 수집 환율 · 2026.12.08 기준';
+  const html=render({currency:'KRW',state,fxBasis});
+  assert.match(html,/title="최근 수집 환율 · 2026.12.08 기준"/);
+  assert.match(html,/tabindex="0"/);
+  assert.doesNotMatch(html,/>최근 수집 환율/);
+  assert.doesNotMatch(render({currency:'USD',state,fxBasis}),/title=|tabindex=/);
+  assert.doesNotMatch(render({currency:'KRW',state:{status:'error',retry:()=>{}},fxBasis}),/title=|tabindex=/);
+});
