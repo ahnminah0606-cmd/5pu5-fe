@@ -5,7 +5,7 @@ import { useNewsFeed } from '../hooks/useNewsFeed.jsx';
 import { useChartCurrency } from './ChartCurrencyToggle.jsx';
 import { formatChartPrice } from '../utils/chartCurrency.js';
 import { configurationPrice } from '../utils/priceCurrency.js';
-import { filterNews } from '../services/newsArticles.js';
+import { compareNewsByDate, filterNews, newsDateLabel, newsDateValue } from '../services/newsArticles.js';
 import PriceDataState from './PriceDataState.jsx';
 import './product-search-results.css';
 
@@ -16,7 +16,7 @@ export default function ProductSearchResults({ model, models, favorites, onSearc
   const summary = usePriceData('summary', { gpu_model: model, region: 'all', billing_type: 'on_demand' });
   const providers = usePriceData('providers', { gpu_model: model, region: 'all', billing_type: 'all', include_unknown_stock: true });
   const { articles, failed, markRead } = useNewsFeed();
-  const news = filterNews(articles ?? [], { model }).sort((a, b) => b.date.localeCompare(a.date));
+  const news = filterNews(articles ?? [], { model }).sort(compareNewsByDate);
   const saved = favorites.filter(item => item.model === model);
   const price = value => formatChartPrice(value, display.currency);
   function submit(event) {
@@ -75,8 +75,8 @@ export default function ProductSearchResults({ model, models, favorites, onSearc
           {articles === null ? <p role="status" className="product-result-description">{failed ? '관련 기사를 불러오지 못했어요.' : '관련 기사를 찾고 있어요.'}</p>
             : news.length ? <div className="product-result-news-list">{news.map(article => <article key={article.id}>
               {article.image?.src && <img src={article.image.src} alt={article.image.alt || ''} loading="lazy" onError={event => { event.currentTarget.hidden = true; }} />}
-              <div><p>{article.source}<time dateTime={article.date}>{article.date.replaceAll('-', '.')}</time></p>
-                <h3><a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => markRead(article.id)}>{article.title}</a></h3><span>{article.summary}</span></div>
+              <div><p>{article.source}<time dateTime={newsDateValue(article)}>{newsDateLabel(article)}</time></p>
+                <h3><a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => markRead(article.id)}>{article.title}</a></h3>{article.summary && <span>{article.summary}</span>}</div>
             </article>)}</div> : <p className="product-result-description">등록된 {model} 관련 기사가 아직 없어요.</p>}
           <button type="button" className="product-result-link" onClick={onNews}>관련 뉴스 페이지 보기</button>
         </section>

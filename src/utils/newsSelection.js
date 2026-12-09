@@ -11,6 +11,7 @@ export function newsSelectionText(articles, limit = 2800) {
       article.model && `관련 GPU: ${article.model}`,
       article.source && `출처: ${article.source}`,
       article.date && `발행일: ${article.date}`,
+      !article.date && article.seenDate && `수집일: ${article.seenDate} (발행일 미확인)`,
       article.url && /^https?:\/\//.test(article.url) && `원문 링크: ${article.url}`,
       article.summary && `기사 요약: ${article.summary}`].filter(Boolean);
     const block = lines.join('\n');

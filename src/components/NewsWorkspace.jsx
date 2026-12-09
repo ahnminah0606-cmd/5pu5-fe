@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import { useNewsFeed } from '../hooks/useNewsFeed.jsx';
-import { filterNews, isRecentNewsDate } from '../services/newsArticles.js';
+import { compareNewsByDate, filterNews, isRecentNewsDate, newsDateLabel, newsDateValue } from '../services/newsArticles.js';
 import { GPU_MODELS } from '../utils/gpuModels.js';
 import './news.css';
 
 function ArticleMeta({ article }) {
   return <div className="news-article-meta">
-    <strong>{article.model}</strong><span>{article.source}</span>
-    <time dateTime={article.date}>{article.date.replaceAll('-', '.')}</time>
+    {article.model && <strong>{article.model}</strong>}<span>{article.source}</span>
+    <time dateTime={newsDateValue(article)}>{newsDateLabel(article)}</time>
   </div>;
 }
 
@@ -17,12 +17,12 @@ function Article({ article, lead, compact = false, markRead, onImageError }) {
   const image = article.image;
   const showImage = lead && !compact && typeof image?.src === 'string' && image.src && failedSrc !== image.src;
   const Heading = lead || compact ? 'h2' : 'h3';
-  return <article className={compact ? 'news-product-row' : lead ? 'news-magazine-lead' : 'news-magazine-story'} data-photo={Boolean(showImage)} data-agent-news={JSON.stringify({ id: article.id, title: article.title, model: article.model, source: article.source, date: article.date, url: article.url, summary: article.summary })}>
+  return <article className={compact ? 'news-product-row' : lead ? 'news-magazine-lead' : 'news-magazine-story'} data-photo={Boolean(showImage)} data-agent-news={JSON.stringify({ id: article.id, title: article.title, model: article.model, source: article.source, date: article.date, seenDate: article.seenDate, url: article.url, summary: article.summary })}>
     <div>
       {lead && <p className="news-section-label">주요 기사</p>}
       {!lead && <ArticleMeta article={article} />}
       <Heading><a draggable={false} href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => markRead(article.id)}>{article.title}</a></Heading>
-      {lead && <><p className="news-lead-summary">{article.summary}</p><ArticleMeta article={article} /></>}
+      {lead && <>{article.summary && <p className="news-lead-summary">{article.summary}</p>}<ArticleMeta article={article} /></>}
     </div>
     {showImage && <figure>
       <img src={image.src} alt={image.alt || ''} loading={lead ? 'eager' : 'lazy'} onError={() => { setFailedSrc(image.src); onImageError?.(image.src); }} />
@@ -36,8 +36,7 @@ export default function NewsWorkspace({ initialModel = 'all' }) {
   const [query, setQuery] = useState('');
   const [failedImages, setFailedImages] = useState(() => new Set());
   const { articles, markRead, failed } = useNewsFeed();
-  const matches = filterNews(articles ?? [], { model, query })
-    .sort((first, second) => second.date.localeCompare(first.date));
+  const matches = filterNews(articles ?? [], { model, query }).sort(compareNewsByDate);
   const lead = model === 'all' ? matches.find(article => isRecentNewsDate(article.date)
     && typeof article.image?.src === 'string'
     && article.image.src.trim() && !failedImages.has(article.image.src)) : null;
@@ -45,7 +44,7 @@ export default function NewsWorkspace({ initialModel = 'all' }) {
     setFailedImages(previous => new Set([...previous, src]));
   }
   const others = matches.filter(article => article !== lead);
-  const models = [...new Set([...GPU_MODELS, ...(articles ?? []).map(article => article.model)])];
+  const models = [...new Set([...GPU_MODELS, ...(articles ?? []).flatMap(article => article.models)])];
   return <section className="news-workspace news-magazine" aria-labelledby="news-workspace-title">
     <header className="news-magazine-heading">
       <h1 id="news-workspace-title">GPU 뉴스</h1>

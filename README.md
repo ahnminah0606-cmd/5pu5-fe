@@ -31,6 +31,7 @@ VITE_AGENT_ENDPOINT=/ai-api/api/v1/chat/stream
 
 - 가격: `/price-api`를 제거해 지정한 BE로 전달합니다. 기본 대상은 8080이며 별도 검증 서버가 8081이면 FE 프록시 대상만 맞춥니다.
 - Agent: `/ai-api`를 제거해 로컬 8000으로 전달합니다. 실제 요청은 `POST /api/v1/chat/stream`, 본문은 `message`만 사용합니다.
+- 뉴스: `VITE_NEWS_DATA_MODE`를 비우면 가격 모드를 따릅니다. api이면 BE `GET /api/v1/news?limit=50`(가격 API 주소에서 `/prices`를 뗀 곳), demo이면 `public/news-articles.json` 예시 기사를 읽습니다. 뉴스만 실제로 보려면 `VITE_NEWS_DATA_MODE=api`와 `VITE_API_PROXY_TARGET`을 BE 주소로 둡니다.
 - API 모드에서 오류가 나도 데모 답변·가격으로 대체하지 않습니다. 가격 모드 기본값은 demo이며 채팅은 명시적 모드 또는 endpoint 유무로 선택합니다.
 - Vite 프록시는 개발 서버 전용입니다. 공개 연결에는 HTTPS API·배포 프록시·CORS 확인이 필요하며 localhost를 배포 주소로 쓰지 않습니다.
 - `VITE_` 값은 공개됩니다. DB 비밀번호·서버 API 키를 넣지 않습니다. 백엔드·AI 서버의 코드·환경변수는 각 담당자가 관리합니다.

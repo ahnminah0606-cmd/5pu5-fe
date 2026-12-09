@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { useNewsFeed } from '../hooks/useNewsFeed.jsx';
+import { newsDateLabel } from '../services/newsArticles.js';
 import './news-bell.css';
 
 export default function NewsBell() {
@@ -37,7 +38,7 @@ export default function NewsBell() {
       <h2>뉴스 알림</h2>
       {unread.length ? <ul>{unread.map(article => <li key={article.id}>
         <a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => { toggle.current.focus(); markRead(article.id); }}>
-          <strong>{article.title}</strong><small>{article.source} · {article.date.replaceAll('-', '.')}</small>
+          <strong>{article.title}</strong><small>{article.source} · {newsDateLabel(article)}</small>
         </a>
       </li>)}</ul> : <p>{articles === null ? (failed ? '뉴스를 불러오지 못했어요.' : '뉴스를 불러오는 중이에요.') : '새 기사가 없어요.'}</p>}
       <a className="news-bell-all" href="#gpu-news" onClick={() => setOpen(false)}>전체 뉴스 보기</a>

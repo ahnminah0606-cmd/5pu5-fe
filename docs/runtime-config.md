@@ -31,6 +31,10 @@ GitHub Actions CI·ECR 발행·infra PR 생성은 main에서 받은 원본을 �
 
 Docker 빌드는 `nginxinc/nginx-unprivileged:stable-alpine` 메타데이터를 Docker Hub에서 받는 단계의 DeadlineExceeded로 중단됐다. Dockerfile 빌드 단계나 앱 컴파일 실패는 아니지만 최종 이미지 검증은 완료하지 못했다. GitHub Actions의 Linux 이미지 빌드 결과를 점검해야 한다.
 
+## 2026-12-09 GPU 뉴스 BE 연동
+
+선택 키 `newsDataMode`(`api`/`demo`)와 `newsApiBaseUrl`을 추가했다. 둘 다 생략하면 뉴스는 `priceDataMode`를 따르고 주소는 `priceApiBaseUrl`에서 `/prices`를 뗀 값(없으면 `/api/v1`)을 쓴다. 지금 infra 설정(`priceDataMode: "api"`, `priceApiBaseUrl: "/api/v1/prices"`)이면 추가 키 없이 `GET /api/v1/news?limit=50`을 호출한다. 공개 데모처럼 가격이 demo이면 예시 기사 파일을 그대로 쓴다. API가 실패해도 예시 기사로 바꾸지 않는다.
+
 ## 2026-12-08 뉴짭2 UI 운영 반영
 
 운영 AI 이미지 `afdaf0a`의 ChatRequest에는 `view_context`가 없고 모르는 필드를 거부한다. FE는 `agentWorkspaceEnabled`를 기본 `"false"`로 두어 기존 질문·대화 ID·새 대화 요청만 보낸다. 화면은 최신 UI를 사용하며 기본 채팅을 유지한다. AI `feat/85` dfbc877 이후 계약을 지원하는 버전이 실제 배포된 뒤 infra 런타임 설정에 `"agentWorkspaceEnabled": "true"`를 추가하면 화면 상태 전달·AI 화면 동작 연결을 사용할 수 있다. 데모의 `agentDemoWorkspace`와는 별도이며 인증·가격·원가 API 설정은 바꾸지 않는다.
