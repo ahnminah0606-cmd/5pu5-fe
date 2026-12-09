@@ -16,11 +16,13 @@ import { selectedReservedTerm, validContractMonths } from '../utils/contractTerm
 const resources = { summary: 'summary', history: 'history', providers: 'providers', offering: 'offerings', filters: 'filters', models: 'models', changes: 'changes', publicationStatus: 'publication-status', collectionStatus: 'collection-status',
   // 2026-12-08 | BE #124 외부 주간 시장 추이, #123 통화 점검·환율 추이(환율은 /prices 밖 /fx 경로)
   marketHistory: 'market-history', currencyChecks: 'currency-checks', fxHistory: 'fx/usd-krw/history' };
-// 가격 통화가 없는 응답(요청에 currency를 붙이지 않고 응답 통화도 검사하지 않음)
-export const currencylessPriceResources = Object.freeze(['models', 'collectionStatus', 'currencyChecks', 'fxHistory']);
+// 가격 통화가 없거나 정해진 응답(요청에 currency를 붙이지 않고 화면 통화와 비교하지 않음)
+// 2026-12-09 | 외부 주간 시장 추이(BE #140, V19)는 USD만 준다. 통화는 응답 검사에서 USD로 확인한다.
+export const currencylessPriceResources = Object.freeze(['models', 'collectionStatus', 'currencyChecks', 'fxHistory', 'marketHistory']);
 // 서버가 모르는 쿼리를 400으로 거부하는 조회는 보낼 키만 고른다.
+// 2026-12-09 | /market-history는 currency를 보내면 400 INVALID_INPUT이다(운영 확인).
 const allowedQuery = { currencyChecks: ['days'], fxHistory: ['days', 'tz'],
-  marketHistory: ['gpu_model', 'billing_type', 'contract_months', 'period_months', 'from', 'to', 'currency'] };
+  marketHistory: ['gpu_model', 'billing_type', 'contract_months', 'period_months', 'from', 'to'] };
 const isoTime = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
 const isoDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value));
 const nullableFinite = value => value === null || (typeof value === 'number' && Number.isFinite(value));
@@ -196,22 +198,23 @@ export function normalizePriceResponse(resource, data) {
     return { ...(data.currency ? { currency:data.currency } : {}), ...(data.cause ? { cause:data.cause } : {}), unit: data.unit, changes: [...data.changes].sort((a, b) => Date.parse(b.changed_at) - Date.parse(a.changed_at)) };
   }
   // 2026-12-08 | BE #124: 외부 데이터셋(GetDeploying 주간 집계). 우리 수집 추이와 표본이 달라 별도 선으로만 그리고 출처를 표기한다.
+  // 2026-12-09 | 병합된 BE #140(V19) 계약: USD만, 최저·중앙·최고는 항상 숫자, 사업자 중앙값·사업자 수·상품 수는 null일 수 있다.
   if (resource === 'marketHistory') {
-    if (!['USD/GPU-hour', 'KRW/GPU-hour'].includes(data.unit) || !Array.isArray(data.rows) || typeof data.gpu_model !== 'string'
+    if (data.unit !== 'USD/GPU-hour' || priceCurrency(data) !== 'USD' || !Array.isArray(data.rows) || typeof data.gpu_model !== 'string'
       || ![data.earliest_date, data.latest_date].every(value => value === null || isoDate(value))) return invalid();
     const source = data.source;
     if (!source || typeof source.name !== 'string' || !source.name.trim() || typeof source.license !== 'string') return invalid();
     const types = { on_demand: 'ON_DEMAND', spot: 'SPOT', reserved: 'RESERVATION' };
+    const amount = value => value !== null && price(value);
+    const nullableCount = value => value === null || count(value);
     const rows = data.rows.map(row => {
       if (!row || !isoDate(row.date) || !types[row.billing_type]
-        || ![row.min_price, row.median_price, row.max_price, row.provider_median_price].every(price)
-        || !count(row.provider_count) || !count(row.offering_count)
+        || ![row.min_price, row.median_price, row.max_price].every(amount) || !price(row.provider_median_price)
+        || !nullableCount(row.provider_count) || !nullableCount(row.offering_count)
+        || row.min_price > row.median_price || row.median_price > row.max_price
         || (row.contract_months !== null && (row.billing_type !== 'reserved' || !validContractMonths(row.contract_months)))) return invalid();
-      // 원화 환율을 아직 받지 못한 주는 가격이 null이다. 공백으로 두고 선을 잇지 않는다.
-      if (row.median_price === null) return null;
-      if (row.min_price === null || row.max_price === null || row.min_price > row.median_price || row.median_price > row.max_price) return invalid();
       return { ...row, billing_type: types[row.billing_type], reservation_months: row.contract_months ?? null };
-    }).filter(Boolean);
+    });
     const ids = rows.map(row => `${row.date}:${row.billing_type}:${row.reservation_months}`);
     if (new Set(ids).size !== ids.length) return invalid();
     return { gpu_model: data.gpu_model, unit: data.unit, currency: priceCurrency(data), earliest_date: data.earliest_date, latest_date: data.latest_date, rows,
@@ -273,7 +276,7 @@ export function normalizePriceResponse(resource, data) {
 // # 2026-11-09 | 데모는 기존 고정값을 반환. API 오류 시 대체값으로 사용하지 않음
 function demoResponse(resource, query) {
   // 2026-12-08 | 새 BE 조회도 데모에서는 관측을 만들지 않는다(빈 목록).
-  if (resource === 'marketHistory') return { gpu_model: query.gpu_model, unit: `${query.currency || 'USD'}/GPU-hour`, currency: query.currency || 'USD',
+  if (resource === 'marketHistory') return { gpu_model: query.gpu_model, unit: 'USD/GPU-hour', currency: 'USD',
     source: null, earliest_date: null, latest_date: null, rows: [] };
   if (resource === 'currencyChecks') return { checked_at: null, days: Number(query.days) || 7, warning_count: 0, info_count: 0, items: [] };
   if (resource === 'fxHistory') return { pair: 'USD/KRW', days: Number(query.days) || 90, tz: query.tz || 'UTC', points: [] };
@@ -433,4 +436,11 @@ export function providerPriceQuery(model, filters = {}, billingType = 'all', hid
   return { ...priceFilterQuery(model, filters), billing_type: billingType,
     contract_months: ['all', 'reserved'].includes(billingType) && validContractMonths(months) ? months : null,
     include_unknown_stock: !hideUnknown };
+}
+
+// 2026-12-09 | 외부 주간 시장 추이(BE #140). 국가·사업자·범위·통화 필터는 서버가 받지 않으므로 모델·약정·기간만 보낸다.
+// period_months는 서버 기준 1·3·6·12·24이고 생략하면 6개월이다. 약정 개월 수는 Reserved 행에만 걸린다.
+export function marketHistoryQuery(model, { periodMonths = null, contractMonths = null } = {}) {
+  return { gpu_model: model, billing_type: 'all', contract_months: validContractMonths(contractMonths) ? contractMonths : null,
+    period_months: periodMonths };
 }

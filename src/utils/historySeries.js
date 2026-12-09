@@ -10,3 +10,13 @@ export function historySeries(kinds, rows) {
       rows: matching.filter(row => row.reservation_months === term).sort((a, b) => a.date.localeCompare(b.date)) }));
   });
 }
+
+// 2026-12-09 | 외부 주간 시장 추이(BE #140)를 그래프 선으로 바꾼다. 우리 수집 선과 섞지 않도록 id·external·출처를 붙인다.
+// 화면 표시 여부(범례 켜기·끄기)와 원화 화면 처리는 그리는 쪽이 정한다. 값은 USD 그대로 두고 환산하지 않는다.
+export function marketHistorySeries(kinds, data, contractMonths = null) {
+  if (!data?.source || !Array.isArray(data.rows)) return [];
+  const rows = data.rows.filter(row => row.billing_type !== 'RESERVATION' || contractMonths == null || row.reservation_months === contractMonths);
+  return historySeries(kinds, rows).filter(line => line.rows.length).map(line => ({ ...line, id: `external:${line.id}`,
+    label: `${data.source.name} 주간 · ${line.label}`, external: true, interval: 'weekly', currency: data.currency, source: data.source,
+    latestDate: data.latest_date }));
+}
