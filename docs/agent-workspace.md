@@ -93,7 +93,8 @@ useWorkspaceSource('cost', { order: 20,
 3. 등록한 동작은 다음 질문부터 capabilities에 자동으로 실립니다.
 
 다음 동작은 아직 알리지 않습니다.
-- `preview_document`, `open_draft`: 보고서·초안 화면이 없음. 검사 함수는 `actionParsers`에 이미 있음
+- `preview_document`: 견적 화면에 고객 조건을 채우는 미저장 초안을 연결했다. 원가 계산 당시 환율을 쓰며 설비 장수와 저장된 견적은 바꾸지 않는다. 보고서는 여전히 미지원이다.
+- `open_draft`: 서버 초안 ID를 여는 기능은 미연결이다.
 - `report` 화면
 - `visible_summary`, `drafts`
 

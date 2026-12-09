@@ -149,7 +149,7 @@ export default function SelectionAgentMenu({ onAsk, rootId = 'workspace-prices' 
       const target=event.target instanceof Element?event.target:event.target?.parentElement;
       if(panel.current?.contains(target))return;
       suppressRowClick = false;
-      const selectionButton = target?.closest('.comparison-product-detail,.comparison-provider-toggle,.home-model-quote,[data-agent-news] a');
+      const selectionButton = target?.closest('.comparison-product-detail,.comparison-provider-toggle,.home-model-quote,.favorite-product-select,.favorite-product-shortcut,[data-agent-news] a');
       if(!target?.closest('.gpu-preview-shell')||(target.closest(interactive) && !selectionButton)){cancel();return;}
       cancel();
       const articleLink = target?.closest('[data-agent-news] a');
@@ -206,7 +206,7 @@ export default function SelectionAgentMenu({ onAsk, rootId = 'workspace-prices' 
       </div>
     </div>}
     {menu&&<div ref={panel} className="selection-agent-menu" role="menu" aria-label="오푸냥이에게 물어보기" style={{left:menu.x,top:menu.y}}>
-      <button type="button" role="menuitem" disabled={!text} onClick={()=>{const selected=textRef.current,sector=sectorRef.current,offeringKeys=offeringsRef.current,models=modelsRef.current;cancel();onAsk(selected,{sector,offeringKeys,models});}}><img className="selection-agent-mascot" src="/assets/story/mascot.svg" width="22" height="22" alt="" draggable="false"/><span>오푸냥이에게 물어보기</span></button>
+      <button type="button" role="menuitem" disabled={!text} onClick={()=>{const selected=textRef.current,sector=sectorRef.current,offeringKeys=offeringsRef.current,models=modelsRef.current;cancel();onAsk(selected,{sector,offeringKeys,models,...(['workspace-favorites','workspace-comparison'].includes(rootId) ? {currency:'USD'} : {})});}}><img className="selection-agent-mascot" src="/assets/story/mascot.svg" width="22" height="22" alt="" draggable="false"/><span>오푸냥이에게 물어보기</span></button>
       <button type="button" role="menuitem" disabled={!text} onClick={copyText}><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>글씨 복사</span></button>
       {!text&&<small>텍스트가 있는 영역을 선택해 주세요.</small>}
     </div>}

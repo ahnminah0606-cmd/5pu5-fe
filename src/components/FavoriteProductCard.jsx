@@ -11,7 +11,7 @@ export default function FavoriteProductCard({ item, data, loading, selected, onT
   const months = (data || item).contract_months;
   const memory = (data || item).memory_gb_per_gpu;
   const stock = data ? ({ in_stock:'재고 있음', out_of_stock:'품절', preorder:'예약 판매', waitlist:'대기', unknown:'미확인' }[data.availability] || '미확인') : loading ? '확인 중' : '확인 불가';
-  return <div className="favorite-selectable-product favorite-product-card" data-comparison-selected={selected ? 'true' : 'false'}>
+  return <div className="favorite-selectable-product favorite-product-card" data-agent-model={item.model} data-workspace-sector="offers" data-workspace-offering={JSON.stringify([item.model, item.id])} data-comparison-selected={selected ? 'true' : 'false'}>
     {onToggle && <button type="button" className="favorite-product-select" aria-label={`${label} 비교 선택`} aria-pressed={selected} aria-describedby={comparisonHelpId} onClick={onToggle} />}
     <div className="favorite-side-product-heading"><ProviderLogo id={item.providerId} name={item.providerName} logo={logo}/>
       <div>{picker && <button type="button" className="picker-product-name" aria-label={`${label} 상품 상세 바로가기`} aria-controls={detailControls} onClick={onOpen}>{item.providerName}</button>}{!picker && <strong>{item.providerName}{selected && <svg className="favorite-product-check" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 10 4 4 8-8" /></svg>}</strong>}<span>{offeringName(item.name,item.model,item.gpu_count)}</span></div>

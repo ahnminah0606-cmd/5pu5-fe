@@ -1324,3 +1324,10 @@ html {
 
 /* 모델 필터가 열렸을 때는 계산 결과·Agent 사이드 패널보다 앞에 표시 */
 .gpu-preview-shell > .gpu-navigation:has(.gpu-hover-panel){z-index:90}
+
+.market-history-external { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; margin: 8px 0 12px; color: var(--theme-secondary); font-size: 12px; line-height: 1.5; }
+.market-history-external label { display: flex; align-items: center; gap: 6px; flex: none; color: var(--theme-text); font-size: 13px; }
+.market-history-external > span { flex: 1; }
+.market-history-external > span > span { display: block; }
+.market-history-external a, .market-history-external button { color: var(--theme-accent, #3165f5); }
+.market-history-external button { background: transparent; border: 0; cursor: pointer; text-decoration: underline; }

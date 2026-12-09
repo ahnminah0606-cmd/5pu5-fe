@@ -39,6 +39,7 @@ export default function QuoteWorkspace({ active = true, request, onRequestHandle
   const [editor, setEditor] = useState(null);
   const [revision, setRevision] = useState(0), [detailRevision, setDetailRevision] = useState(0);
   const [notice, setNotice] = useState('');
+  useEffect(() => { setEditor(null); setSelectedId(null); setNotice(''); }, [session.revision]);
   useEffect(() => { if (!notice) return undefined; const timer = setTimeout(() => setNotice(''), 6000); return () => clearTimeout(timer); }, [notice]);
   // 편집기를 열거나 저장한 뒤에는 본문 첫머리로 올려 새 화면의 시작을 보여 준다.
   // 문서 전체가 부드러운 스크롤이라, 긴 편집기가 짧은 상세로 바뀌는 동안 이동이 끊기지 않게 즉시 옮긴다.
@@ -48,7 +49,11 @@ export default function QuoteWorkspace({ active = true, request, onRequestHandle
   // 원가 화면에서 넘어온 요청: 그 원가 기록 하나를 품목으로 넣은 새 견적을 연다.
   useEffect(() => {
     if (!request || !ready || !active) return;
-    if (request.kind === 'create') {
+    if (request.kind === 'preview') {
+      setSelectedId(null);
+      setEditor({ mode: 'create', key: `preview-${request.id}`, draft: request.draft });
+      toTop();
+    } else if (request.kind === 'create') {
       const calculation = request.calculation;
       setEditor({ mode: 'create', key: `create-${request.id}`, draft: emptyDraft({ lines: [emptyLine({ calculationId: String(calculation.calculation_id),
         unitPrice: priceInput(calculation.selected_price_krw ?? calculation.recommended_price_krw) })] }) });

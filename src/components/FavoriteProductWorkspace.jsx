@@ -1,3 +1,5 @@
+import { useWorkspaceSource } from '../hooks/useWorkspaceBridge.js';
+import { fixedUsdGpuHour } from '../utils/workspaceContract.js';
 import usePriceData from '../hooks/usePriceData.js';
 import PriceDataState from './PriceDataState.jsx';
 import ProviderLogo from './ProviderLogo.jsx';
@@ -11,7 +13,10 @@ const stocks = { in_stock: '재고 있음', out_of_stock: '품절', preorder: '�
 export default function FavoriteProductWorkspace({ item, selected, onToggleComparison, onCompare, notice }) {
   const state = usePriceData('offering', { gpu_model: item.model, offering_id: item.id });
   const data = state.status === 'success' ? state.data : null;
-  return <section className="favorite-product-workspace" aria-labelledby="favorite-product-title">
+  useWorkspaceSource('detail-price', { order: 15, read: base => base?.page !== 'comparison' ? null : ({
+    offerings: [{ item, selected, fixedUsdGpuHour: fixedUsdGpuHour(data) }], busy: state.status === 'loading',
+  }) });
+  return <section data-agent-model={item.model} data-workspace-sector="offers" data-workspace-offering={JSON.stringify([item.model, item.id])} className="favorite-product-workspace" aria-labelledby="favorite-product-title">
     <p className="favorite-product-eyebrow">상품 상세</p>
     <div className="favorite-product-hero"><div className="favorite-product-logo"><ProviderLogo id={item.providerId} name={item.providerName}/></div><div>
       <p className="favorite-product-provider">{item.providerName}</p>

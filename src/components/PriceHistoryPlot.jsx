@@ -86,7 +86,7 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
   const x = date => plot.left + (timestamp(date) - start) / Math.max(1, end - start) * plot.width;
   const y = value => plot.top + plot.height * (1 - value / ceiling);
   const currentX = offer => viewWidth - 10 - currentOffers.filter(item => item.price === offer.price).findIndex(item => item.id === offer.id) % 3 * 8;
-  const path = data => historyPath(data, x, y, interval);
+  const path = line => historyPath(line.rows, x, y, line.interval || interval);
   const market = filtered.filter(line => !line.favorite);
   const favorites = filtered.filter(line => line.favorite);
   const marketDates = [...new Set(market.flatMap(line => line.rows.map(row => row.date)))].sort();
@@ -113,20 +113,20 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
     id: labelId(line, label, row), text: `${label} ${format(row.median_price)}`, x: x(row.date), y: y(row.median_price) + offset, anchor: anchorFor(row),
   }))), { scale: fontScale * 1.2, bottom: Math.min(plotBottom + 22, viewHeight - 40) });
   const renderLayer = lines => <>
-    {lines.map(line => <g key={line.id} data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
+    {lines.map(line => <g key={line.id} opacity={line.external ? .55 : undefined} data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
       {connectGaps && historyGaps(line.rows,interval).map((gap,index) => <g key={`${gap.before.date}:${gap.after.date}`} data-history-gap={index}
         role="img" tabIndex="0" aria-label={`${line.label} · ${gap.firstMissing}~${gap.lastMissing} 관측 없음 · 점선 연결`}
         onFocus={event=>setTooltip({offer:line.offer,gap,position:focusPosition(event),anchor:event.currentTarget})} onBlur={()=>setTooltip(null)}>
         <path d={`M${x(gap.before.date)},${y(gap.before.median_price)} L${x(gap.after.date)},${y(gap.after.median_price)}`} fill="none" stroke={line.color} strokeWidth="1.6" strokeDasharray="3 5" strokeLinecap="round" opacity=".55" pointerEvents="none" />
         <path d={`M${x(gap.before.date)},${y(gap.before.median_price)} L${x(gap.after.date)},${y(gap.after.median_price)}`} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke" />
       </g>)}
-      <path data-series-id={line.id} aria-label={line.label} d={path(line.rows)} fill="none" stroke={line.color} strokeWidth={line.favorite ? '2.2' : '2.6'} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={historyLineDash(line)} />
-      {line.favorite && <path d={path(line.rows)} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke" />}
+      <path data-series-id={line.id} aria-label={line.label} d={path(line)} fill="none" stroke={line.color} strokeWidth={line.favorite ? '2.2' : '2.6'} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={historyLineDash(line)} />
+      {line.favorite && <path d={path(line)} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke" />}
     </g>)}
     {entered && <g className="market-history-annotations">
       {lines.filter(line => line.rows.length).map(line => {
         const points = extrema(line);
-        return <g key={line.id} className="market-history-extrema" data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
+        return <g key={line.id} className="market-history-extrema" opacity={line.external ? .55 : undefined} data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
           {points.map(({ row, label, offset }) => <g key={`${label}:${row.date}`}>
             <circle cx={x(row.date)} cy={y(row.median_price)} r={line.favorite ? '3' : '4'} fill={line.color} stroke="#fff" strokeWidth="2"><title>{line.label} · {label} {format(row.median_price)}</title></circle>
 
@@ -141,7 +141,7 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
     '--history-current-font-size': `${12 * fontScale}px`,
   }}>
     <svg className="market-history-svg" viewBox={`0 0 ${viewWidth} ${viewHeight}`} data-agent-chart={JSON.stringify({ type:'history',title:description,currency,interval,timeZone,months,
-      series:filtered.map(line=>({label:line.label,rows:line.rows.map(row=>({date:row.date,median_price:row.median_price,x:x(row.date)/viewWidth})),
+      series:filtered.map(line=>({label:line.label,...(line.external ? { external:true, interval:line.interval, source:line.source } : {}),rows:line.rows.map(row=>({date:row.date,median_price:row.median_price,x:x(row.date)/viewWidth})),
         ...(connectGaps?{gaps:historyGaps(line.rows,interval).map(gap=>({from:gap.firstMissing,to:gap.lastMissing,x1:x(gap.before.date)/viewWidth,x2:x(gap.after.date)/viewWidth}))}:{})})),
       currentOffers:currentOffers.map(offer=>({label:offer.aggregate==='provider'?`${offer.providerName} 현재 중앙값`:`${offer.providerName} ${offer.productName}`,price:offer.price,x:currentX(offer)/viewWidth})) })} role={currentOffers.length ? 'group' : 'img'} aria-label={description} aria-description="좌우 방향키로 날짜 탐색" tabIndex={marketDates.length ? 0 : undefined}
       onKeyDown={event => {

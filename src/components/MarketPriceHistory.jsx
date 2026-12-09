@@ -1,6 +1,7 @@
 // # 2026-11-16 | 기존 시장 선 + 상품별 주간 관측 + 별도 현재 단가 점. 위치 고정
 import { useEffect, useState } from 'react';
 import { useChartCurrency } from './ChartCurrencyToggle.jsx';
+import useMarketHistory from '../hooks/useMarketHistory.js';
 import usePriceData from '../hooks/usePriceData.js';
 import useFavoriteGraphColors from '../hooks/useFavoriteGraphColors.js';
 import useFavoriteHistory from '../hooks/useFavoriteHistory.js';
@@ -9,7 +10,7 @@ import { priceDataMode, priceFilterQuery } from '../services/priceApi.js';
 import { historyCadence } from '../utils/historyCadence.js';
 import PriceDataState from './PriceDataState.jsx';
 import PriceHistoryPlot from './PriceHistoryPlot.jsx';
-import { historySeries } from '../utils/historySeries.js';
+import { historySeries, marketHistorySeries } from '../utils/historySeries.js';
 import { selectedReservedTerm, contractTermLabel } from '../utils/contractTerms.js';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.jsx';
 import { Button } from './ui/button.jsx';
@@ -30,6 +31,10 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const selectedTerm = selectedReservedTerm(terms, term, true);
   useEffect(() => { onPeriodChange?.({ months, contractMonths:selectedTerm }); },[months,selectedTerm,onPeriodChange]);
   const [visible, setVisible] = useState({ ON_DEMAND: true, SPOT: true, RESERVATION: true });
+  const [showExternal, setShowExternal] = useState(true);
+  const externalState = useMarketHistory(model, { periodMonths: months, contractMonths: selectedTerm, enabled: priceDataMode === 'api' && display.currency === 'USD' && showExternal });
+  const external = display.currency === 'USD' && externalState.status === 'success' ? externalState.data : null;
+  const externalSeries = marketHistorySeries(kinds, external, selectedTerm);
   const [showFavorites, setShowFavorites] = useState(false);
   const [replay, setReplay] = useState(0);
   const allFavorites = favoriteOfferings?.favorites || [];
@@ -52,11 +57,11 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const historyTargets = favoriteHistoryTargets(favorites, model, hues, providerState.status === 'success' ? providerState.data : [], favoriteOfferings?.detailsState?.results);
   const favoriteHistoryState = useFavoriteHistory(historyTargets, query, metadataReady && favorites.length > 0);
   const axisFavoriteSeries = favoriteHistorySeries(historyTargets, favoriteHistoryState.results);
-  const axisSeries = [...marketSeries, ...axisFavoriteSeries];
+  const axisSeries = [...marketSeries, ...(showExternal ? externalSeries : []), ...axisFavoriteSeries];
   const currentOffers = showFavorites ? axisCurrentOffers.filter(offer => visible[offer.key] !== false) : [];
   const offers = currentOffers;
   const favoriteSeries = showFavorites ? axisFavoriteSeries.filter(line => visible[line.key] !== false) : [];
-  const series = [...marketSeries.filter(line => visible[line.key]), ...favoriteSeries];
+  const series = [...(showExternal ? externalSeries.filter(line => visible[line.key]) : []), ...marketSeries.filter(line => visible[line.key]), ...favoriteSeries];
   const overlayKey = JSON.stringify([favoriteSeries, currentOffers]);
   const snapshotDate = [history?.snapshotDate, ...axisFavoriteSeries.map(line => line.snapshotDate)].filter(Boolean).sort().at(-1);
   const axisLoading = metadataReady && favorites.length > 0 && (providerState.status === 'loading'
@@ -94,6 +99,16 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
     <span className="history-favorites-status" role="status">{showFavorites
       ? !favorites.length ? '즐겨찾기한 상품이 없어요.' : favoriteHistoryState.status === 'loading' ? '즐겨찾기 가격 이력을 불러오는 중이에요.' : `${offers.length}개 상품의 현재 단가와 ${axisFavoriteSeries.length}개 상품의 ${cadence.label} 이력을 표시해요.${favoriteHistoryState.results.some(result => result.status === 'error') ? ' 일부 상품의 이력을 불러오지 못했어요.' : ''}`
       : ''}</span>
+    {priceDataMode === 'api' && <div className="market-history-external">
+      <label><input type="checkbox" checked={showExternal} disabled={display.currency !== 'USD'} onChange={event => setShowExternal(event.target.checked)} />GetDeploying 주간 집계</label>
+      {display.currency !== 'USD' ? <span>외부 과거 시세는 달러 보기에서 제공해요.</span> : showExternal && <>
+        {externalState.status === 'loading' && <span role="status">과거 시세를 불러오는 중…</span>}
+        {externalState.status === 'error' && <span role="alert">과거 시세를 불러오지 못했어요. <button type="button" onClick={externalState.retry}>다시 시도</button></span>}
+        {external && <span>점선 · {external.source.name} · {external.source.license} {external.source.license_url && <a href={external.source.license_url} target="_blank" rel="noopener noreferrer">라이선스</a>} {external.source.dataset_url && <a href={external.source.dataset_url} target="_blank" rel="noopener noreferrer">데이터 출처</a>}
+          {external.source.note && <span>{external.source.note}</span>}<span>국가·사업자·수량·가격 범위 필터는 외부 집계에 적용되지 않아요.</span>
+          {!externalSeries.length && <span>선택한 기간·약정에 외부 관측값이 없어요.</span>}</span>}
+      </>}
+    </div>}
     <PriceDataState state={chartState}>
       <div className="market-history-unit">{display.currency} / GPU 1장 / 1시간 · {favoriteSeries.length ? `시장 ${cadence.label} 중앙값 · 상품 ${cadence.label} 단가` : `${cadence.label} 중앙값`} · {cadence.dateLabel}</div>
       <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}

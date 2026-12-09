@@ -3,7 +3,6 @@ import useFavoriteDrag from '../hooks/useFavoriteDrag.js';
 import FavoriteSyncNotice from './FavoriteSyncNotice.jsx';
 // 저장한 상품은 필터와 별개로 확인. 목록에서 내려간 상품도 삭제하지 않는다.
 import { useEffect, useId, useRef, useState } from 'react';
-import useFavoriteDetails from '../hooks/useFavoriteDetails.js';
 import { OfferingDetails } from './ProviderDetails.jsx';
 import FavoriteProductCard from './FavoriteProductCard.jsx';
 import { favoriteOfferingKey, favoriteOfferingLabel } from '../utils/favoriteOfferings.js';
@@ -12,7 +11,7 @@ export default function FavoriteOfferingsPanel({ favoriteOfferings, onClose, com
   const panel = useRef(null), closeButton = useRef(null), id = useId();
   const [model, setModel] = useState('all'), [selected, setSelected] = useState(null);
   const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 600px)').matches);
-  const state = useFavoriteDetails(favoriteOfferings.favorites, null);
+  const state = favoriteOfferings.detailsState;
   const models = [...new Set(favoriteOfferings.favorites.map(item => item.model))];
   const activeModel = model === 'all' || models.includes(model) ? model : 'all';
   const reorderDisabled = !!favoriteOfferings.blocked || ['loading', 'syncing', 'error'].includes(favoriteOfferings.status) || favoriteOfferings.storageMode === 'checking';
@@ -62,7 +61,7 @@ export default function FavoriteOfferingsPanel({ favoriteOfferings, onClose, com
     onClose();
     requestAnimationFrame(() => document.querySelector('.favorites-rail-tab')?.focus({ preventScroll: true }));
   };
-  return <section ref={panel} className="favorites-side-panel" role="dialog" aria-modal={compact ? true : undefined} aria-label="즐겨찾기" onKeyDown={event => {
+  return <section id="workspace-favorites" data-workspace-sector="offers" ref={panel} className="favorites-side-panel" role="dialog" aria-modal={compact ? true : undefined} aria-label="즐겨찾기" onKeyDown={event => {
     if (event.key === 'Escape') { event.stopPropagation(); if (drag) cancelDrag(); else close(); }
     if (compact && event.key === 'Tab') {
       const controls = [...event.currentTarget.querySelectorAll('button:not(:disabled),select,a[href]')];
