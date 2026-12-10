@@ -79,8 +79,7 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
   // 나란히 배치할 때도 SVG 좌표·포인터·클립 영역을 함께 줄여 글자와 선을 왜곡하지 않는다.
   const { plot: basePlot, viewWidth, viewHeight, fontScale, dateTicks, priceTicks } = historyPlotLayout(size.width, size.stacked, compact, size.height);
   const inset = 30 * fontScale;
-  const boundaryInView = lineStyleBoundary && timestamp(lineStyleBoundary) >= start && timestamp(lineStyleBoundary) <= end;
-  const balancedTop = (boundaryInView ? 36 : 24) * fontScale;
+  const balancedTop = 24 * fontScale;
   const plot = balancedInsets
     ? { ...basePlot, left: 64 * fontScale, width: viewWidth - 88 * fontScale,
       top: balancedTop, height: viewHeight - balancedTop - 44 * fontScale }
@@ -92,13 +91,12 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
   const y = value => plot.top + plot.height * (1 - value / ceiling);
   const currentX = offer => viewWidth - 10 - currentOffers.filter(item => item.price === offer.price).findIndex(item => item.id === offer.id) % 3 * 8;
   const boundaryTime = lineStyleBoundary ? timestamp(lineStyleBoundary) : NaN;
-  const boundaryVisible = Number.isFinite(boundaryTime) && boundaryTime >= start && boundaryTime <= end;
   const boundaryX = Number.isFinite(boundaryTime) ? Math.max(0, Math.min(viewWidth, x(lineStyleBoundary))) : null;
   const path = line => historyPath(line.rows, x, y, line.interval || interval);
   const market = filtered.filter(line => !line.favorite);
   const favorites = filtered.filter(line => line.favorite);
   const marketDates = [...new Set(market.flatMap(line => line.rows.map(row => row.date)))].sort();
-  const focused = market.map(line => ({ ...line, row: line.rows.find(row => row.date === hoverDate) })).filter(line => line.row);
+  const focused = market.map(line => ({ ...line, row: line.rows.find(row => row.date === hoverDate), external: line.rows.find(row => row.date === hoverDate)?.external ?? line.external })).filter(line => line.row);
   const showOffer = (offer, row, position, anchor) => {
     setHoverDate(row?.date || null);
     setTooltip({ offer, row, position, anchor });
@@ -197,10 +195,6 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
         <text className="history-axis-label" x={plot.left - 14 * fontScale} y={y(ceiling * tick / 4) + 4 * fontScale} textAnchor="end">{formatChartPrice(ceiling * tick / 4, currency, true)}</text>
       </g>)}
       {dateTicks.map(tick => <text className="history-axis-label" key={tick} x={plot.left + plot.width * tick / 4} y={viewHeight - (balancedInsets ? 20.5 * fontScale : 20)} textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(start + (end - start) * tick / 4)}</text>)}
-      {boundaryVisible && <g data-history-boundary={lineStyleBoundary} role="img" aria-label={`${lineStyleBoundary} 실선 시작 기준`} pointerEvents="none">
-        <line x1={boundaryX} x2={boundaryX} y1={plot.top} y2={plotBottom} stroke="var(--theme-secondary)" strokeWidth="1" opacity=".6" />
-        <text className="history-axis-label" x={boundaryX} y={plot.top - 8 * fontScale} textAnchor="middle">{dateLabel(boundaryTime)}</text>
-      </g>}
       <g data-history-layer="market" clipPath={`url(#${clipId})`}>{renderLayer(market)}</g>
       {favorites.length > 0 && <g data-history-layer="favorites" clipPath={independentReveal ? undefined : `url(#${clipId}-favorites)`}>
         {independentReveal ? favorites.map(line => <HistorySeriesReveal key={line.id} entered={entered} width={viewWidth} height={viewHeight}>{renderLayer([line])}</HistorySeriesReveal>) : renderLayer(favorites)}

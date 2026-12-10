@@ -10,7 +10,7 @@ import { priceDataMode, priceFilterQuery } from '../services/priceApi.js';
 import { historyCadence } from '../utils/historyCadence.js';
 import PriceDataState from './PriceDataState.jsx';
 import PriceHistoryPlot from './PriceHistoryPlot.jsx';
-import { historySeries, marketHistorySeries } from '../utils/historySeries.js';
+import { historySeries, marketHistorySeries, joinedMarketHistory } from '../utils/historySeries.js';
 import { selectedReservedTerm, contractTermLabel } from '../utils/contractTerms.js';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.jsx';
 import { Button } from './ui/button.jsx';
@@ -32,10 +32,10 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const selectedTerm = selectedReservedTerm(terms, term, true);
   useEffect(() => { onPeriodChange?.({ months, contractMonths:selectedTerm }); },[months,selectedTerm,onPeriodChange]);
   const [visible, setVisible] = useState({ ON_DEMAND: true, SPOT: true, RESERVATION: true });
-  const [showExternal, setShowExternal] = useState(false);
+  const showExternal = priceDataMode === 'api' && display.currency === 'USD';
   const externalState = useMarketHistory(model, { periodMonths: months, contractMonths: selectedTerm, enabled: priceDataMode === 'api' && display.currency === 'USD' && showExternal });
   const external = display.currency === 'USD' && externalState.status === 'success' ? externalState.data : null;
-  const externalSeries = marketHistorySeries(kinds, external, selectedTerm);
+  const externalSeries = marketHistorySeries(kinds, external, selectedTerm).map(line => ({...line, rows:line.rows.filter(row => row.date < '2026-11-24')})).filter(line => line.rows.length);
   const [showFavorites, setShowFavorites] = useState(false);
   const [replay, setReplay] = useState(0);
   const allFavorites = favoriteOfferings?.favorites || [];
@@ -58,11 +58,12 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const historyTargets = favoriteHistoryTargets(favorites, model, hues, providerState.status === 'success' ? providerState.data : [], favoriteOfferings?.detailsState?.results);
   const favoriteHistoryState = useFavoriteHistory(historyTargets, query, metadataReady && favorites.length > 0);
   const axisFavoriteSeries = favoriteHistorySeries(historyTargets, favoriteHistoryState.results);
-  const axisSeries = [...marketSeries, ...(showExternal ? externalSeries : []), ...axisFavoriteSeries];
+  const joinedSeries = joinedMarketHistory(marketSeries, showExternal ? externalSeries : [], '2026-11-24');
+  const axisSeries = [...joinedSeries, ...axisFavoriteSeries];
   const currentOffers = showFavorites ? axisCurrentOffers.filter(offer => visible[offer.key] !== false) : [];
   const offers = currentOffers;
   const favoriteSeries = showFavorites ? axisFavoriteSeries.filter(line => visible[line.key] !== false) : [];
-  const series = [...(showExternal ? externalSeries.filter(line => visible[line.key]) : []), ...marketSeries.filter(line => visible[line.key]), ...favoriteSeries].map(line => ({ ...line, solidFrom: '2026-11-24' }));
+  const series = [...joinedSeries.filter(line => visible[line.key]), ...favoriteSeries].map(line => ({ ...line, solidFrom: '2026-11-24' }));
   const overlayKey = JSON.stringify([favoriteSeries, currentOffers]);
   const snapshotDate = [history?.snapshotDate, ...axisFavoriteSeries.map(line => line.snapshotDate)].filter(Boolean).sort().at(-1);
   const axisLoading = metadataReady && favorites.length > 0 && (providerState.status === 'loading'
@@ -101,7 +102,6 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
       ? !favorites.length ? '즐겨찾기한 상품이 없어요.' : favoriteHistoryState.status === 'loading' ? '즐겨찾기 가격 이력을 불러오는 중이에요.' : `${offers.length}개 상품의 현재 단가와 ${axisFavoriteSeries.length}개 상품의 ${cadence.label} 이력을 표시해요.${favoriteHistoryState.results.some(result => result.status === 'error') ? ' 일부 상품의 이력을 불러오지 못했어요.' : ''}`
       : ''}</span>
     {priceDataMode === 'api' && <div className="market-history-external">
-      <label title="외부 주간 집계를 함께 보기"><input aria-describedby="market-external-description" type="checkbox" checked={showExternal} disabled={display.currency !== 'USD'} onChange={event => setShowExternal(event.target.checked)} />GetDeploying 주간 집계</label>
       {display.currency === 'USD' && showExternal && <>
         {externalState.status === 'loading' && <span role="status">과거 시세를 불러오는 중…</span>}
         {externalState.status === 'error' && <span role="alert">과거 시세를 불러오지 못했어요. <button type="button" onClick={externalState.retry}>다시 시도</button></span>}
