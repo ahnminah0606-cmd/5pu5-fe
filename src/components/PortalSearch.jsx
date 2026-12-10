@@ -1,7 +1,17 @@
 import {useId, useState} from 'react';
 import {Search} from 'lucide-react';
 import './portal-search.css';
-export default function PortalSearch({models,onModel,onAsk,onCost,onReport}){
+import SearchArrival from './SearchArrival.jsx';
+function ReindeerTeam(){
+ return <span className="portal-reindeer-team" aria-hidden="true"><i className="portal-reindeer-rope"/>{[0,1,2].map(index=><svg key={index} viewBox="0 0 100 80" className="portal-reindeer" style={{'--deer-delay':`${index * -.09}s`}}>
+  <g fill="#b98a61"><ellipse cx="43" cy="43" rx="25" ry="13"/><path d="M60 43L67 24L78 23L76 45Z"/><ellipse cx="77" cy="24" rx="12" ry="8"/><ellipse cx="70" cy="15" rx="4" ry="8" transform="rotate(-35 70 15)"/></g>
+  <path d="M67 20L62 5M63 10L55 6M63 13L70 6" fill="none" stroke="#d8b88c" strokeWidth="3" strokeLinecap="round"/>
+  <path d="M21 40L12 33" stroke="#b98a61" strokeWidth="6" strokeLinecap="round"/>
+  <g stroke="#a47652" strokeWidth="5" strokeLinecap="round" fill="none"><path className="deer-front-leg" d="M56 48L61 60L55 72"/><path className="deer-back-leg" d="M28 48L23 60L31 72"/></g>
+  <path d="M63 31L75 36" stroke="#cd3f4d" strokeWidth="4"/><circle cx="81" cy="22" r="1.6" fill="#24232d"/><circle cx="89" cy="27" r="4" fill="#ed5a60"/>
+ </svg>)}</span>;
+}
+export default function PortalSearch({models,onModel,onAsk,onCost,onReport,arrival=false,onArrivalDone}){
  const [value, setValue] = useState('');
  const [open, setOpen] = useState(false);
  const [activeIndex, setActiveIndex] = useState(-1);
@@ -49,14 +59,17 @@ export default function PortalSearch({models,onModel,onAsk,onCost,onReport}){
      ? (index + 1) % matches.length
      : (index <= 0 ? last : index - 1));
  }
- return <div id="search-home" className="portal-home" aria-label="5PUS 검색과 바로가기">
+ return <div id="search-home" className={`portal-home${arrival ? ' is-arriving' : ''}`} aria-label="5PUS 검색과 바로가기">
+  {arrival && <SearchArrival skipFlight={arrival === 'settle'} onDone={onArrivalDone} />}
+  <div className="portal-winter-title-run" aria-hidden="true"><span>GPU 가격비교</span><ReindeerTeam/></div>
   <div className="portal-brand">
+   <ReindeerTeam/>
    <img className="portal-brand-wordmark" src="/assets/5PUS-master.svg" width="2400" height="1000" alt="5PUS" />
    <img className="portal-brand-hat" src="/assets/story/santa-cap.png" width="420" height="306" alt="" />
   </div>
   <form className="portal-search" role="search" onSubmit={submit}>
    <button className="portal-mascot" type="button" aria-label="오푸냥이와 대화하기" onClick={()=>onAsk(value.trim())}>
-    <span className="portal-pebble" aria-hidden="true"/><span className="portal-runner"><svg className="portal-cat" viewBox="160 78 160 160" width="46" height="46" aria-hidden="true"><g transform="translate(88 0)"><g transform="translate(30.4 54) scale(.8)"><g fill="#16181c"><rect className="portal-leg portal-leg-left" x="118" y="180" width="18" height="25" rx="6"/><rect className="portal-leg portal-leg-right" x="174" y="180" width="18" height="25" rx="6"/><rect x="90" y="66" width="124" height="124" rx="18"/><rect x="110" y="55" width="17" height="28" rx="6"/><rect x="177" y="55" width="17" height="28" rx="6"/></g><g stroke="#16181c" strokeWidth="5" strokeLinecap="round"><path d="M68 115H96M208 115H236"/><path d="M68 128H96M208 128H236"/><path d="M68 141H96M208 141H236"/></g><g fill="#fff"><ellipse cx="135" cy="123" rx="4.5" ry="8.5"/><ellipse cx="170" cy="123" rx="4.5" ry="8.5"/></g></g></g></svg></span>
+    <span className="portal-runner"><svg className="portal-cat" viewBox="160 78 160 160" width="46" height="46" aria-hidden="true"><g transform="translate(88 0)"><g transform="translate(30.4 54) scale(.8)"><g fill="#16181c"><rect className="portal-leg portal-leg-left" x="118" y="180" width="18" height="25" rx="6"/><rect className="portal-leg portal-leg-right" x="174" y="180" width="18" height="25" rx="6"/><rect x="90" y="66" width="124" height="124" rx="18"/><rect x="110" y="55" width="17" height="28" rx="6"/><rect x="177" y="55" width="17" height="28" rx="6"/></g><g stroke="#16181c" strokeWidth="5" strokeLinecap="round"><path d="M68 115H96M208 115H236"/><path d="M68 128H96M208 128H236"/><path d="M68 141H96M208 141H236"/></g><g fill="#fff"><ellipse cx="135" cy="123" rx="4.5" ry="8.5"/><ellipse cx="170" cy="123" rx="4.5" ry="8.5"/></g></g></g></svg></span>
    </button>
    <input role="combobox" aria-label="GPU 모델 검색 또는 오푸냥이에게 질문" placeholder=" "
      aria-autocomplete="list" aria-expanded={expanded} aria-controls={expanded ? listId : undefined}

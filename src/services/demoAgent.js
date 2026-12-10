@@ -20,7 +20,7 @@ export function createDemoAnswer(message, context) {
     if (!prices.length) return `${model}의 화면 확인용 가격 표본이 없습니다.`;
     const middle = Math.floor(prices.length / 2);
     const median = prices.length % 2 ? prices[middle] : (prices[middle-1] + prices[middle]) / 2;
-    return `### ${model} 시장가격 요약\n\n**On-Demand · 화면 확인용 예시**\n\n- **가격 범위:** ${money(prices[0])} ~ ${money(prices.at(-1))}\n- **중앙값:** ${money(median)}\n- **표본:** ${prices.length}개 상품 구성\n\n**단위:** ${unit}\n\n> 실제 현재 시장가격이 아닙니다. 리전·구성·관측 시각이 다른 예시를 포함하므로 실제 제안가의 근거로 사용할 수 없습니다.`;
+    return `### ${model} 시장가격 요약\n\n**On-Demand · 화면 확인용 예시**\n\n- **가격 범위:** ${money(prices[0])} ~ ${money(prices.at(-1))}\n- **중앙값:** ${money(median)}\n- **표본:** ${prices.length}개 상품 구성\n\n**단위:** ${unit}`;
   }
   if (/최저가|사업자/.test(message)) {
     const billing = context.billing_type || 'on_demand';

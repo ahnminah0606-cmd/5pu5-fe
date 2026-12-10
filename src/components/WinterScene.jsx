@@ -57,7 +57,7 @@ function WinterPlayground() {
           element.style.transform = `translate3d(${ball.x - ball.r}px,${ball.y - ball.r}px,0) rotate(${ball.angle}deg)`;
           element.style.width = `${ball.r * 2}px`; element.style.height = `${ball.r * 2}px`;
         }
-        if (drift.current) drift.current.style.setProperty('--snow-depth', String(.6 + pile.current * .35));
+        if (drift.current) drift.current.style.setProperty('--snow-depth', String(.1 + pile.current * .9));
         if (ground.current) ground.current.style.setProperty('--ground-depth', String(Math.min(1, .72 + (time - started) / 500000)));
         if (time - lastDraw > 32) {
           const drawDt = Math.min((time - lastDraw) / 1000, .07);
@@ -68,6 +68,11 @@ function WinterPlayground() {
               if (flake.y > height + 5) { flake.y = -6; flake.x = Math.random() * width; }
             }
             context.beginPath(); context.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2); context.fill();
+          }
+          // Keep snow in the surrounding space, away from readable search content.
+          for (const element of document.querySelectorAll('.gpu-navigation, .product-result-section, .product-results-aside, .search-ai-briefing, .product-results-header, .product-search-results > h1, .product-results-sections')) {
+            const rect = element.getBoundingClientRect();
+            if (rect.bottom > 0 && rect.top < height) context.clearRect(rect.left - 6, rect.top - 4, rect.width + 12, rect.height + 8);
           }
         }
       }
@@ -146,11 +151,11 @@ function WinterPlayground() {
       {isSnowmanHead(world.current, ball) && <span className="winter-snowman-face" aria-hidden="true"><i /><i /><b /></span>}
       {world.current.balls.some(item => item.parent === ball.id && isSnowmanHead(world.current, item)) && <span className="winter-snowman-scarf" aria-hidden="true" />}
     </button>)}
-    <svg ref={ground} className="winter-ground" viewBox="0 0 1440 36" preserveAspectRatio="none" aria-hidden="true">
+    {createPortal(<svg ref={ground} className="winter-ground" viewBox="0 0 1440 36" preserveAspectRatio="none" aria-hidden="true">
       <defs><linearGradient id="winter-ground-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff"/><stop offset="1" stopColor="#e5eef9"/></linearGradient></defs>
       <path fill="url(#winter-ground-fill)" d="M0 17C72 11 120 18 209 14S358 7 447 12S612 19 733 13S920 7 1037 12S1270 17 1440 10V36H0Z"/>
       <path fill="none" stroke="#fff" strokeWidth="1.5" d="M0 17C72 11 120 18 209 14S358 7 447 12S612 19 733 13S920 7 1037 12S1270 17 1440 10"/>
-    </svg>
+    </svg>, document.body)}
     {world.current.balls.length > 0 && <button type="button" className="winter-reset" onClick={() => { world.current.balls = []; world.current.drag = null; pile.current = .9; setMessage('눈을 정리했어요.'); update(); }}>눈 정리</button>}
     <span className="winter-live" role="status">{message}</span>
   </div>;

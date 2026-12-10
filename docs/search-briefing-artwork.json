@@ -1,0 +1,8 @@
+{
+  "tool": "built-in image_gen",
+  "transparent_background": true,
+  "reference": "/Users/minah/.codex/generated_images/01a23418-b706-7613-a097-04ea0d1a64dc/exec-1095b1bc-5c01-4197-999e-fac8193a72d0.png",
+  "generated": "/Users/minah/.codex/generated_images/01a23418-b706-7613-a097-04ea0d1a64dc/exec-876c1941-77bf-45b1-b96b-2cc19acbab1e.png",
+  "asset": "public/assets/search/opunyang-gpu-research.png",
+  "prompt": "Extract the APPROVED central mascot-and-GPU illustration from this UI reference as a standalone production website asset on a genuinely transparent background. This is faithful isolation/compositing, not a redesign. Keep exactly the graphite rounded-square microchip cat with two ears, two white eyes, feet and left whisker pins. The magnifying glass remains over its right eye, handle diagonally down-right, and the small paw stays on the RIGHT side of the handle as approved. Preserve this precise pose and silhouette. Include the GPU chip to its right with blue edge, silver pins and GPU label, and the two fine cobalt circuit lines ending in small blue dots. Preserve their relative positions, soft dimensional materials, light and subtle grounding contact shadow. Remove ALL webpage UI, Korean text, prices, white card background, gradient, header, borders and inputs. Only the mascot, magnifying glass, GPU and circuit-line illustration should remain. Tight horizontal composition with about 6% transparent margins, the illustration filling most of the image, approximately 3:2 aspect ratio. No new objects, no alternate arms, no white rectangle, no text except existing 'GPU' on the chip. Clean transparent alpha, suitable over white or dark UI. Faithfully match the supplied approved illustration, especially paw placement."
+}

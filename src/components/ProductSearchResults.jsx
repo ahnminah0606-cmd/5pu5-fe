@@ -10,8 +10,16 @@ import { compareNewsByDate, filterNews, newsDateLabel, newsDateValue } from '../
 import PriceDataState from './PriceDataState.jsx';
 import './product-search-results.css';
 import SearchAiBriefing from './SearchAiBriefing.jsx';
+import { resolveSearchInput } from '../utils/searchQuery.js';
 
-export default function ProductSearchResults({ model, query = '', models, favorites, onSearch, onBack, onDashboard, onProviders, onProvider, onNews, onCost, onProduct }) {
+function NewsHighlights({ text }) {
+  // Emphasize reported events and quantities, rather than repeated GPU names.
+  const facts = /(new stock arrived|QTY\s*[\d,]+|smuggle\s+\d[^.!?;|:]{0,100}|(?:server\s+)?smuggling\s+(?:routes?\s+)?(?:through|via|to)\s+[^.!?;|:]{1,80}|(?:price cuts?|price increases?|region expansion|general availability)|(?:신규\s*입고|공급\s*확대|가격\s*(?:인하|인상)|출시|정식\s*제공|밀수)[^.!?;|:]{0,35})/gi;
+  return String(text ?? '').split(facts).map((part, index) => index % 2
+    ? <mark className="product-search-highlight" key={index}>{part}</mark> : part);
+}
+
+export default function ProductSearchResults({ model, query = '', models, favorites, onSearch, onAsk, onBack, onDashboard, onProviders, onProvider, onNews, onCost, onProduct }) {
   const [value, setValue] = useState(query || model || '');
   const question = query || `${model}의 현재 GPU 시장가격과 계약 유형별 차이, 비교할 때 확인할 점을 알려 주세요.`;
   const suggestions = useId();
@@ -26,9 +34,10 @@ export default function ProductSearchResults({ model, query = '', models, favori
   const price = value => formatChartPrice(value, display.currency);
   function submit(event) {
     event.preventDefault();
-    const exact = models.find(name => name.toLowerCase() === value.trim().toLowerCase());
-    const match = exact ?? models.find(name => name.toLowerCase().startsWith(value.trim().toLowerCase()));
-    if (value.trim()) match ? onSearch(match) : onSearch(null, value.trim());
+    const intent = resolveSearchInput(value, models);
+    if (!intent) return;
+    if (intent.question) onAsk(intent.question);
+    else onSearch(intent.model);
   }
   return <section className="product-search-results" aria-labelledby="product-search-title">
     <header className="product-results-header">
@@ -54,7 +63,7 @@ export default function ProductSearchResults({ model, query = '', models, favori
           <h2 id="product-result-market-title"><button type="button" onClick={onDashboard}>{model} 시장 가격과 추이</button></h2>
           <p className="product-result-description">현재 가격 범위와 중앙값, 가격 분포와 변화를 한눈에 살펴보세요.</p>
           <PriceDataState state={summary}>
-            <dl className="product-result-prices">{[['최저가', 'min'], ['중앙값', 'median'], ['최고가', 'max']].map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{price(summary.data?.[key])}</dd></div>)}</dl>
+            <dl className="product-result-prices">{[['최저가', 'min'], ['중앙값', 'median'], ['최고가', 'max']].map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{key === 'median' ? <mark className="product-search-highlight">{price(summary.data?.[key])}</mark> : price(summary.data?.[key])}</dd></div>)}</dl>
             <p className="product-result-basis">On-Demand · 전체 지역 · {display.currency} / GPU 1장 / 1시간{summary.data?.snapshot_date ? ` · 기준일 ${summary.data.snapshot_date}` : ''}</p>
           </PriceDataState>
           <button type="button" className="product-result-link" onClick={onDashboard}>가격 분포·추이 보기</button>
@@ -83,7 +92,7 @@ export default function ProductSearchResults({ model, query = '', models, favori
             : news.length ? <div className="product-result-news-list">{news.slice(0, 3).map(article => <article key={article.id}>
               {article.image?.src && <img src={article.image.src} alt={article.image.alt || ''} loading="lazy" onError={event => { event.currentTarget.hidden = true; }} />}
               <div><p>{article.source}<time dateTime={newsDateValue(article)}>{newsDateLabel(article)}</time></p>
-                <h3><a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => markRead(article.id)}>{article.title}</a></h3>{article.summary && <span>{article.summary}</span>}</div>
+                <h3><a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => markRead(article.id)}><NewsHighlights text={article.title} /></a></h3>{article.summary && <span>{article.summary}</span>}</div>
             </article>)}</div> : <p className="product-result-description">등록된 {model} 관련 기사가 아직 없어요.</p>}
           <button type="button" className="product-result-link" onClick={onNews}>관련 뉴스 페이지 보기</button>
         </section>
@@ -98,7 +107,7 @@ export default function ProductSearchResults({ model, query = '', models, favori
         </div>}
       </div>
       <aside className="product-results-aside" aria-label="검색한 제품">
-        <span className="product-result-model-badge">GPU</span><h2>{model || '5PUS'}</h2><p>{model ? <>가격부터 관련 소식까지,<br />이 제품의 정보를 모았어요.</> : <>GPU 가격과 관련 소식을<br />함께 살펴보세요.</>}</p>
+        <span className="product-result-model-badge">GPU</span><h2>{model || '5PUS'}</h2><p>{model === 'B300' ? 'AI 학습·추론을 위한 NVIDIA Blackwell Ultra GPU' : model ? <>{model}의 가격과 관련 정보를<br />한곳에서 확인하세요.</> : <>GPU 가격과 관련 소식을<br />함께 살펴보세요.</>}</p>
         <button type="button" onClick={onDashboard}><ChartNoAxesCombined size={18} aria-hidden="true" />가격 대시보드</button>
         <button type="button" onClick={onProviders}><Layers size={18} aria-hidden="true" />상품 비교</button>
         <button type="button" onClick={onNews}><Newspaper size={18} aria-hidden="true" />관련 기사</button>

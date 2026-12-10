@@ -44,7 +44,7 @@ export default function OfferingComparisonHistory({ model, selections, selectedP
   const currentOffers = favoriteGraphOffers(validProviders, activeSelections, model, hues, { term: query.contract_months });
   const history = preview ? { status: ready ? 'success' : 'loading', results: demoComparisonHistories(targets, currentOffers, months) } : product ? productHistory : fetched;
   const demoSeries = demoProviderContractSeries(targets, preview ? history.results : [], currentOffers, { ...query,contract_months:null }, colors);
-  const series = product ? favoriteHistorySeries(targets, history.results) : preview ? demoSeries.series : providerHistorySeries(selectedProviders, history.results, colors);
+  const series = product ? favoriteHistorySeries(targets, history.results).map(line => ({ ...line, solid: true })) : preview ? demoSeries.series : providerHistorySeries(selectedProviders, history.results, colors);
   const current = preview ? product ? currentOffers : demoSeries.current : [];
   const snapshotDate = series.map(line => line.snapshotDate).filter(Boolean).sort().at(-1) || null;
   const pending = activeCount > 0 && (!ready || ((product || selectedProviders.length > 0) && history.status === 'loading'));
@@ -68,7 +68,7 @@ export default function OfferingComparisonHistory({ model, selections, selectedP
         : failures || history.status === 'error' ? <>일부 사업자의 이력을 불러오지 못해 해당 사업자의 추이선은 표시하지 않습니다. <button type="button" onClick={() => setRetry(value => value + 1)}>다시 시도</button></>
           : noHistory ? current.length ? '가격 이력이 없어 현재 중앙값만 표시합니다.' : '선택한 사업자의 공개 가격 이력이 없어요.' : `사업자·계약 유형별 ${cadence.label} 중앙값 · Reserved는 최근 관측 상품 수가 가장 많은 약정`}</div>
     {series.some(line=>historyGaps(line.rows,cadence.interval).length>0) && <p className="comparison-gap-caption">점선: 관측 없는 구간의 앞뒤 관측 연결</p>}
-    <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} compact keepEmptyFrame fillContainer independentReveal connectGaps key={JSON.stringify([model, historyQuery, product ? favoriteOfferingKey(product) : 'providers'])} series={series} currentOffers={current} snapshotDate={snapshotDate} months={months}
+    <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} compact balancedInsets keepEmptyFrame fillContainer independentReveal connectGaps key={JSON.stringify([model, historyQuery, product ? favoriteOfferingKey(product) : 'providers'])} series={series} currentOffers={current} snapshotDate={snapshotDate} months={months}
       emptyMessage={!activeCount ? '비교할 사업자나 상품을 선택하세요' : ''}
       interval={cadence.interval} timeZone={cadence.timeZone} description={`${model} ${title}`} overlayKey={JSON.stringify([series, current])} />
     </CardContent>

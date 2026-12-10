@@ -206,7 +206,7 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
     {comparisonPicker && <p className="product-picker-description">사업자를 펼쳐 조건을 고른 뒤 비교에 담아 주세요. 상품은 최대 3개까지 비교할 수 있어요.</p>}
     {comparisonPicker && comparisonNotice && <p className="favorite-product-notice" role="status">{comparisonNotice}</p>}
     {/* # 2026-11-13 | 계약 탭별 전체 응답 집계. 조회 중에는 이전 개수 표시하지 않음 */}
-    <p className="provider-result-count" role="status" aria-live="polite">{state.status === 'success' ? `사업자 ${counts.providers}곳 · 조회된 상품 구성 ${counts.configurations}개` : state.status === 'loading' ? '조회 결과 확인 중…' : '조회 결과를 확인하지 못했어요'}</p>
+    <p className="provider-result-count" role="status" aria-live="polite">{state.status === 'success' ? `판매처 ${counts.providers}곳 · 상품 ${counts.configurations}개` : state.status === 'loading' ? '조회 결과 확인 중…' : '조회 결과를 확인하지 못했어요'}</p>
     {distributionSelection && <div className="provider-distribution-filter">
       <span>선택 가격 {distributionLabel({ lower: distributionSelection.range[0], upper: distributionSelection.range[1] })}</span>
       <button type="button" onClick={onClearDistribution}>가격 범위 해제</button>

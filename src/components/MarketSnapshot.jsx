@@ -54,13 +54,6 @@ export default function MarketSnapshot({ active, model, models = GPU_MODELS, mod
           {names.map(name => <ModelQuote key={name} model={name} active={active} strip={mode === 'strip'} visible={mode === 'strip' || ticker.current === name} onNext={ticker.next} />)}
         </div>
       </div>
-      {names.length > 1 && <button type="button" className="market-ticker-control" disabled={ticker.reducedMotion} aria-pressed={!ticker.playing || ticker.reducedMotion}
-        aria-label={ticker.reducedMotion ? '동작 줄이기 설정으로 시세 자동 전환 정지됨' : ticker.playing ? '시세 자동 전환 일시정지' : '시세 자동 전환 시작'}
-        title={ticker.reducedMotion ? '동작 줄이기 설정 · 시세를 누르면 다음 모델' : ticker.playing ? '자동 전환 일시정지' : '자동 전환 시작'} onClick={ticker.toggle}>
-        <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">{ticker.playing && !ticker.reducedMotion
-          ? <><rect x="2" y="1.5" width="2.5" height="9" rx=".6"/><rect x="7.5" y="1.5" width="2.5" height="9" rx=".6"/></>
-          : <path d="m3 1.5 7 4.5-7 4.5z" />}</svg>
-      </button>}
     </div>}
     {mode !== 'strip' && <div className="market-snapshot-fx" title={fx ? `1 USD · ${fx.date || '기준일 미제공'} · ${fx.source}${fx.stale ? ' · 최근 고시값' : ''}` : priceDataMode === 'demo' ? '확인용 데모에는 실제 환율 API가 연결되지 않았어요.' : '은행 고시 환율을 제공받지 못했어요.'}>
       <span className={`market-snapshot-dot${fx ? fx.stale ? ' is-stale' : ' is-ready' : ''}`} aria-hidden="true" />

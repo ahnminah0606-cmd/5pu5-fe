@@ -1,11 +1,11 @@
-.search-ai-briefing { padding:26px 28px 22px;margin:28px 0 6px;border:1px solid var(--theme-line);border-radius:22px;background:linear-gradient(135deg,var(--theme-soft),var(--theme-surface) 65%);scroll-margin-top:110px; }
+.search-ai-briefing { padding:26px 28px 22px;margin:28px 0 6px;border:1px solid #d6dfff;border-radius:22px;background:radial-gradient(ellipse at 96% 0%,#d8caff40,transparent 57%),radial-gradient(ellipse at 70% 5%,#c5ddff52,transparent 61%),var(--theme-surface);box-shadow:0 4px 22px #3165f50b,0 0 2px #8b8bff14;scroll-margin-top:110px; }
 .search-ai-briefing>header { display:flex;align-items:center;justify-content:space-between;color:var(--theme-text);margin-bottom:22px; }
 .search-ai-briefing>header>span { display:flex;align-items:center;gap:10px;font-size:19px;font-weight:650; }
 .search-ai-briefing>header>svg { color:var(--history-on-demand); }
 .search-ai-content { position:relative;font-size:16px;line-height:1.85;overflow-wrap:anywhere; }
 .search-ai-content.is-collapsed { max-height:360px;overflow:hidden;mask-image:linear-gradient(#000 80%,transparent); }
 .search-ai-question { margin:18px 0 12px;font-weight:600; }
-.search-ai-question:first-child { display:none; }
+.search-ai-content>.search-ai-question:first-of-type { display:none; }
 .search-ai-answer { margin-bottom:18px; }
 .search-ai-answer p { margin:0 0 14px; }
 .search-ai-answer h2,.search-ai-answer h3 { font-size:19px;line-height:1.5;margin:22px 0 10px;font-weight:600; }
@@ -45,3 +45,16 @@
 .product-results-general h2 { font-size:21px;margin:0 0 10px; }
 .product-results-general p { color:var(--theme-secondary);font-size:15px;line-height:1.7; }
 .product-results-general button { color:var(--history-on-demand);background:transparent;border:0;padding:0;font:inherit;cursor:pointer; }
+
+/* Approved research illustration stays separate from live, selectable AI text. */
+.search-ai-artwork{float:right;display:block;width:42%;max-width:270px;height:auto;aspect-ratio:3/2;object-fit:contain;margin:24px -3px 16px 22px;pointer-events:none;user-select:none}
+.search-ai-content::after,.search-ai-signin::after{content:"";display:block;clear:both}
+.search-ai-answer blockquote{clear:both;margin:20px 0 12px;font-size:14px;line-height:1.8;color:var(--theme-secondary)}
+.search-ai-signin .search-ai-artwork{margin-top:0}
+.search-ai-briefing:has(.search-ai-loading){animation:search-ai-card-breathe 3s ease-in-out infinite}
+@keyframes search-ai-card-breathe{0%,100%{box-shadow:0 4px 22px #3165f50b,0 0 4px #8b8bff15}50%{box-shadow:0 4px 24px #3165f516,0 0 15px #8b8bff25}}
+:root[data-theme="dark"] .search-ai-briefing{--theme-surface:#fff;--theme-text:#14171e;--theme-secondary:#686e79;--theme-line:#e1e5f0;--theme-soft:#f5f6fa;--history-on-demand:#3165f5;border-color:#d6dfff;color:var(--theme-text);background:radial-gradient(ellipse at 96% 0%,#d8caff40,transparent 57%),radial-gradient(ellipse at 70% 5%,#c5ddff52,transparent 61%),#fff}
+:root[data-theme="dark"] .search-ai-briefing>header img{filter:none}
+@media(prefers-reduced-motion:reduce){.search-ai-briefing:has(.search-ai-loading){animation:none}}
+
+.search-ai-content .search-ai-fact{background:#fff0a6;color:#263346;padding:0 .12em;border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}

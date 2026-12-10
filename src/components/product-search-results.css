@@ -12,16 +12,16 @@
 .product-results-sections button { padding:0;border:0;background:transparent;font:inherit;cursor:pointer;color:var(--theme-secondary);text-decoration:none; }
 .product-results-sections button:hover { color:var(--history-on-demand); }
 .product-results-layout { display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:56px;align-items:start; }
-.product-result-section { padding:28px 0;border-bottom:1px solid var(--theme-line);scroll-margin-top:90px; }
+.product-result-section { padding:28px 0;border-bottom:0;scroll-margin-top:90px; }
 .product-result-breadcrumb { display:flex;align-items:center;gap:9px;margin:0 0 10px;color:var(--theme-secondary);font-size:13px; }
 .product-result-section h2 { margin:0 0 10px;font-size:21px;line-height:1.4;letter-spacing:-.025em;font-weight:600; }
 .product-result-section h2>button { padding:0;border:0;background:transparent;color:var(--history-on-demand);text-align:left;font:inherit;cursor:pointer; }
 .product-result-section h2>button:hover { text-decoration:underline;text-underline-offset:4px; }
 .product-result-description { margin:0 0 16px;color:var(--theme-secondary);font-size:15px;line-height:1.7; }
-.product-result-prices { display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:20px 24px;margin:18px 0 10px;background:var(--theme-soft);border-radius:12px;font-variant-numeric:tabular-nums; }
-.product-result-prices dt { color:var(--theme-secondary);font-size:13px; }
+.product-result-prices { display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:20px 24px;margin:18px 0 10px;text-align:center;background:#e4f2ff;color:#182c46;border-radius:12px;font-variant-numeric:tabular-nums; }
+.product-result-prices dt { color:#536b85;font-size:13px; }
 .product-result-prices dd { margin:6px 0 0;font-size:25px;font-weight:600;letter-spacing:-.035em; }
-.product-result-prices>div:nth-child(2) dd { color:var(--history-on-demand); }
+.product-result-prices>div:nth-child(2) dd { color:#315fe5; }
 .product-result-basis { margin:0 0 14px;color:var(--theme-secondary);font-size:12px; }
 .product-result-link { padding:0;border:0;background:transparent;color:var(--history-on-demand);font:inherit;font-size:14px;cursor:pointer; }
 .product-result-link:hover { text-decoration:underline; }
@@ -49,3 +49,25 @@
 .product-result-saved>button { display:block;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--theme-line);background:transparent;color:var(--theme-text);font:inherit;font-size:15px;text-align:left;cursor:pointer; }
 .product-result-saved span { display:block;margin-top:5px;color:var(--theme-secondary);font-size:13px; }
 .product-search-results :is(button,a):focus-visible { outline:2px solid var(--history-on-demand);outline-offset:4px; }
+
+/* Route focus announces the result region without outlining the entire page.
+   Interactive controls keep their own keyboard focus indicators. */
+#workspace-search:focus,
+#workspace-search:focus-visible { outline:none!important;box-shadow:none; }
+
+:root[data-theme="dark"] .product-result-prices{background:#263d5b;color:#f0f6ff}
+:root[data-theme="dark"] .product-result-prices dt{color:#bfd1e6}
+:root[data-theme="dark"] .product-result-prices>div:nth-child(2) dd{color:#96c7ff}
+
+/* Product navigation: one surface, simple text rows. */
+.product-results-aside{background:#f5f8fc;border-color:#d6e0ed;box-shadow:none;border-radius:12px}
+.product-result-model-badge{padding:0;background:transparent;color:#718096;border-radius:0;letter-spacing:.04em}
+.product-results-aside>button{padding:12px 0;margin:0;border:0;border-radius:0;background:transparent}
+.product-results-aside>button:hover{color:#4675c3;background:transparent}
+:root[data-theme="dark"] .product-results-aside{background:#1c2e48;border-color:#3a506d;box-shadow:none}
+:root[data-theme="dark"] .product-result-model-badge{background:transparent;color:#a8bbd4}
+:root[data-theme="dark"] .product-results-aside>button{background:transparent;border:0}
+:root[data-theme="dark"] .product-results-aside>button:hover{background:transparent;color:#a8ceff}
+
+.product-search-highlight{padding:0 .08em;background:#fff09a;color:#263346;border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+:root[data-theme="dark"] .product-search-highlight{background:#e9da8c;color:#17273c}

@@ -75,7 +75,7 @@ export default function VaultLanding({ onEnter }) {
       </>}
       {phase !== 'flash' && phase !== 'reveal' &&
         <button className="gpu-room-skip" onClick={() => finish.current()}
-          aria-label="인트로 건너뛰고 메인 보기">건너뛰기 ↗</button>}
+          aria-label="인트로 건너뛰고 메인 보기">SKIP</button>}
       <div className="gpu-room-flash" aria-hidden="true" />
     </dialog>
   );

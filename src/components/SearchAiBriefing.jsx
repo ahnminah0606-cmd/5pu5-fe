@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { Children, cloneElement, isValidElement, useEffect, useId, useState } from 'react';
 import { ArrowUp, ChevronDown, ChevronUp, Square, Sparkles, Search } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -7,17 +7,33 @@ import useAuthSession from '../hooks/useAuthSession.js';
 import { isAgentPreview } from '../services/agentApi.js';
 import './search-ai-briefing.css';
 
+function highlightFacts(children) {
+  return Children.map(children, child => {
+    if (typeof child === 'string') {
+      const facts = /([$₩]\s?[\d,]+(?:\.\d+)?(?:\s*[~–-]\s*[$₩]?\s?[\d,]+(?:\.\d+)?)?|\d[\d,.]*\s?(?:%|개|곳|GB|TB|원))/g;
+      return child.split(facts).map((part, index) => index % 2
+        ? <mark className="search-ai-fact" key={index}>{part}</mark> : part);
+    }
+    return isValidElement(child) ? cloneElement(child, {}, highlightFacts(child.props.children)) : child;
+  });
+}
+
 const markdown = {
+  li: ({ children }) => <li>{highlightFacts(children)}</li>,
   a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
   table: ({ children }) => <div className="search-ai-table" tabIndex={0} role="region" aria-label="AI 답변 표"><table>{children}</table></div>,
 };
+function BriefingArtwork() {
+  return <img className="search-ai-artwork" src="/assets/search/opunyang-gpu-research.png"
+    width="768" height="512" alt="" aria-hidden="true" draggable="false" decoding="async" />;
+}
 export default function SearchAiBriefing({ question, model }) {
   const session = useAuthSession();
   const authorized = isAgentPreview || session.status === 'signed-in';
   return <section id="product-result-ai" className="search-ai-briefing" aria-label="오푸냥이 AI 브리핑">
     <header><span><img src="/assets/story/mascot.svg" width="25" height="25" alt="" />오푸냥이 AI 브리핑</span><Sparkles size={20} aria-hidden="true" /></header>
     {authorized ? <BriefingConversation key={`${isAgentPreview ? 'preview' : session.revision}:${question}`} question={question} model={model} sessionKey={isAgentPreview ? 'preview' : session.revision} />
-      : <div className="search-ai-signin"><p>{['checking','loading'].includes(session.status) ? '로그인 상태를 확인하고 있어요…' : '로그인하면 검색한 내용에 대한 AI 브리핑과 이어지는 질문을 이용할 수 있어요.'}</p><button type="button" onClick={session.requireLogin}>로그인하고 질문하기</button></div>}
+      : <div className="search-ai-signin"><BriefingArtwork /><p>{['checking','loading'].includes(session.status) ? '로그인 상태를 확인하고 있어요…' : '로그인하면 검색한 내용에 대한 AI 브리핑과 이어지는 질문을 이용할 수 있어요.'}</p><button type="button" onClick={session.requireLogin}>로그인하고 질문하기</button></div>}
   </section>;
 }
 function BriefingConversation({ question, model, sessionKey }) {
@@ -44,6 +60,7 @@ function BriefingConversation({ question, model, sessionKey }) {
   return <>
     {isAgentPreview && <small className="search-ai-preview">AI 응답 미리보기</small>}
     <div id={contentId} className={`search-ai-content${collapsible && !expanded ? ' is-collapsed' : ''}`}>
+      <BriefingArtwork />
       {chat.messages.map(message=>message.role==='user' ? <p key={message.id} className="search-ai-question">{message.content}</p>
         : <div key={message.id} className="search-ai-answer">
           {message.content && <ReactMarkdown skipHtml remarkPlugins={[[remarkGfm,{singleTilde:false}]]} components={markdown}>{message.content}</ReactMarkdown>}
