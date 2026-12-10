@@ -1,3 +1,12 @@
-.report-mascot-stage{position:fixed;left:0;right:64px;bottom:0;z-index:12;height:150px;overflow:hidden;pointer-events:none;user-select:none}
-.report-mascot-canvas{display:block;width:100%;height:100%;pointer-events:none}
+.report-mascot-stage{position:fixed;right:80px;bottom:12px;z-index:12;width:88px;height:88px;pointer-events:none;user-select:none;opacity:.48}
+.report-mascot-illustration{display:block;width:100%;height:100%;object-fit:contain}
+@media(max-width:700px){.report-mascot-stage{right:64px;width:88px;height:88px;opacity:.35}}
 @media print{.report-mascot-stage{display:none!important}}
+
+:root[data-theme="dark"] .report-mascot-illustration,:root[data-season="winter"] .report-mascot-illustration{filter:invert(1)}
+.report-mascot-stage{border:0;padding:0;background:transparent;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:opacity .15s}
+.report-mascot-stage:hover{opacity:.75}
+.report-mascot-stage:focus-visible{outline:2px solid #315efb;outline-offset:3px;border-radius:12px}
+.report-mascot-stage{cursor:grab;touch-action:none}
+.report-mascot-stage.is-dragging{cursor:grabbing;opacity:.85;z-index:80}
+.report-mascot-illustration{pointer-events:none;-webkit-user-drag:none}

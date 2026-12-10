@@ -112,3 +112,18 @@
   .cost-report-print-root .cost-report-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
   .cost-report-print-root .cost-report-two-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* 화면 미리보기만 두 쪽씩 배치한다. PDF/인쇄 문서는 기존 원본을 사용한다. */
+.cost-report-spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:24px;align-items:start}
+.cost-report-preview-page-wrap{min-width:0}
+.cost-report-preview-page{width:100%;aspect-ratio:210/297;overflow:auto;background:white;box-shadow:0 2px 8px #00000012}
+.cost-report-measure{position:fixed;left:-10000px;top:0;width:794px;visibility:hidden;pointer-events:none}
+.cost-report-measure .cost-report-sheet,.cost-report-page-content.cost-report-sheet{width:794px!important;max-width:none!important;min-height:0!important;margin:0!important;padding:53px!important;box-sizing:border-box;font-size:13.333px!important}
+.cost-report-measure .cost-report-sheet-heading h2,.cost-report-page-content .cost-report-sheet-heading h2{font-size:26.667px}
+.cost-report-measure .cost-report-metrics,.cost-report-page-content .cost-report-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cost-report-measure .cost-report-two-columns,.cost-report-page-content .cost-report-two-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cost-report-measure .cost-report-metrics strong,.cost-report-page-content .cost-report-metrics strong{font-size:26.667px}
+.cost-report-page-content{transform:scale(var(--report-preview-scale,.45));transform-origin:top left}
+.cost-report-page-number{margin:8px 0 0;text-align:center;color:var(--theme-muted);font-size:11px}
+@media(max-width:900px){.cost-report-spread{grid-template-columns:minmax(0,1fr);padding:16px}}
+@media print{.cost-report-measure,.cost-report-spread{display:none!important}}
