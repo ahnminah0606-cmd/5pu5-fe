@@ -22,7 +22,7 @@ function WinterPlayground() {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const started = performance.now();
     let reduced = motion.matches, frame, last = started, lastDraw = 0;
-    let width = innerWidth, height = innerHeight, flakes = [];
+    let width = innerWidth, height = innerHeight, flakes = [], snowMasks = [];
     const resize = () => {
       width = innerWidth; height = innerHeight;
       const dpr = Math.min(devicePixelRatio || 1, 1.5);
@@ -35,6 +35,26 @@ function WinterPlayground() {
       for (const ball of world.current.balls.filter(item => !item.parent)) moveSnowball(world.current, ball, ball.x, ball.y, width, height);
     };
     const findLedge = () => {
+      const root = document.body;
+      snowMasks = [];
+      const remember = rect => {
+        if (rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < height)
+          snowMasks.push({left:rect.left - 5, top:rect.top - 3, width:rect.width + 10, height:rect.height + 6});
+      };
+      if (root) {
+        // Mask actual text lines rather than whole sections, so open space still gets snow.
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        let node;
+        while ((node = walker.nextNode())) {
+          if (!node.textContent.trim() || node.parentElement?.closest('svg,script,style')) continue;
+          range.selectNodeContents(node);
+          for (const rect of range.getClientRects()) remember(rect);
+        }
+      }
+      for (const element of document.querySelectorAll('.gpu-navigation,.portal-search,.product-results-search,.market-history-plot,.price-distribution-chart,input,textarea,select'))
+        remember(element.getBoundingClientRect());
+
       const search = document.querySelector('.portal-search');
       const rect = search?.getBoundingClientRect();
       const next = rect?.width > 0 && rect.top > 85 && rect.top < innerHeight - 60
@@ -69,11 +89,7 @@ function WinterPlayground() {
             }
             context.beginPath(); context.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2); context.fill();
           }
-          // Keep snow in the surrounding space, away from readable search content.
-          for (const element of document.querySelectorAll('.gpu-navigation, .product-result-section, .product-results-aside, .search-ai-briefing, .product-results-header, .product-search-results > h1, .product-results-sections')) {
-            const rect = element.getBoundingClientRect();
-            if (rect.bottom > 0 && rect.top < height) context.clearRect(rect.left - 6, rect.top - 4, rect.width + 12, rect.height + 8);
-          }
+          for (const rect of snowMasks) context.clearRect(rect.left, rect.top, rect.width, rect.height);
         }
       }
       frame = requestAnimationFrame(tick);

@@ -1,8 +1,6 @@
-import PricePublicationStatus from './PricePublicationStatus.jsx';
 import CompanionSummary from './CompanionSummary.jsx';
 import { companionSummaryQuery } from '../utils/companionSummary.js';
 import { priceFxBasis } from '../utils/priceFxBasis.js';
-import { priceChange } from '../utils/summaryPresentation.js';
 import './price-improvements.css';
 // # 2026-11-13 | PRICE-001 서버 집계 원본을 유지하고 화면에서만 두 자리로 표시
 import { useEffect, useRef, useState } from 'react';
@@ -82,17 +80,7 @@ export default function PriceSummary({ model, filters, billingType, contractMont
     </div>
     {summary?.empty && <p className="price-overview-empty" role="status">{display.currency === 'KRW' ? '원화 없음 · 수집 당시 저장된 원화 가격이 없어요.' : `선택한 조건으로 집계할 ${billingLabel} 가격이 없어요. 다른 계약 유형이나 필터를 선택해 주세요.`}</p>}
     </div>
-    {state.status === 'success' && (summary?.snapshot_date || !isPreview || summary?.sample_count != null || summary?.provider_count != null || summary?.previous) && <div className="price-summary-metadata" aria-label="가격 집계 기준">
-      {(summary?.snapshot_date || !isPreview) && <span>{summary?.snapshot_date ? `기준일 ${summary.snapshot_date}` : '기준일 미제공'}</span>}
-      {summary?.sample_count != null && <span>표본 {summary.sample_count.toLocaleString()}개</span>}
-      {summary?.provider_count != null && <span>사업자 {summary.provider_count}곳</span>}
-      {summary?.previous && <span title={`직전 수집일 ${summary.previous.snapshot_date} 대비`}>{(() => {
-        const change = priceChange(summary.median, summary.previous.median_price);
-        return change ? `직전 수집 대비 ${change.amount > 0 ? '+' : change.amount < 0 ? '−' : ''}${formatChartPrice(Math.abs(change.amount),display.currency)}${change.percent == null ? '' : ` (${change.percent > 0 ? '+' : ''}${change.percent.toFixed(1)}%)`}` : '직전 수집 대비 미제공';
-      })()}</span>}
-    </div>}
     </PriceDataState>
-    {model.startsWith('VR200') && <PricePublicationStatus model={model} />}
     </div>
     {/* # 2026-11-20 | 분포·추이를 같은 행에 배치. 요약 조회 실패와 추이 상태는 독립적으로 표시 */}
     <div className={`price-chart-grid${historyPanel ? '' : ' is-single'}`}>

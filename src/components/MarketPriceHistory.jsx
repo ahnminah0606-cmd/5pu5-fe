@@ -10,7 +10,7 @@ import { priceDataMode, priceFilterQuery } from '../services/priceApi.js';
 import { historyCadence } from '../utils/historyCadence.js';
 import PriceDataState from './PriceDataState.jsx';
 import PriceHistoryPlot from './PriceHistoryPlot.jsx';
-import { historySeries, marketHistorySeries, joinedMarketHistory } from '../utils/historySeries.js';
+import { historySeries, marketHistorySeries } from '../utils/historySeries.js';
 import { selectedReservedTerm, contractTermLabel } from '../utils/contractTerms.js';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.jsx';
 import { Button } from './ui/button.jsx';
@@ -58,12 +58,12 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const historyTargets = favoriteHistoryTargets(favorites, model, hues, providerState.status === 'success' ? providerState.data : [], favoriteOfferings?.detailsState?.results);
   const favoriteHistoryState = useFavoriteHistory(historyTargets, query, metadataReady && favorites.length > 0);
   const axisFavoriteSeries = favoriteHistorySeries(historyTargets, favoriteHistoryState.results);
-  const joinedSeries = joinedMarketHistory(marketSeries, showExternal ? externalSeries : [], '2026-11-24');
-  const axisSeries = [...joinedSeries, ...axisFavoriteSeries];
+  const currentMarketSeries = marketSeries.map(line => ({...line, solid:true, rows:line.rows.filter(row => row.date >= '2026-11-24')}));
+  const axisSeries = [...currentMarketSeries, ...externalSeries, ...axisFavoriteSeries];
   const currentOffers = showFavorites ? axisCurrentOffers.filter(offer => visible[offer.key] !== false) : [];
   const offers = currentOffers;
   const favoriteSeries = showFavorites ? axisFavoriteSeries.filter(line => visible[line.key] !== false) : [];
-  const series = [...joinedSeries.filter(line => visible[line.key]), ...favoriteSeries].map(line => ({ ...line, solidFrom: '2026-11-24' }));
+  const series = [...externalSeries.filter(line => visible[line.key]), ...currentMarketSeries.filter(line => visible[line.key]), ...favoriteSeries];
   const overlayKey = JSON.stringify([favoriteSeries, currentOffers]);
   const snapshotDate = [history?.snapshotDate, ...axisFavoriteSeries.map(line => line.snapshotDate)].filter(Boolean).sort().at(-1);
   const axisLoading = metadataReady && favorites.length > 0 && (providerState.status === 'loading'
@@ -101,17 +101,10 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
     <span className="history-favorites-status" role="status">{showFavorites
       ? !favorites.length ? '즐겨찾기한 상품이 없어요.' : favoriteHistoryState.status === 'loading' ? '즐겨찾기 가격 이력을 불러오는 중이에요.' : `${offers.length}개 상품의 현재 단가와 ${axisFavoriteSeries.length}개 상품의 ${cadence.label} 이력을 표시해요.${favoriteHistoryState.results.some(result => result.status === 'error') ? ' 일부 상품의 이력을 불러오지 못했어요.' : ''}`
       : ''}</span>
-    {priceDataMode === 'api' && <div className="market-history-external">
-      {showExternal && <>
-        {externalState.status === 'loading' && <span role="status">과거 시세를 불러오는 중…</span>}
-        {externalState.status === 'error' && <span role="alert">과거 시세를 불러오지 못했어요. <button type="button" onClick={externalState.retry}>다시 시도</button></span>}
-        {external && !externalSeries.length && <span role="status">선택한 기간·약정에 외부 관측값이 없어요.</span>}
-      </>}
-      <span id="market-external-description" className="market-history-sr-only">외부 주간 집계는 현재 수집 가격과 표본이 다릅니다. 가격은 선택 통화의 서버 응답값입니다. 국가·사업자·수량·가격 범위 필터는 적용되지 않습니다.</span>
-    </div>}
+    {showExternal && <div className="market-history-source-legend"><span>⋯ GetDeploying · 11/24 이전</span><span>— 직접 수집 · 11/24 이후</span></div>}
     <PriceDataState state={chartState}>
       <div className="market-history-unit market-history-sr-only">{display.currency} / GPU 1장 / 1시간 · {favoriteSeries.length ? `시장 ${cadence.label} 중앙값 · 상품 ${cadence.label} 단가` : `${cadence.label} 중앙값`} · {cadence.dateLabel}</div>
-      <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} showExtrema={false} balancedInsets lineStyleBoundary="2026-11-24" compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
+      <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} showExtrema={false} balancedInsets compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
         interval={cadence.interval} timeZone={cadence.timeZone} snapshotDate={snapshotDate} months={months} description={`${model} 시장 가격 추이`} />
     </PriceDataState>
     {showExternal && external && <div className="market-history-attribution" aria-label="외부 주간 집계 출처">
