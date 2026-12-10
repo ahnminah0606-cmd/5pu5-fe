@@ -39,13 +39,21 @@ export default function CostReportPreview({ children }) {
   useEffect(() => {
     const host = spread.current;
     if (!host) return;
-    const observer = new ResizeObserver(() => {
-      const page = host.querySelector('.cost-report-preview-page');
-      if (page) host.style.setProperty('--report-preview-scale', String(page.clientWidth / 794));
-    });
+    const fit = () => {
+      const count = Math.max(1, host.querySelectorAll('.cost-report-preview-page').length);
+      const availableWidth = Math.max(1, (host.clientWidth - 32 - 16 * (count - 1)) / count);
+      const availableHeight = Math.max(1, window.innerHeight - Math.max(54, host.getBoundingClientRect().top) - 60);
+      const width = Math.min(availableWidth, availableHeight * 210 / 297);
+      host.style.setProperty('--report-visible-pages', String(count));
+      host.style.setProperty('--report-page-width', `${width}px`);
+      host.style.setProperty('--report-preview-scale', String(width / 794));
+    };
+    const observer = new ResizeObserver(fit);
     observer.observe(host);
-    return () => observer.disconnect();
-  }, [pages]);
+    window.addEventListener('resize', fit);
+    fit();
+    return () => { observer.disconnect(); window.removeEventListener('resize', fit); };
+  }, [pages, spreadIndex]);
   return <>
     <div ref={source} className="cost-report-measure" aria-hidden="true" inert>{children}</div>
     {pages.length > 0 && <div className="cost-report-spread-controls"><button type="button" disabled={spreadIndex === 0} onClick={() => setSpreadIndex(value => Math.max(0,value - 2))}>이전 두 쪽</button><span>{spreadIndex + 1}–{Math.min(spreadIndex + 2,pages.length)} / {pages.length}쪽</span><button type="button" disabled={spreadIndex + 2 >= pages.length} onClick={() => setSpreadIndex(value => value + 2)}>다음 두 쪽</button></div>}

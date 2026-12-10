@@ -140,3 +140,8 @@
   .cost-report-workspace .cost-report-spread-controls button{padding:5px 9px;font-size:12px;background:transparent}
 }
 @media screen and (max-width:850px){.cost-report-layout{grid-template-columns:minmax(0,1fr)}.cost-report-controls{max-height:280px;overflow:auto}.cost-report-spread{min-width:720px}.cost-report-preview{overflow:auto}}
+
+@media screen{
+  .cost-report-spread{grid-template-columns:repeat(var(--report-visible-pages,2),minmax(0,var(--report-page-width,1fr)));justify-content:center;min-width:0}
+  .cost-report-preview-page{height:auto}
+}
