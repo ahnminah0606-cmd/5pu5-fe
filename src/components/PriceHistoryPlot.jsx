@@ -20,7 +20,7 @@ function HistorySeriesReveal({ entered, width, height, children }) {
   </g>;
 }
 
-export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 1, series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, independentReveal = false, showExtrema = true, lineStyleBoundary = null, balancedInsets = false, connectGaps = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
+export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 1, series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, independentReveal = false, showExtrema = true, lineStyleBoundary = null, dividerDate = null, balancedInsets = false, connectGaps = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
   const format = value => formatChartPrice(value, currency);
   const rawAxisWindow = historyPlotWindow(axisSeries, snapshotDate, months, interval);
   const rawAxisOffers = axisCurrentOffers;
@@ -196,6 +196,9 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
         <text className="history-axis-label" x={plot.left - 14 * fontScale} y={y(ceiling * tick / 4) + 4 * fontScale} textAnchor="end">{formatChartPrice(ceiling * tick / 4, currency, true)}</text>
       </g>)}
       {dateTicks.map(tick => <text className="history-axis-label" key={tick} x={plot.left + plot.width * tick / 4} y={viewHeight - (balancedInsets ? 20.5 * fontScale : 20)} textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(start + (end - start) * tick / 4)}</text>)}
+      {dividerDate && timestamp(dividerDate) >= start && timestamp(dividerDate) <= end &&
+        <line data-history-divider={dividerDate} x1={x(dividerDate)} x2={x(dividerDate)} y1={plot.top} y2={plotBottom}
+          stroke="#b5bdca" strokeWidth="1" pointerEvents="none" />}
       <g data-history-layer="market" clipPath={`url(#${clipId})`}>{renderLayer(market)}</g>
       {favorites.length > 0 && <g data-history-layer="favorites" clipPath={independentReveal ? undefined : `url(#${clipId}-favorites)`}>
         {independentReveal ? favorites.map(line => <HistorySeriesReveal key={line.id} entered={entered} width={viewWidth} height={viewHeight}>{renderLayer([line])}</HistorySeriesReveal>) : renderLayer(favorites)}

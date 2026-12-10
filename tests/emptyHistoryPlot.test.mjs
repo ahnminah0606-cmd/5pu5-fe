@@ -57,3 +57,14 @@ test('조회 기간 밖의 11/24 세로선은 표시하지 않고 다른 그래�
   assert.doesNotMatch(render(props),/data-history-boundary=/);
   assert.doesNotMatch(render({...props,lineStyleBoundary:null}),/data-series-before=/);
 });
+
+test('11/24 세로 구분선은 해당 날짜의 실제 x 좌표에만 표시하고 선 스타일은 바꾸지 않는다',()=>{
+ const series=[{id:'ON_DEMAND',key:'ON_DEMAND',label:'시장',solid:true,color:'#36f',rows:[{date:'2026-11-24',median_price:9},{date:'2026-12-01',median_price:10}]}];
+ const html=render({series,months:1,snapshotDate:'2026-12-10',dividerDate:'2026-11-24'});
+ const divider=html.match(/<line data-history-divider="2026-11-24"[^>]+>/)[0];
+ const x=divider.match(/x1="([^"]+)"/)[1];
+ assert.match(divider,new RegExp('x2="'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'"'));
+ assert.ok(html.includes('d="M'+x+','));
+ assert.doesNotMatch(html,/data-series-before/);
+ assert.doesNotMatch(render({series,months:1,snapshotDate:'2027-02-01',dividerDate:'2026-11-24',keepEmptyFrame:true}),/data-history-divider/);
+});
