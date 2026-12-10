@@ -17,12 +17,12 @@ const resources = { summary: 'summary', history: 'history', providers: 'provider
   // 2026-12-08 | BE #124 외부 주간 시장 추이, #123 통화 점검·환율 추이(환율은 /prices 밖 /fx 경로)
   marketHistory: 'market-history', currencyChecks: 'currency-checks', fxHistory: 'fx/usd-krw/history' };
 // 가격 통화가 없거나 정해진 응답(요청에 currency를 붙이지 않고 화면 통화와 비교하지 않음)
-// 2026-12-09 | 외부 주간 시장 추이(BE #140, V19)는 USD만 준다. 통화는 응답 검사에서 USD로 확인한다.
-export const currencylessPriceResources = Object.freeze(['models', 'collectionStatus', 'currencyChecks', 'fxHistory', 'marketHistory']);
+// 2026-12-10 | 운영 BE는 과거 주간 이력도 USD/KRW를 계산해 제공한다.
+export const currencylessPriceResources = Object.freeze(['models', 'collectionStatus', 'currencyChecks', 'fxHistory']);
 // 서버가 모르는 쿼리를 400으로 거부하는 조회는 보낼 키만 고른다.
-// 2026-12-09 | /market-history는 currency를 보내면 400 INVALID_INPUT이다(운영 확인).
+// 운영 계약에 없는 쿼리만 제거한다. 과거 이력도 요청 통화를 전달한다.
 const allowedQuery = { currencyChecks: ['days'], fxHistory: ['days', 'tz'],
-  marketHistory: ['gpu_model', 'billing_type', 'contract_months', 'period_months', 'from', 'to'] };
+  marketHistory: ['currency', 'gpu_model', 'billing_type', 'contract_months', 'period_months', 'from', 'to'] };
 const isoTime = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
 const isoDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value));
 const nullableFinite = value => value === null || (typeof value === 'number' && Number.isFinite(value));
@@ -199,9 +199,9 @@ export function normalizePriceResponse(resource, data) {
     return { ...(data.currency ? { currency:data.currency } : {}), ...(data.cause ? { cause:data.cause } : {}), unit: data.unit, changes: [...data.changes].sort((a, b) => Date.parse(b.changed_at) - Date.parse(a.changed_at)) };
   }
   // 2026-12-08 | BE #124: 외부 데이터셋(GetDeploying 주간 집계). 우리 수집 추이와 표본이 달라 별도 선으로만 그리고 출처를 표기한다.
-  // 2026-12-09 | 병합된 BE #140(V19) 계약: USD만, 최저·중앙·최고는 항상 숫자, 사업자 중앙값·사업자 수·상품 수는 null일 수 있다.
+  // USD/KRW 값은 BE 응답 그대로 보존한다. 사업자 중앙값·표본 수는 null일 수 있다.
   if (resource === 'marketHistory') {
-    if (data.unit !== 'USD/GPU-hour' || priceCurrency(data) !== 'USD' || !Array.isArray(data.rows) || typeof data.gpu_model !== 'string'
+    if (!['USD/GPU-hour', 'KRW/GPU-hour'].includes(data.unit) || !['USD','KRW'].includes(priceCurrency(data)) || !Array.isArray(data.rows) || typeof data.gpu_model !== 'string'
       || ![data.earliest_date, data.latest_date].every(value => value === null || isoDate(value))) return invalid();
     const source = data.source;
     if (!source || typeof source.name !== 'string' || !source.name.trim() || typeof source.license !== 'string') return invalid();
@@ -277,7 +277,7 @@ export function normalizePriceResponse(resource, data) {
 // # 2026-11-09 | 데모는 기존 고정값을 반환. API 오류 시 대체값으로 사용하지 않음
 function demoResponse(resource, query) {
   // 2026-12-08 | 새 BE 조회도 데모에서는 관측을 만들지 않는다(빈 목록).
-  if (resource === 'marketHistory') return { gpu_model: query.gpu_model, unit: 'USD/GPU-hour', currency: 'USD',
+  if (resource === 'marketHistory') return { gpu_model: query.gpu_model, unit: `${query.currency || 'USD'}/GPU-hour`, currency: query.currency || 'USD',
     source: null, earliest_date: null, latest_date: null, rows: [] };
   if (resource === 'currencyChecks') return { checked_at: null, days: Number(query.days) || 7, warning_count: 0, info_count: 0, items: [] };
   if (resource === 'fxHistory') return { pair: 'USD/KRW', days: Number(query.days) || 90, tz: query.tz || 'UTC', points: [] };
@@ -440,7 +440,7 @@ export function providerPriceQuery(model, filters = {}, billingType = 'all', hid
     include_unknown_stock: !hideUnknown };
 }
 
-// 2026-12-09 | 외부 주간 시장 추이(BE #140). 국가·사업자·범위·통화 필터는 서버가 받지 않으므로 모델·약정·기간만 보낸다.
+// 과거 주간 이력의 모델·약정·기간 조건. 통화는 usePriceData가 별도로 전달한다.
 // period_months는 서버 기준 1·3·6·12·24이고 생략하면 6개월이다. 약정 개월 수는 Reserved 행에만 걸린다.
 export function marketHistoryQuery(model, { periodMonths = null, contractMonths = null } = {}) {
   return { gpu_model: model, billing_type: 'all', contract_months: validContractMonths(contractMonths) ? contractMonths : null,

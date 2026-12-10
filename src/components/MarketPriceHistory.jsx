@@ -32,9 +32,9 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const selectedTerm = selectedReservedTerm(terms, term, true);
   useEffect(() => { onPeriodChange?.({ months, contractMonths:selectedTerm }); },[months,selectedTerm,onPeriodChange]);
   const [visible, setVisible] = useState({ ON_DEMAND: true, SPOT: true, RESERVATION: true });
-  const showExternal = priceDataMode === 'api' && display.currency === 'USD';
-  const externalState = useMarketHistory(model, { periodMonths: months, contractMonths: selectedTerm, enabled: priceDataMode === 'api' && display.currency === 'USD' && showExternal });
-  const external = display.currency === 'USD' && externalState.status === 'success' ? externalState.data : null;
+  const showExternal = priceDataMode === 'api';
+  const externalState = useMarketHistory(model, { periodMonths: months, contractMonths: selectedTerm, enabled: priceDataMode === 'api' && showExternal });
+  const external = externalState.status === 'success' ? externalState.data : null;
   const externalSeries = marketHistorySeries(kinds, external, selectedTerm).map(line => ({...line, rows:line.rows.filter(row => row.date < '2026-11-24')})).filter(line => line.rows.length);
   const [showFavorites, setShowFavorites] = useState(false);
   const [replay, setReplay] = useState(0);
@@ -102,19 +102,19 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
       ? !favorites.length ? '즐겨찾기한 상품이 없어요.' : favoriteHistoryState.status === 'loading' ? '즐겨찾기 가격 이력을 불러오는 중이에요.' : `${offers.length}개 상품의 현재 단가와 ${axisFavoriteSeries.length}개 상품의 ${cadence.label} 이력을 표시해요.${favoriteHistoryState.results.some(result => result.status === 'error') ? ' 일부 상품의 이력을 불러오지 못했어요.' : ''}`
       : ''}</span>
     {priceDataMode === 'api' && <div className="market-history-external">
-      {display.currency === 'USD' && showExternal && <>
+      {showExternal && <>
         {externalState.status === 'loading' && <span role="status">과거 시세를 불러오는 중…</span>}
         {externalState.status === 'error' && <span role="alert">과거 시세를 불러오지 못했어요. <button type="button" onClick={externalState.retry}>다시 시도</button></span>}
         {external && !externalSeries.length && <span role="status">선택한 기간·약정에 외부 관측값이 없어요.</span>}
       </>}
-      <span id="market-external-description" className="market-history-sr-only">외부 주간 집계는 달러로 제공하며 현재 수집 가격과 표본이 다릅니다. 국가·사업자·수량·가격 범위 필터는 적용되지 않습니다.</span>
+      <span id="market-external-description" className="market-history-sr-only">외부 주간 집계는 현재 수집 가격과 표본이 다릅니다. 가격은 선택 통화의 서버 응답값입니다. 국가·사업자·수량·가격 범위 필터는 적용되지 않습니다.</span>
     </div>}
     <PriceDataState state={chartState}>
       <div className="market-history-unit market-history-sr-only">{display.currency} / GPU 1장 / 1시간 · {favoriteSeries.length ? `시장 ${cadence.label} 중앙값 · 상품 ${cadence.label} 단가` : `${cadence.label} 중앙값`} · {cadence.dateLabel}</div>
       <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} showExtrema={false} balancedInsets lineStyleBoundary="2026-11-24" compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
         interval={cadence.interval} timeZone={cadence.timeZone} snapshotDate={snapshotDate} months={months} description={`${model} 시장 가격 추이`} />
     </PriceDataState>
-    {showExternal && external && display.currency === 'USD' && <div className="market-history-attribution" aria-label="외부 주간 집계 출처">
+    {showExternal && external && <div className="market-history-attribution" aria-label="외부 주간 집계 출처">
       {external.source.license_url && <a href={external.source.license_url} target="_blank" rel="noopener noreferrer">{external.source.name} · {external.source.license}</a>}
       {external.source.dataset_url && <a href={external.source.dataset_url} target="_blank" rel="noopener noreferrer">데이터 출처</a>}
     </div>}

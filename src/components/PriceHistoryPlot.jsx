@@ -80,8 +80,9 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
   const { plot: basePlot, viewWidth, viewHeight, fontScale, dateTicks, priceTicks } = historyPlotLayout(size.width, size.stacked, compact, size.height);
   const inset = 30 * fontScale;
   const balancedTop = 24 * fontScale;
+  const balancedLeft = (currency === 'KRW' ? 96 : 64) * fontScale;
   const plot = balancedInsets
-    ? { ...basePlot, left: 64 * fontScale, width: viewWidth - 88 * fontScale,
+    ? { ...basePlot, left: balancedLeft, width: viewWidth - balancedLeft - 24 * fontScale,
       top: balancedTop, height: viewHeight - balancedTop - 44 * fontScale }
     : { ...basePlot, left: basePlot.left + inset, width: basePlot.width - inset };
   const plotBottom = plot.top + plot.height;
