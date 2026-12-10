@@ -80,11 +80,11 @@ const marketResponse = { gpu_model: 'B300', unit: 'USD/GPU-hour', currency: 'USD
     { date: '2025-12-08', billing_type: 'reserved', contract_months: 12, min_price: 3.1, median_price: 3.4, max_price: 4.0, provider_median_price: null, provider_count: null, offering_count: null },
     { date: '2025-12-08', billing_type: 'reserved', contract_months: null, min_price: 3.5, median_price: 3.5, max_price: 3.5, provider_median_price: 3.5, provider_count: 1, offering_count: 1 }] };
 
-test('#140 외부 주간 시장 추이: 서버가 받는 쿼리만 보내고 화면 통화는 붙이지 않는다', async () => {
+test('#140 외부 주간 시장 추이: 서버가 받는 쿼리와 선택 통화를 보낸다', async () => {
   const { urls, get } = api(marketResponse);
-  // 원화 화면에서 불러도 currency를 보내지 않는다(보내면 운영 BE가 400 INVALID_INPUT). 응답은 USD 그대로 받는다.
-  const data = await get('marketHistory', { gpu_model: 'B300', billing_type: 'all', period_months: 12, currency: 'KRW', region: 'all', provider: 'all', interval: 'week' });
-  assert.equal(urls[0], '/api/v1/prices/market-history?gpu_model=B300&billing_type=all&period_months=12');
+  // 2026-12-10 운영 BE는 선택 통화를 받는다. 지원하지 않는 다른 필터만 제외한다.
+  const data = await get('marketHistory', { gpu_model: 'B300', billing_type: 'all', period_months: 12, currency: 'USD', region: 'all', provider: 'all', interval: 'week' });
+  assert.equal(urls[0], '/api/v1/prices/market-history?gpu_model=B300&billing_type=all&period_months=12&currency=USD');
   assert.equal(data.currency, 'USD');
   assert.equal(data.source.license, 'CC BY 4.0');
   assert.equal(data.source.source_id, null);
@@ -93,9 +93,9 @@ test('#140 외부 주간 시장 추이: 서버가 받는 쿼리만 보내고 화
   assert.equal(data.rows[0].provider_median_price, 5);
 });
 
-test('#140 외부 주간 시장 추이: 원화·빈 가격·잘못된 약정은 형식 오류로 막는다', () => {
+test('#140 외부 주간 시장 추이: 통화 단위 불일치·빈 가격·잘못된 약정은 막는다', () => {
   assert.equal(normalizePriceResponse('marketHistory', marketResponse).rows.length, 3);
-  assert.throws(() => normalizePriceResponse('marketHistory', { ...marketResponse, unit: 'KRW/GPU-hour', currency: 'KRW' }), /형식/);
+  assert.equal(normalizePriceResponse('marketHistory', { ...marketResponse, unit: 'KRW/GPU-hour', currency: 'KRW' }).currency, 'KRW');
   assert.throws(() => normalizePriceResponse('marketHistory', { ...marketResponse, currency: 'KRW' }), /형식/);
   assert.throws(() => normalizePriceResponse('marketHistory', { ...marketResponse, rows: [{ ...marketResponse.rows[0], median_price: null }] }), /형식/);
   assert.throws(() => normalizePriceResponse('marketHistory', { ...marketResponse, rows: [{ ...marketResponse.rows[0], min_price: 6 }] }), /형식/);
@@ -117,7 +117,7 @@ test('#140 외부 주간 시장 추이 쿼리: 모델·약정·기간만 만들�
 test('데모 모드의 새 조회는 관측을 만들지 않는다', async () => {
   const demo = createPriceApi({ mode: 'demo' });
   assert.deepEqual((await demo('marketHistory', { gpu_model: 'B300', currency: 'USD' })).rows, []);
-  assert.equal((await demo('marketHistory', { gpu_model: 'B300', currency: 'KRW' })).unit, 'USD/GPU-hour', '외부 주간 추이는 데모도 USD만');
+  assert.equal((await demo('marketHistory', { gpu_model: 'B300', currency: 'KRW' })).unit, 'KRW/GPU-hour', '데모도 요청 통화만 표시하고 가격은 만들지 않음');
   assert.deepEqual((await demo('currencyChecks', { days: 7 })).items, []);
   assert.deepEqual((await demo('fxHistory', { days: 30 })).points, []);
 });
@@ -140,4 +140,13 @@ test('즐겨찾기 상세의 확정 가격 상태를 보존하되 숫자만으�
   for (const [raw, expected] of [['VALID','valid'], ['confirmed','valid'], ['starting_at','starting_at'], ['range','range']])
     assert.equal(normalizePriceResponse('offering', { ...offering, price_status:raw }).price_status, expected);
   assert.equal(normalizePriceResponse('offering', offering).price_status, undefined);
+});
+
+test('과거 원화 이력은 BE의 금액을 환율 재계산 없이 보존한다', async () => {
+  const response={...marketResponse,unit:'KRW/GPU-hour',currency:'KRW',rows:[{...marketResponse.rows[0],min_price:7306.092728,median_price:12665.6717,max_price:31730.84068,fx_krw_per_usd:1333.2286}]};
+  const {get,urls}=api(response);
+  const data=await get('marketHistory',{gpu_model:'B300',currency:'KRW'});
+  assert.equal(data.rows[0].median_price,12665.6717);
+  assert.equal(data.rows[0].fx_krw_per_usd,1333.2286);
+  assert.match(urls[0],/currency=KRW/);
 });

@@ -19,7 +19,7 @@ export function displayPrice(value, currency = 'USD') {
 }
 export function currencyQuery(resource, query, currency) {
   // 2026-12-08 | 통화 점검·환율 추이(BE #123)도 가격 통화가 없는 조회다.
-  // 2026-12-09 | 외부 주간 시장 추이(BE #140)는 USD만 있어 화면 통화를 붙이지 않는다(붙이면 400).
-  if (['models', 'collectionStatus', 'currencyChecks', 'fxHistory', 'marketHistory'].includes(resource)) { const { currency: ignored, ...rest } = query; return rest; }
+  // 가격 이력은 BE가 요청 통화로 계산한 값을 그대로 사용한다.
+  if (['models', 'collectionStatus', 'currencyChecks', 'fxHistory'].includes(resource)) { const { currency: ignored, ...rest } = query; return rest; }
   return { ...query, currency: query.currency || currency };
 }
