@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-export function createVaultMascot() {
+export function createVaultMascot({ frontFeet = false } = {}) {
   const root = new THREE.Group();
   const graphite = new THREE.MeshStandardMaterial({ color: 0x171b20, metalness: 0.42, roughness: 0.34 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x191d21, roughness: 0.78 });
@@ -27,24 +27,28 @@ export function createVaultMascot() {
     const eye = part(lens, ceramic, side * 0.076, 0.331, 0.16);
     eye.scale.set(0.019, 0.036, 0.009);
     eyes.push(eye);
-    for (const depth of [-1, 1]) feet.push({ mesh: part(paw, rubber, side * 0.14, 0.052, depth * 0.095), side, depth });
+    for (const depth of [-1, 1]) feet.push({ mesh: part(paw, rubber, side * 0.14 + (frontFeet ? depth * 0.045 : 0), 0.052, depth * 0.095), side, depth });
   }
   root.visible = false;
   function update(seconds) {
     root.visible = true;
     const walkSeconds = seconds * 1.3;
     const travel = THREE.MathUtils.smootherstep(walkSeconds, 0, 2.8);
-    const stride = Math.sin(walkSeconds * 11) * (1 - THREE.MathUtils.smoothstep(walkSeconds, 2.2, 2.85));
     root.position.set(1.95 - 1.13 * travel, 0, -18.54 + 0.15 * travel);
     root.rotation.y = -0.74 + 0.52 * travel;
+    pose(seconds, 1 - THREE.MathUtils.smoothstep(walkSeconds, 2.2, 2.85));
+  }
+  function pose(seconds, strength = 1) {
+    root.visible = true;
+    const stride = Math.sin(seconds * 14.3) * strength;
     for (const {mesh, depth, side} of feet) {
       const step = stride * side * depth;
-      mesh.position.x = side * 0.14 + step * 0.033;
+      mesh.position.x = side * 0.14 + (frontFeet ? depth * 0.045 : 0) + step * (frontFeet ? 0.012 : 0.033);
       mesh.position.z = depth * 0.095 + step * 0.039;
       mesh.position.y = 0.052 + Math.max(0, step) * 0.031;
     }
     const blink = Math.max(0, 1 - Math.abs((seconds % 4.3) - 3.72) / 0.095);
     for (const eye of eyes) eye.scale.y = 0.036 * (1 - 0.85 * blink);
   }
-  return {root, update};
+  return {root, update, pose};
 }

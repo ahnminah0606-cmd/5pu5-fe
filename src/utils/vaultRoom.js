@@ -208,7 +208,8 @@ export function createVaultRoom(canvas, {onReady,onHunt,onCatch,onError}) {
     const dt=last?Math.min((now-last)/1000,.05):0;last=now;
     if(document.hidden){frame=requestAnimationFrame(draw);return;}
     if(loaded){
-      const walkDelta = hunting ? dt : dt * 1.4;
+      // Previous corridor pace × 1.4; hunting and pointer response keep real time.
+      const walkDelta = hunting ? dt : dt * 1.96;
       elapsed += walkDelta;
       scrollEnergy *= Math.exp(-dt * 1.2);
       progress = Math.min(1, progress + walkDelta * (.17 + scrollEnergy * .09));

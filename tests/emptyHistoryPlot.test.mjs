@@ -38,3 +38,22 @@ test('상품 비교의 빈 프레임은 축만 유지하고 없는 시계열 선
   assert.equal((html.match(/<line /g) || []).length, 5);
   assert.doesNotMatch(html, /data-series-id|favorite-current-point/);
 });
+
+test('11/24 기준은 같은 관측 경로를 클립해 앞 점선·뒤 실선으로 표시하고 수직선을 둔다', () => {
+  const series=[{id:'external:ON_DEMAND',key:'ON_DEMAND',label:'외부 주간',external:true,interval:'weekly',color:'#36f',rows:[
+    {date:'2026-11-16',median_price:9},{date:'2026-11-23',median_price:9},{date:'2026-11-30',median_price:10}]}];
+  const html=render({series,months:1,snapshotDate:'2026-12-10',lineStyleBoundary:'2026-11-24',description:'시장 가격'});
+  const before=html.match(/<path data-series-before="external:ON_DEMAND"[^>]+>/)[0];
+  const after=html.match(/<path data-series-id="external:ON_DEMAND"[^>]+>/)[0];
+  assert.match(before,/stroke-dasharray="3 5"/);
+  assert.doesNotMatch(after,/stroke-dasharray/);
+  assert.equal(before.match(/ d="([^"]*)"/)[1],after.match(/ d="([^"]*)"/)[1]);
+  assert.match(html,/data-history-boundary="2026-11-24"/);
+  assert.match(html,/>11\/24<\/text>/);
+  assert.doesNotMatch(html,/&quot;date&quot;:&quot;2026-11-24&quot;/,'기준일에 관측값을 만들지 않는다');
+});
+test('조회 기간 밖의 11/24 세로선은 표시하지 않고 다른 그래프의 기존 경로는 유지한다', () => {
+  const props={series:[{...axisSeries[0],snapshotDate:'2027-02-01',rows:[{date:'2027-01-20',median_price:9}]}],months:1,snapshotDate:'2027-02-01',lineStyleBoundary:'2026-11-24',keepEmptyFrame:true};
+  assert.doesNotMatch(render(props),/data-history-boundary=/);
+  assert.doesNotMatch(render({...props,lineStyleBoundary:null}),/data-series-before=/);
+});

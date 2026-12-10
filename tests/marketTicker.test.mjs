@@ -72,9 +72,9 @@ test('호버와 키보드 포커스는 독립적으로 자동 전환을 멈추�
   controls(tree).props.onMouseLeave(); tree = view.render(); assert.equal(timers.size, 0);
   controls(tree).props.onBlur({ currentTarget: { contains: () => true }, relatedTarget: {} }); tree = view.render(); assert.equal(timers.size, 0);
   controls(tree).props.onBlur({ currentTarget: { contains: () => false }, relatedTarget: null }); tree = view.render(); assert.equal(timers.size, 1);
-  pause(tree).props.onClick(); tree = view.render(); assert.equal(timers.size, 0); assert.equal(pause(tree).props['aria-pressed'], true);
-  visibleQuote(tree).props.onNext(); tree = view.render(); assert.equal(visibleQuote(tree).props.model, 'H100'); assert.equal(timers.size, 0);
-  pause(tree).props.onClick(); view.render(); assert.equal(timers.size, 1);
+  assert.equal(pause(tree), undefined);
+  visibleQuote(tree).props.onNext(); tree = view.render(); assert.equal(visibleQuote(tree).props.model, 'H100');
+  assert.equal(timers.size, 1);
 });
 
 test('백그라운드·비활성·모델 하나·정리 후에는 자동 순환을 실행하지 않는다', () => {
@@ -85,7 +85,7 @@ test('백그라운드·비활성·모델 하나·정리 후에는 자동 순환�
 });
 
 test('동작 줄이기 설정은 자동 순환을 끄며 수동 전환은 제공한다', () => {
-  media.matches = true; const view = setup(); let tree = view.render(); assert.equal(timers.size, 0); assert.equal(pause(tree).props.disabled, true);
+  media.matches = true; const view = setup(); let tree = view.render(); assert.equal(timers.size, 0); assert.equal(pause(tree), undefined);
   visibleQuote(tree).props.onNext(); tree = view.render(); assert.equal(visibleQuote(tree).props.model, 'H100');
   media.matches = false; listeners.forEach(fn => fn()); view.render(); assert.equal(timers.size, 1);
 });

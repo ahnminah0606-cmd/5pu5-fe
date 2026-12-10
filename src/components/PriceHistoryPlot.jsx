@@ -20,7 +20,7 @@ function HistorySeriesReveal({ entered, width, height, children }) {
   </g>;
 }
 
-export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 1, series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, independentReveal = false, connectGaps = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
+export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 1, series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, independentReveal = false, showExtrema = true, lineStyleBoundary = null, balancedInsets = false, connectGaps = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
   const format = value => formatChartPrice(value, currency);
   const rawAxisWindow = historyPlotWindow(axisSeries, snapshotDate, months, interval);
   const rawAxisOffers = axisCurrentOffers;
@@ -79,13 +79,21 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
   // 나란히 배치할 때도 SVG 좌표·포인터·클립 영역을 함께 줄여 글자와 선을 왜곡하지 않는다.
   const { plot: basePlot, viewWidth, viewHeight, fontScale, dateTicks, priceTicks } = historyPlotLayout(size.width, size.stacked, compact, size.height);
   const inset = 30 * fontScale;
-  const plot = { ...basePlot, left: basePlot.left + inset, width: basePlot.width - inset };
+  const boundaryInView = lineStyleBoundary && timestamp(lineStyleBoundary) >= start && timestamp(lineStyleBoundary) <= end;
+  const balancedTop = (boundaryInView ? 36 : 24) * fontScale;
+  const plot = balancedInsets
+    ? { ...basePlot, left: 64 * fontScale, width: viewWidth - 88 * fontScale,
+      top: balancedTop, height: viewHeight - balancedTop - 44 * fontScale }
+    : { ...basePlot, left: basePlot.left + inset, width: basePlot.width - inset };
   const plotBottom = plot.top + plot.height;
   const plotRight = plot.left + plot.width;
   const ceiling = keepEmptyFrame && !axisRows.length && !axisCurrentOffers.length ? 10 * conversionFactor : chartDisplayCeiling(rawAxisWindow.rows, rawAxisOffers, conversionFactor);
   const x = date => plot.left + (timestamp(date) - start) / Math.max(1, end - start) * plot.width;
   const y = value => plot.top + plot.height * (1 - value / ceiling);
   const currentX = offer => viewWidth - 10 - currentOffers.filter(item => item.price === offer.price).findIndex(item => item.id === offer.id) % 3 * 8;
+  const boundaryTime = lineStyleBoundary ? timestamp(lineStyleBoundary) : NaN;
+  const boundaryVisible = Number.isFinite(boundaryTime) && boundaryTime >= start && boundaryTime <= end;
+  const boundaryX = Number.isFinite(boundaryTime) ? Math.max(0, Math.min(viewWidth, x(lineStyleBoundary))) : null;
   const path = line => historyPath(line.rows, x, y, line.interval || interval);
   const market = filtered.filter(line => !line.favorite);
   const favorites = filtered.filter(line => line.favorite);
@@ -120,15 +128,18 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
         <path d={`M${x(gap.before.date)},${y(gap.before.median_price)} L${x(gap.after.date)},${y(gap.after.median_price)}`} fill="none" stroke={line.color} strokeWidth="1.6" strokeDasharray="3 5" strokeLinecap="round" opacity=".55" pointerEvents="none" />
         <path d={`M${x(gap.before.date)},${y(gap.before.median_price)} L${x(gap.after.date)},${y(gap.after.median_price)}`} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke" />
       </g>)}
-      <path data-series-id={line.id} aria-label={line.label} d={path(line)} fill="none" stroke={line.color} strokeWidth={line.favorite ? '2.2' : '2.6'} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={historyLineDash(line)} />
+      {lineStyleBoundary ? <>
+        <path data-series-before={line.id} d={path(line)} clipPath={`url(#${clipId}-before)`} fill="none" stroke={line.color} strokeWidth={line.favorite ? '2.2' : '2.6'} strokeLinejoin="round" strokeLinecap="round" strokeDasharray="3 5" />
+        <path data-series-id={line.id} aria-label={line.label} d={path(line)} clipPath={`url(#${clipId}-after)`} fill="none" stroke={line.color} strokeWidth={line.favorite ? '2.2' : '2.6'} strokeLinejoin="round" strokeLinecap="round" />
+      </> : <path data-series-id={line.id} aria-label={line.label} d={path(line)} fill="none" stroke={line.color} strokeWidth={line.favorite ? '2.2' : '2.6'} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={historyLineDash(line)} />}
       {line.favorite && <path d={path(line)} fill="none" stroke="transparent" strokeWidth="14" pointerEvents="stroke" />}
     </g>)}
     {entered && <g className="market-history-annotations">
-      {lines.filter(line => line.rows.length).map(line => {
+      {lines.filter(line => line.rows.length && (showExtrema || line.favorite)).map(line => {
         const points = extrema(line);
         return <g key={line.id} className="market-history-extrema" opacity={line.external ? .55 : undefined} data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
           {points.map(({ row, label, offset }) => <g key={`${label}:${row.date}`}>
-            <circle cx={x(row.date)} cy={y(row.median_price)} r={line.favorite ? '3' : '4'} fill={line.color} stroke="#fff" strokeWidth="2"><title>{line.label} · {label} {format(row.median_price)}</title></circle>
+            <circle cx={x(row.date)} cy={y(row.median_price)} r={line.favorite ? '3' : '4'} fill={line.color} stroke={line.solid ? line.color : '#fff'} strokeWidth={line.solid ? '0' : '2'}><title>{line.label} · {label} {format(row.median_price)}</title></circle>
 
           </g>)}
         </g>;
@@ -174,6 +185,10 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
         setHoverDate(date); setTooltip({ date, position });
       }} onPointerLeave={() => { setTooltip(null); setHoverDate(null); }}>
       <defs>
+        {lineStyleBoundary && <>
+          <clipPath id={`${clipId}-before`}><rect x="0" y="0" width={boundaryX} height={viewHeight} /></clipPath>
+          <clipPath id={`${clipId}-after`}><rect x={boundaryX} y="0" width={viewWidth - boundaryX} height={viewHeight} /></clipPath>
+        </>}
         <clipPath id={clipId}><rect className={`history-reveal${entered ? ' is-visible' : ''}`} style={{ '--history-reveal-width': `${viewWidth - 56}px` }} x="44" y="0" width={viewWidth - 56} height={viewHeight - 40} /></clipPath>
         {!independentReveal && (favorites.length > 0 || currentOffers.length > 0) && <clipPath id={`${clipId}-favorites`}><rect key={overlayKey} className={`history-reveal favorite-current-reveal${entered ? ' is-visible' : ''}`} style={{ '--history-reveal-width': `${viewWidth - 44}px` }} x="44" y="0" width={viewWidth - 44} height={viewHeight - 40} /></clipPath>}
       </defs>
@@ -181,7 +196,11 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
         <line x1={plot.left} x2={plotRight} y1={y(ceiling * tick / 4)} y2={y(ceiling * tick / 4)} stroke="#e9e9ed" strokeDasharray="3 5" />
         <text className="history-axis-label" x={plot.left - 14 * fontScale} y={y(ceiling * tick / 4) + 4 * fontScale} textAnchor="end">{formatChartPrice(ceiling * tick / 4, currency, true)}</text>
       </g>)}
-      {dateTicks.map(tick => <text className="history-axis-label" key={tick} x={plot.left + plot.width * tick / 4} y={viewHeight - 20} textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(start + (end - start) * tick / 4)}</text>)}
+      {dateTicks.map(tick => <text className="history-axis-label" key={tick} x={plot.left + plot.width * tick / 4} y={viewHeight - (balancedInsets ? 20.5 * fontScale : 20)} textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(start + (end - start) * tick / 4)}</text>)}
+      {boundaryVisible && <g data-history-boundary={lineStyleBoundary} role="img" aria-label={`${lineStyleBoundary} 실선 시작 기준`} pointerEvents="none">
+        <line x1={boundaryX} x2={boundaryX} y1={plot.top} y2={plotBottom} stroke="var(--theme-secondary)" strokeWidth="1" opacity=".6" />
+        <text className="history-axis-label" x={boundaryX} y={plot.top - 8 * fontScale} textAnchor="middle">{dateLabel(boundaryTime)}</text>
+      </g>}
       <g data-history-layer="market" clipPath={`url(#${clipId})`}>{renderLayer(market)}</g>
       {favorites.length > 0 && <g data-history-layer="favorites" clipPath={independentReveal ? undefined : `url(#${clipId}-favorites)`}>
         {independentReveal ? favorites.map(line => <HistorySeriesReveal key={line.id} entered={entered} width={viewWidth} height={viewHeight}>{renderLayer([line])}</HistorySeriesReveal>) : renderLayer(favorites)}

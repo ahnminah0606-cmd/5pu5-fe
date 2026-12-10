@@ -70,3 +70,18 @@
 .market-snapshot-strip:hover .market-snapshot-track,.market-snapshot-strip:focus-within .market-snapshot-track,.market-snapshot-track[data-paused=true]{animation-play-state:paused}
 @keyframes market-strip-flow{from{transform:translateX(0)}to{transform:translateX(min(0px,calc(100cqw - 100%)))}}
 @media(prefers-reduced-motion:reduce){.market-snapshot-strip .market-snapshot-track{animation:none}}
+
+/* Compact upward model rotation, immediately before the exchange-rate badge. */
+.gpu-navigation-actions>.market-snapshot .market-snapshot-viewport{display:block;flex:1;min-width:0;height:20px;overflow:hidden}
+.gpu-navigation-actions>.market-snapshot .market-snapshot-track{display:block}
+.gpu-navigation-actions>.market-snapshot .market-snapshot-quote{height:20px;animation:market-quote-up .38s cubic-bezier(.22,.7,.3,1) both}
+@keyframes market-quote-up{from{transform:translateY(22px);opacity:.3}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.gpu-navigation-actions>.market-snapshot .market-snapshot-quote{animation:none}}
+
+/* Fit the live quote to its content; no reserved playback-control column. */
+.gpu-navigation-actions>.market-snapshot .market-snapshot-price{width:max-content;padding-inline:10px;gap:0}
+.gpu-navigation-actions>.market-snapshot .market-snapshot-viewport{flex:none;width:max-content}
+.gpu-navigation-actions>.market-snapshot .market-snapshot-quote{width:max-content;gap:16px}
+.gpu-navigation-actions>.market-snapshot .market-snapshot-quote strong{flex:none}
+.gpu-navigation-actions>.market-snapshot .market-snapshot-quote .market-snapshot-value{min-width:0}
+.gpu-navigation-actions>.market-snapshot .market-snapshot-quote .market-snapshot-change{width:auto}

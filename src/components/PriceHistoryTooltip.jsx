@@ -7,9 +7,9 @@ import { historyLineDash } from '../utils/historyLineStyle.js';
 import { formatChartPrice } from '../utils/chartCurrency.js';
 const billing = { on_demand: 'On-Demand', spot: 'Spot', reserved: 'Reserved', custom: 'Custom' };
 const billingKeys = { on_demand: 'ON_DEMAND', spot: 'SPOT', reserved: 'RESERVATION', custom: 'CUSTOM' };
-function SeriesMark({ line }) {
+function SeriesMark({ line, date }) {
   return <svg className="history-series-mark" width="28" height="12" viewBox="0 0 28 12" aria-hidden="true" style={{ color: line.color }}>
-    <line x1="1" y1="6" x2="27" y2="6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeDasharray={historyLineDash(line)} />
+    <line x1="1" y1="6" x2="27" y2="6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeDasharray={historyLineDash(line, date)} />
     <circle cx="14" cy="6" r="3" fill="currentColor" />
   </svg>;
 }
@@ -65,7 +65,7 @@ export default function PriceHistoryTooltip({ currency = 'USD', position, anchor
       <strong>{date} 시장 가격</strong><small>{currency} / GPU 1장 / 1시간</small>
       <small>{marketRows.some(line => line.external) ? '실제 관측일 · 외부 값은 주간 집계' : `${interval === 'daily' ? '일별' : '주간'} 중앙값`} · {timeZone === 'Asia/Seoul' ? '한국 날짜 기준' : 'UTC 기준'}</small>
       <table><thead><tr><th>구분</th><th>중앙값</th><th>가격 범위</th><th>사업자</th><th>상품</th></tr></thead>
-        <tbody>{marketRows.map(line => <tr key={line.id}><th><SeriesMark line={line} />{line.label}</th><td>{format(line.row.median_price)}</td><td>{format(line.row.min_price)}–{format(line.row.max_price)}</td><td>{line.row.provider_count ?? '—'}</td><td>{line.row.offering_count ?? '—'}</td></tr>)}</tbody>
+        <tbody>{marketRows.map(line => <tr key={line.id}><th><SeriesMark line={line} date={date} />{line.label}</th><td>{format(line.row.median_price)}</td><td>{format(line.row.min_price)}–{format(line.row.max_price)}</td><td>{line.row.provider_count ?? '—'}</td><td>{line.row.offering_count ?? '—'}</td></tr>)}</tbody>
       </table>
     </>}
   </div>, document.body);

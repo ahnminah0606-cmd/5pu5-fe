@@ -16,6 +16,7 @@ import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.jsx';
 import { Button } from './ui/button.jsx';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from './ui/select.jsx';
 import PricePeriodPicker from './PricePeriodPicker.jsx';
+import './market-history-clean.css';
 
 const kinds = [
   { key: 'ON_DEMAND', label: 'On-Demand', color: 'var(--history-on-demand)' },
@@ -31,7 +32,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const selectedTerm = selectedReservedTerm(terms, term, true);
   useEffect(() => { onPeriodChange?.({ months, contractMonths:selectedTerm }); },[months,selectedTerm,onPeriodChange]);
   const [visible, setVisible] = useState({ ON_DEMAND: true, SPOT: true, RESERVATION: true });
-  const [showExternal, setShowExternal] = useState(true);
+  const [showExternal, setShowExternal] = useState(false);
   const externalState = useMarketHistory(model, { periodMonths: months, contractMonths: selectedTerm, enabled: priceDataMode === 'api' && display.currency === 'USD' && showExternal });
   const external = display.currency === 'USD' && externalState.status === 'success' ? externalState.data : null;
   const externalSeries = marketHistorySeries(kinds, external, selectedTerm);
@@ -61,7 +62,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const currentOffers = showFavorites ? axisCurrentOffers.filter(offer => visible[offer.key] !== false) : [];
   const offers = currentOffers;
   const favoriteSeries = showFavorites ? axisFavoriteSeries.filter(line => visible[line.key] !== false) : [];
-  const series = [...(showExternal ? externalSeries.filter(line => visible[line.key]) : []), ...marketSeries.filter(line => visible[line.key]), ...favoriteSeries];
+  const series = [...(showExternal ? externalSeries.filter(line => visible[line.key]) : []), ...marketSeries.filter(line => visible[line.key]), ...favoriteSeries].map(line => ({ ...line, solidFrom: '2026-11-24' }));
   const overlayKey = JSON.stringify([favoriteSeries, currentOffers]);
   const snapshotDate = [history?.snapshotDate, ...axisFavoriteSeries.map(line => line.snapshotDate)].filter(Boolean).sort().at(-1);
   const axisLoading = metadataReady && favorites.length > 0 && (providerState.status === 'loading'
@@ -100,19 +101,22 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
       ? !favorites.length ? '즐겨찾기한 상품이 없어요.' : favoriteHistoryState.status === 'loading' ? '즐겨찾기 가격 이력을 불러오는 중이에요.' : `${offers.length}개 상품의 현재 단가와 ${axisFavoriteSeries.length}개 상품의 ${cadence.label} 이력을 표시해요.${favoriteHistoryState.results.some(result => result.status === 'error') ? ' 일부 상품의 이력을 불러오지 못했어요.' : ''}`
       : ''}</span>
     {priceDataMode === 'api' && <div className="market-history-external">
-      <label><input type="checkbox" checked={showExternal} disabled={display.currency !== 'USD'} onChange={event => setShowExternal(event.target.checked)} />GetDeploying 주간 집계</label>
-      {display.currency !== 'USD' ? <span>외부 과거 시세는 달러 보기에서 제공해요.</span> : showExternal && <>
+      <label title="외부 주간 집계를 함께 보기"><input aria-describedby="market-external-description" type="checkbox" checked={showExternal} disabled={display.currency !== 'USD'} onChange={event => setShowExternal(event.target.checked)} />GetDeploying 주간 집계</label>
+      {display.currency === 'USD' && showExternal && <>
         {externalState.status === 'loading' && <span role="status">과거 시세를 불러오는 중…</span>}
         {externalState.status === 'error' && <span role="alert">과거 시세를 불러오지 못했어요. <button type="button" onClick={externalState.retry}>다시 시도</button></span>}
-        {external && <span>점선 · {external.source.name} · {external.source.license} {external.source.license_url && <a href={external.source.license_url} target="_blank" rel="noopener noreferrer">라이선스</a>} {external.source.dataset_url && <a href={external.source.dataset_url} target="_blank" rel="noopener noreferrer">데이터 출처</a>}
-          {external.source.note && <span>{external.source.note}</span>}<span>국가·사업자·수량·가격 범위 필터는 외부 집계에 적용되지 않아요.</span>
-          {!externalSeries.length && <span>선택한 기간·약정에 외부 관측값이 없어요.</span>}</span>}
+        {external && !externalSeries.length && <span role="status">선택한 기간·약정에 외부 관측값이 없어요.</span>}
       </>}
+      <span id="market-external-description" className="market-history-sr-only">외부 주간 집계는 달러로 제공하며 현재 수집 가격과 표본이 다릅니다. 국가·사업자·수량·가격 범위 필터는 적용되지 않습니다.</span>
     </div>}
     <PriceDataState state={chartState}>
-      <div className="market-history-unit">{display.currency} / GPU 1장 / 1시간 · {favoriteSeries.length ? `시장 ${cadence.label} 중앙값 · 상품 ${cadence.label} 단가` : `${cadence.label} 중앙값`} · {cadence.dateLabel}</div>
-      <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
+      <div className="market-history-unit market-history-sr-only">{display.currency} / GPU 1장 / 1시간 · {favoriteSeries.length ? `시장 ${cadence.label} 중앙값 · 상품 ${cadence.label} 단가` : `${cadence.label} 중앙값`} · {cadence.dateLabel}</div>
+      <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} showExtrema={false} balancedInsets lineStyleBoundary="2026-11-24" compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
         interval={cadence.interval} timeZone={cadence.timeZone} snapshotDate={snapshotDate} months={months} description={`${model} 시장 가격 추이`} />
     </PriceDataState>
+    {showExternal && external && display.currency === 'USD' && <div className="market-history-attribution" aria-label="외부 주간 집계 출처">
+      {external.source.license_url && <a href={external.source.license_url} target="_blank" rel="noopener noreferrer">{external.source.name} · {external.source.license}</a>}
+      {external.source.dataset_url && <a href={external.source.dataset_url} target="_blank" rel="noopener noreferrer">데이터 출처</a>}
+    </div>}
   </div>;
 }
