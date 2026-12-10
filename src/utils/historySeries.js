@@ -20,3 +20,17 @@ export function marketHistorySeries(kinds, data, contractMonths = null) {
     label: `${data.source.name} 주간 · ${line.label}`, external: true, interval: 'weekly', currency: data.currency, source: data.source,
     latestDate: data.latest_date }));
 }
+
+// Join only matching contract series at the source boundary; keep real dates and values.
+export function joinedMarketHistory(current, historical, boundary) {
+  const keys = new Set([...current.map(line => line.id), ...historical.map(line => line.id.replace(/^external:/, ''))]);
+  return [...keys].map(id => {
+    const recent = current.find(line => line.id === id);
+    const past = historical.find(line => line.id === `external:${id}`);
+    const rows = [
+      ...(past?.rows ?? []).filter(row => row.date < boundary).map(row => ({...row, external:true})),
+      ...(recent?.rows ?? []).filter(row => !past || row.date >= boundary),
+    ].sort((a,b) => a.date.localeCompare(b.date));
+    return {...(recent || past), id, external:false, interval:'weekly', rows};
+  });
+}
