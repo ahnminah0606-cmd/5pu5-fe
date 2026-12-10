@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createNewsApi, NEWS_PAGE_LIMIT } from '../src/services/newsApi.js';
-import { compareNewsByDate, filterNews, newsDateLabel, newsDateValue, newsModelLabel, normalizeNewsPage } from '../src/services/newsArticles.js';
+import { createNewsApi, createNewsPageApi, NEWS_PAGE_LIMIT } from '../src/services/newsApi.js';
+import { compareNewsByDate, filterNews, newsDateLabel, newsDateValue, newsModelCode, newsModelLabel, NEWS_MODELS, normalizeNewsPage } from '../src/services/newsArticles.js';
 import { resolvePublicSettings } from '../src/services/publicSettings.js';
 import { newsSelectionText } from '../src/utils/newsSelection.js';
 
@@ -150,4 +150,50 @@ test('뉴스 모드는 따로 정하지 않으면 가격 모드와 가격 API �
   assert.equal(resolvePublicSettings({}, { VITE_NEWS_DATA_MODE: 'api' }).newsApiBaseUrl, '/api/v1');
   assert.equal(resolvePublicSettings({ priceApiBaseUrl: 'https://api.example.com/v1/custom' }).newsApiBaseUrl, '/api/v1');
   assert.throws(() => resolvePublicSettings({ newsDataMode: 'live' }), /배포 설정 newsDataMode/);
+});
+
+test('모델별 페이지 조회는 같은 모델과 before_id를 보내고 서버 커서를 보존한다', async () => {
+  const urls = [];
+  const api = createNewsPageApi({ mode: 'api', baseUrl: '/api/v1', fetchImpl: async url => {
+    urls.push(new URL(url, 'https://example.com'));
+    return ok({ articles: [beArticle({ models: ['nvidia-a100'] })], next_before_id: urls.length === 1 ? 168 : null });
+  } });
+  const first = await api({ model: 'A100' });
+  assert.equal(first.nextBeforeId, 168); assert.deepEqual(first.articles[0].models, ['A100']);
+  const second = await api({ model: 'A100', beforeId: first.nextBeforeId });
+  assert.equal(second.nextBeforeId, null);
+  assert.equal(urls[0].searchParams.get('model'), 'nvidia-a100');
+  assert.equal(urls[0].searchParams.has('before_id'), false);
+  assert.equal(urls[1].searchParams.get('model'), 'nvidia-a100');
+  assert.equal(urls[1].searchParams.get('before_id'), '168');
+  await api(); assert.equal(urls[2].searchParams.has('model'), false); assert.equal(urls[2].searchParams.has('before_id'), false);
+});
+
+test('뉴스 모델 목록은 기사 유무와 무관하게 A100·B200과 가격 비교 모델을 포함한다', () => {
+  for (const [label, code] of [['A100', 'nvidia-a100'], ['B200', 'nvidia-b200'], ['GB300 NVL72', 'nvidia-gb300'], ['VR200 NVL72', 'nvidia-vera-rubin']]) {
+    assert.ok(NEWS_MODELS.includes(label)); assert.equal(newsModelCode(label), code);
+  }
+  assert.equal(newsModelCode('all'), null);
+  assert.equal(newsModelCode('nvidia-a100'), 'nvidia-a100');
+  assert.equal(newsModelCode(newsModelLabel('nvidia-l40s')), 'nvidia-l40s');
+  assert.throws(() => newsModelCode('not a model'), /뉴스 모델/);
+});
+
+test('잘못된 커서는 요청 전에 거부하고 전진하지 않는 다음 페이지는 오류로 처리한다', async () => {
+  let calls = 0;
+  const api = createNewsPageApi({ mode: 'api', baseUrl: '/api/v1', fetchImpl: async () => {
+    calls++; return ok({ articles: [], next_before_id: 168 });
+  } });
+  for (const beforeId of [0, -1, '168', Infinity]) await assert.rejects(api({ beforeId }), /뉴스 페이지/);
+  assert.equal(calls, 0);
+  await assert.rejects(api({ beforeId: 168 }), /다음 뉴스 페이지/);
+  await assert.rejects(api({ beforeId: 167 }), /다음 뉴스 페이지/);
+});
+
+test('데모의 모델 선택은 예시 기사만 필터하고 서버 커서를 만들지 않는다', async () => {
+  const sample = JSON.parse(await readFile(new URL('../public/news-articles.json', import.meta.url), 'utf8'));
+  const urls = [];
+  const page = await createNewsPageApi({ mode: 'demo', fetchImpl: async url => { urls.push(url); return { ok: true, json: async () => sample }; } })({ model: 'B300' });
+  assert.ok(page.articles.length > 0); assert.ok(page.articles.every(article => article.models.includes('B300')));
+  assert.equal(page.nextBeforeId, null); assert.deepEqual(urls, ['/news-articles.json']);
 });

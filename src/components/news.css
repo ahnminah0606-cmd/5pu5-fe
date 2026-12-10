@@ -89,3 +89,9 @@
 .news-product-row h2 { margin:8px 0 0;font-size:1.125rem;font-weight:600;line-height:1.45;letter-spacing:-.03em; }
 .news-product-row .news-article-meta { gap:9px;font-size:.8125rem; }
 .news-product-row .news-article-meta strong { font-weight:500; }
+
+.news-pagination { display:grid;justify-items:center;gap:12px;margin-top:28px;padding-block:16px; }
+.news-pagination p { margin:0;color:var(--theme-secondary);font-size:13px; }
+.news-pagination button,.news-page-error button { padding:10px 24px;border:1px solid var(--theme-line);border-radius:8px;background:var(--theme-surface);color:var(--theme-text);font:inherit;font-size:14px;cursor:pointer; }
+.news-pagination button:disabled { opacity:.6;cursor:wait; }
+.news-pagination button:focus-visible,.news-page-error button:focus-visible { outline:2px solid var(--history-on-demand);outline-offset:3px; }
