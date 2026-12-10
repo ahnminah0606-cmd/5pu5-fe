@@ -33,7 +33,7 @@ const answerComponents = {
 // 2026-12-08 | 가격 범위 표기($1.75~)의 물결표 하나가 취소선으로 바뀌지 않게 한다. 취소선은 ~~두 개~~일 때만.
 const answerRemarkPlugins = [[remarkGfm, { singleTilde: false }], remarkAgentSupportingDetails];
 
-export default function AgentChat({ workspacePage = null, selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, homeSelected, onHomeSelect, onCostSelect, costSelected = false, onReportSelect, reportSelected = false, onQuoteSelect, quoteSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
+export default function AgentChat({ onSellersToggle, sellersOpen = false, workspacePage = null, selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, homeSelected, onHomeSelect, onCostSelect, costSelected = false, onReportSelect, reportSelected = false, onQuoteSelect, quoteSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
   const session = useAuthSession();
   const authorized = isAgentPreview || session.status === 'signed-in';
   const [input, setInput] = useState('');
@@ -275,6 +275,10 @@ export default function AgentChat({ workspacePage = null, selectionRequest, onSe
           <path d="M6.5 3h7.5l4.5 4.5V21h-12z" /><path d="M14 3v4.5h4.5M9.5 12.5h6M9.5 16.5h4" />
         </svg>
         <span className="agent-rail-tooltip" aria-hidden="true">견적</span>
+      </button>}
+      {onSellersToggle && <button className="agent-rail-tab sellers-rail-tab" type="button" aria-label="판매처 목록" aria-expanded={sellersOpen} onClick={onSellersToggle}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M3 9l2-5h14l2 5M4 11v9h16v-9M9 20v-6h6v6M3 9c0 4 4 4 4 0 0 4 5 4 5 0 0 4 5 4 5 0 0 4 4 4 4 0"/></svg>
+        <span className="agent-rail-tooltip" aria-hidden="true">판매처</span>
       </button>}
     </aside>
   </>;

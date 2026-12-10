@@ -68,3 +68,24 @@ test('11/24 세로 구분선은 해당 날짜의 실제 x 좌표에만 표시하
  assert.doesNotMatch(html,/data-series-before/);
  assert.doesNotMatch(render({series,months:1,snapshotDate:'2027-02-01',dividerDate:'2026-11-24',keepEmptyFrame:true}),/data-history-divider/);
 });
+
+test('판매처 축은 표시 가격 최저·최고에 0.5 여백을 두고 높이는 유지한다', () => {
+  const series = [{ ...axisSeries[0], rows: [{ date: '2026-11-09', median_price: 9 }, { date: '2026-11-10', median_price: 10.5 }] }];
+  const props = { series, months: 1, snapshotDate: '2026-11-12', minPlotHeight: 460, priceTickStep: 0.5, priceRangePadding: 0.5 };
+  const html = render(props);
+  assert.match(html, /\$8\.5/);
+  assert.match(html, /\$11\.0/);
+  assert.doesNotMatch(html, /\$0\.0/);
+  assert.match(html, /viewBox="0 0 760 460"/);
+  const flat = render({ ...props, series: [{ ...series[0], rows: [{ date: '2026-11-09', median_price: 3 }] }] });
+  assert.match(flat, /\$2\.5/);
+  assert.match(flat, /\$3\.5/);
+  assert.match(flat, /viewBox="0 0 760 460"/);
+});
+
+ test('판매처 이력이 없으면 0.5 눈금 대신 기본 다섯 눈금을 표시한다', () => {
+  const html = render({ series: [], months: 1, snapshotDate: '2026-12-10', keepEmptyFrame: true, minPlotHeight: 460, priceTickStep: 0.5, priceRangePadding: 0.5 });
+  assert.equal((html.match(/<line /g) || []).length, 5);
+  assert.match(html, /\$2\.5/);
+  assert.doesNotMatch(html, /\$0\.5/);
+});

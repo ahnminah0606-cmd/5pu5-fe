@@ -151,6 +151,11 @@ function DashboardApp() {
   }
   // # 2026-11-24 | 가격 화면을 재생성하지 않고 탭만 전환해 회사 선택·목록·입력값을 유지한다.
   const [workspace, setWorkspace] = useState(() => workspaceForHash(window.location.hash) || 'home');
+  useEffect(() => {
+    if (workspace === 'prices') dock.open('sellers');
+    else dock.close('sellers');
+  }, [workspace]);
+
   const [searchModel, setSearchModel] = useState(() => modelFromSearchHash(window.location.hash));
   const [searchQuestion,setSearchQuestion] = useState(() => new URLSearchParams(window.location.hash.split('?')[1] || '').get('q') || '');
   const [newsModel, setNewsModel] = useState(() => new URLSearchParams(window.location.hash.split('?')[1] || '').get('model') || 'all');
@@ -458,7 +463,7 @@ function DashboardApp() {
   }
 
   return (
-    <div className={`gpu-preview-shell${canUseTools && dock.state.groups.length > 0 ? ' is-agent-open' : ''}${agentResizing ? ' is-agent-resizing' : ''}`} style={{ '--agent-panel-width': `${agentPanelWidth}px` }}>
+    <div className={`gpu-preview-shell${(canUseTools || dock.has('sellers')) && dock.state.groups.length > 0 ? ' is-agent-open' : ''}${agentResizing ? ' is-agent-resizing' : ''}`} style={{ '--agent-panel-width': `${agentPanelWidth}px` }}>
       {entrance && <VaultLanding onEnter={() => {
         setSearchArrival('flight');
         setEntrance(false);
@@ -480,7 +485,7 @@ function DashboardApp() {
         <div className="gpu-section-stack">
           {sections.filter(section => section.id !== 'price-comparison').map((section) => (
             <section key={section.id} id={section.id} className="gpu-content-section" aria-labelledby={`${section.id}-title`} data-workspace-sector={sectionSectors[section.id]}>
-              {section.id === 'comparison-guide' && <ProviderList model={selectedGpu} filters={comparisonFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings} onOfferingView={recentOfferings.remember}
+              {section.id === 'comparison-guide' && <ProviderList sellerDock={dock} model={selectedGpu} filters={comparisonFilters} filterMetadataState={filterMetadataState} favoriteOfferings={favoriteOfferings} onOfferingView={recentOfferings.remember}
                 distributionSelection={selectedDistribution} onClearDistribution={() => {
                   setDistributionSelection(null);
                   synchronizeListContract(currentFilters.billingType);
@@ -549,7 +554,7 @@ function DashboardApp() {
       </div>
       {['home', 'prices', 'news', 'comparison', 'picker'].includes(workspace) && <SelectionAgentMenu rootId={favoritesOpen && dock.state.active.includes('favorites') ? 'workspace-favorites' : workspace === 'news' ? 'workspace-news' : workspace === 'home' ? 'workspace-home' : workspace === 'comparison' ? 'workspace-comparison' : workspace === 'picker' ? 'workspace-picker' : 'workspace-prices'} onAsk={askAboutSelection} />}
       <ToolDock dock={dock} width={agentPanelWidth} onWidthChange={setAgentPanelWidth} />
-      <AgentChat workspacePage={agentPage} selectionRequest={selectionRequest} onSelectionConsumed={() => setSelectionRequest(null)} panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen && canUseTools} onOpenChange={value => { if (value || !dock.state.active.includes('agent')) requestTool('agent'); else { setAgentOpen(false); setPendingTool(null); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
+      <AgentChat onSellersToggle={workspace === 'prices' ? () => dock.has('sellers') && dock.state.active.includes('sellers') ? dock.close('sellers') : dock.open('sellers') : undefined} sellersOpen={dock.state.active.includes('sellers')} workspacePage={agentPage} selectionRequest={selectionRequest} onSelectionConsumed={() => setSelectionRequest(null)} panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen && canUseTools} onOpenChange={value => { if (value || !dock.state.active.includes('agent')) requestTool('agent'); else { setAgentOpen(false); setPendingTool(null); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
         homeSelected={workspace === 'home'} onHomeSelect={() => { setPendingTool(null); setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('home'); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })); }}
         costSelected={workspace === 'cost'} onCostSelect={() => requestTool('cost')}
         reportSelected={workspace === 'report'} onReportSelect={openCostReport}

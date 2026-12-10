@@ -20,7 +20,7 @@ function HistorySeriesReveal({ entered, width, height, children }) {
   </g>;
 }
 
-export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 1, series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, independentReveal = false, showExtrema = true, lineStyleBoundary = null, dividerDate = null, balancedInsets = false, connectGaps = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
+export default function PriceHistoryPlot({ priceTickStep = null, priceRangePadding = null, minPlotHeight = 0, currency = 'USD', conversionFactor = 1, series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, independentReveal = false, showExtrema = true, lineStyleBoundary = null, dividerDate = null, balancedInsets = false, connectGaps = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
   const format = value => formatChartPrice(value, currency);
   const rawAxisWindow = historyPlotWindow(axisSeries, snapshotDate, months, interval);
   const rawAxisOffers = axisCurrentOffers;
@@ -77,7 +77,7 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
   if (currency === 'KRW' && conversionFactor === null) return <div className="price-data-state" role="status">원화 미제공 · 수집 당시 저장된 원화 값이 없어 추이를 표시하지 않습니다.</div>;
   if (!keepEmptyFrame && !hasRows && !axisRows.length && !axisCurrentOffers.length) return <div className="price-data-state">{currency === 'KRW' ? '원화 없음 · 수집 당시 저장된 원화 이력이 없어요.' : '표시할 가격 이력이 없어요. 계약 유형이나 즐겨찾기 표시를 확인해 주세요.'}</div>;
   // 나란히 배치할 때도 SVG 좌표·포인터·클립 영역을 함께 줄여 글자와 선을 왜곡하지 않는다.
-  const { plot: basePlot, viewWidth, viewHeight, fontScale, dateTicks, priceTicks } = historyPlotLayout(size.width, size.stacked, compact, size.height);
+  const { plot: basePlot, viewWidth, viewHeight, fontScale, dateTicks, priceTicks } = historyPlotLayout(size.width, minPlotHeight ? false : size.stacked, compact, Math.max(size.height, minPlotHeight));
   const inset = 30 * fontScale;
   const balancedTop = 24 * fontScale;
   const balancedLeft = (currency === 'KRW' ? 96 : 64) * fontScale;
@@ -87,9 +87,18 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
     : { ...basePlot, left: basePlot.left + inset, width: basePlot.width - inset };
   const plotBottom = plot.top + plot.height;
   const plotRight = plot.left + plot.width;
-  const ceiling = keepEmptyFrame && !axisRows.length && !axisCurrentOffers.length ? 10 * conversionFactor : chartDisplayCeiling(rawAxisWindow.rows, rawAxisOffers, conversionFactor);
+  const axisValues = [...axisRows.map(row => row.median_price), ...axisCurrentOffers.map(offer => offer.price)].filter(Number.isFinite);
+  const fitPriceRange = Number.isFinite(priceRangePadding) && priceRangePadding > 0 && axisValues.length > 0;
+  const floor = fitPriceRange ? Math.max(0, Math.floor((Math.min(...axisValues) - priceRangePadding) / (priceTickStep || 0.5)) * (priceTickStep || 0.5)) : 0;
+  const ceiling = fitPriceRange ? Math.ceil((Math.max(...axisValues) + priceRangePadding) / (priceTickStep || 0.5)) * (priceTickStep || 0.5)
+    : keepEmptyFrame && !axisRows.length && !axisCurrentOffers.length ? 10 * conversionFactor : chartDisplayCeiling(rawAxisWindow.rows, rawAxisOffers, conversionFactor);
+  const range = ceiling - floor;
+  const step = fitPriceRange && range < 3 ? 0.5 : priceTickStep;
+  const tickValues = axisValues.length > 0 && Number.isFinite(step) && step > 0 && range / step <= 100
+    ? [...new Set([floor, ...Array.from({ length: Math.max(0, Math.ceil(ceiling / step) - Math.floor(floor / step) - 1) }, (_, index) => (Math.floor(floor / step) + index + 1) * step), ceiling])]
+    : priceTicks.map(tick => floor + range * tick / 4);
   const x = date => plot.left + (timestamp(date) - start) / Math.max(1, end - start) * plot.width;
-  const y = value => plot.top + plot.height * (1 - value / ceiling);
+  const y = value => plot.top + plot.height * (1 - (value - floor) / range);
   const currentX = offer => viewWidth - 10 - currentOffers.filter(item => item.price === offer.price).findIndex(item => item.id === offer.id) % 3 * 8;
   const boundaryTime = lineStyleBoundary ? timestamp(lineStyleBoundary) : NaN;
   const boundaryX = Number.isFinite(boundaryTime) ? Math.max(0, Math.min(viewWidth, x(lineStyleBoundary))) : null;
@@ -147,6 +156,7 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
   </>;
   return <div className={`market-history-plot${fillContainer ? ' fills-container' : ''}`} ref={root} style={{
     // # 2026-11-24 | SVG가 좁아져도 화면에서 눈금 13px·극값 12px이 읽히도록 보정한다.
+    minHeight: minPlotHeight || undefined,
     '--history-axis-font-size': `${13 * fontScale}px`, '--history-extrema-font-size': `${12 * fontScale}px`,
     '--history-current-font-size': `${12 * fontScale}px`,
   }}>
@@ -191,9 +201,9 @@ export default function PriceHistoryPlot({ currency = 'USD', conversionFactor = 
         <clipPath id={clipId}><rect className={`history-reveal${entered ? ' is-visible' : ''}`} style={{ '--history-reveal-width': `${viewWidth - 56}px` }} x="44" y="0" width={viewWidth - 56} height={viewHeight - 40} /></clipPath>
         {!independentReveal && (favorites.length > 0 || currentOffers.length > 0) && <clipPath id={`${clipId}-favorites`}><rect key={overlayKey} className={`history-reveal favorite-current-reveal${entered ? ' is-visible' : ''}`} style={{ '--history-reveal-width': `${viewWidth - 44}px` }} x="44" y="0" width={viewWidth - 44} height={viewHeight - 40} /></clipPath>}
       </defs>
-      {priceTicks.map(tick => <g key={tick}>
-        <line x1={plot.left} x2={plotRight} y1={y(ceiling * tick / 4)} y2={y(ceiling * tick / 4)} stroke="#e9e9ed" strokeDasharray="3 5" />
-        <text className="history-axis-label" x={plot.left - 14 * fontScale} y={y(ceiling * tick / 4) + 4 * fontScale} textAnchor="end">{formatChartPrice(ceiling * tick / 4, currency, true)}</text>
+      {tickValues.map(tick => <g key={tick}>
+        <line x1={plot.left} x2={plotRight} y1={y(tick)} y2={y(tick)} stroke="#e9e9ed" strokeDasharray="3 5" />
+        <text className="history-axis-label" x={plot.left - 14 * fontScale} y={y(tick) + 4 * fontScale} textAnchor="end">{formatChartPrice(tick, currency, true)}</text>
       </g>)}
       {dateTicks.map(tick => <text className="history-axis-label" key={tick} x={plot.left + plot.width * tick / 4} y={viewHeight - (balancedInsets ? 20.5 * fontScale : 20)} textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(start + (end - start) * tick / 4)}</text>)}
       {dividerDate && timestamp(dividerDate) >= start && timestamp(dividerDate) <= end &&

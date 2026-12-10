@@ -1,3 +1,4 @@
+import './seller-sidepanel.css';
 import './provider-search.css';
 import ProviderListFilter from './ProviderListFilter.jsx';
 import { configurationPrice, displayPrice } from '../utils/priceCurrency.js';
@@ -27,7 +28,7 @@ import { Card, CardHeader, CardTitle, CardContent } from './ui/card.jsx';
 
 const tabs = [['all', 'All'], ['on_demand', 'On-Demand'], ['spot', 'Spot'], ['reserved', 'Reserved'], ['custom', 'Custom']];
 
-export default function ProviderList({ model, filters, filterMetadataState, favoriteOfferings, distributionSelection, onClearDistribution, onOfferingView, comparisonPicker = false, comparisonItems = [], onToggleProduct, onCompareProducts, onProductOpen, comparisonNotice }) {
+export default function ProviderList({ sellerDock, model, filters, filterMetadataState, favoriteOfferings, distributionSelection, onClearDistribution, onOfferingView, comparisonPicker = false, comparisonItems = [], onToggleProduct, onCompareProducts, onProductOpen, comparisonNotice }) {
   const display = useChartCurrency();
   const listScope = JSON.stringify([model, { ...filters,currency:undefined,price:undefined,ranges:undefined }]);
   const [listSelection, setListSelection] = useState(null);
@@ -198,7 +199,40 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
     finally { setExporting(false); }
   }
   const productKeys = new Set(comparisonItems.map(favoriteOfferingKey));
-  return <div className={`provider-ranking${comparisonPicker ? ' is-product-picker' : ''}${activeDetail ? ' has-detail' : ''}`}>
+  const selectionPanel = <Card as="section" className={`comparison-selection-panel${sellerDock ? ' seller-side-panel' : ''}`} aria-label="사업자별 상품">
+        {sellerDock && <div className="seller-panel-search">        <div className="provider-search-field">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+          <input type="search" aria-label="판매처 검색" placeholder="판매처 검색" value={providerSearch} onChange={event => setProviderSearch(event.target.value)} />
+          {providerSearch && <button type="button" aria-label="판매처 검색 지우기" onClick={() => setProviderSearch('')}>×</button>}
+        </div></div>}
+        {sellerDock && selectedCompanies.length > 0 && <div className="seller-panel-selected"><p>선택한 판매처 · {selectedCompanies.length}</p>{selectedCompanies.map(company => <button type="button" key={comparisonCompanyKey(company)} onClick={() => { setHistoryProduct(null); setSelections(current => current.filter(item => comparisonCompanyKey(item) !== comparisonCompanyKey(company))); }}><span>{company.providerName || company.provider || company.name}</span><span aria-hidden="true">×</span><span className="sr-only">선택 해제</span></button>)}</div>}
+        {sellerDock && <div className="seller-panel-list-heading"><p className="seller-panel-count">전체 판매처 · {visibleProviders.length}곳</p><button type="button" className="seller-panel-clear" disabled={!selectedCompanies.length && !activeHistoryProduct} onClick={() => { setHistoryProduct(null); setSelections(current => current.filter(item => item.model !== model)); }}>선택 해제</button></div>}
+        <CardHeader className="sr-only"><CardTitle>판매처별 상품</CardTitle></CardHeader>
+        <CardContent className="comparison-selection-scroll" tabIndex={0} role="region" aria-label="사업자 상품 목록">
+          <PriceDataState state={state} empty={!ordered.length}>
+            {searchTerm && !visibleProviders.length ? <div className="provider-search-empty" role="status"><strong>검색한 판매처가 없어요</strong><p>다른 이름으로 검색하거나 계약 조건을 확인해 주세요.</p><button type="button" onClick={() => setProviderSearch('')}>검색 지우기</button></div> : <ul className="comparison-provider-list">
+              {visibleProviders.map(provider => <ProviderComparisonGroup key={`${model}:${provider.id || provider.name}`} provider={provider} model={model} billingType={selectedTab} hideUnknown={hideUnknown}
+                selectedKeys={comparisonPicker ? productKeys : selectedKeys} onToggleProduct={comparisonPicker ? onToggleProduct : undefined} detailSelection={activeDetail} detailPanelId={activeDetail ? detailPanelId : undefined} onShowDetails={showDetails}
+                historyProductKey={activeHistoryProduct ? favoriteOfferingKey(activeHistoryProduct.item) : null}
+                onSelectHistory={comparisonPicker ? undefined : (provider, configuration) => {
+                  const item = favoriteOffering(model, provider, configuration);
+                  setHistoryProduct({ conditionKey, provider, configuration, item });
+                }}
+                onSelectGroup={comparisonPicker ? undefined : offerings => {
+                  setHistoryProduct(null);
+                  if (offerings.length) setSelections(current => current.some(item => comparisonCompanyKey(item) === comparisonCompanyKey(offerings[0])) ? current : [...current, ...offerings]);
+                }}
+                onToggleGroup={offerings => {
+                  setHistoryProduct(null);
+                  setSelections(current => activeHistoryProduct && offerings.length && current.some(item => comparisonCompanyKey(item) === comparisonCompanyKey(offerings[0]))
+                    ? current : toggleProviderComparison(current, offerings));
+                }} favoriteOfferings={favoriteOfferings} />)}
+            </ul>}
+          </PriceDataState>
+        </CardContent>
+
+      </Card>;
+  return <div className={`provider-ranking${sellerDock ? ' has-seller-sidepanel' : ''}${comparisonPicker ? ' is-product-picker' : ''}${activeDetail ? ' has-detail' : ''}`}>
     {/* # 2026-11-13 | 제목·엑셀 버튼을 같은 행에 배치해 음수 여백 없이 수직 중앙 정렬 */}
     <div className="provider-section-heading"><h2 id={comparisonPicker ? `${detailPanelId}-picker-title` : 'comparison-guide-title'}>{comparisonPicker ? '비교 상품 고르기' : '가격 비교'}</h2>
     <div className="provider-export-toolbar">
@@ -219,11 +253,14 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
       {tabs.map(([key, label]) => <ToggleGroupItem key={key} value={key}>{label}</ToggleGroupItem>)}
     </ToggleGroup>
       <div className="provider-search-actions">
+        {!sellerDock && <>
         <div className="provider-search-field">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
-          <input type="search" aria-label="사업자명 검색" placeholder="사업자명 검색" value={providerSearch} onChange={event => setProviderSearch(event.target.value)} />
-          {providerSearch && <button type="button" aria-label="사업자 검색 지우기" onClick={() => setProviderSearch('')}>×</button>}
+          <input type="search" aria-label="판매처 검색" placeholder="판매처 검색" value={providerSearch} onChange={event => setProviderSearch(event.target.value)} />
+          {providerSearch && <button type="button" aria-label="판매처 검색 지우기" onClick={() => setProviderSearch('')}>×</button>}
         </div>
+        </>}
+
       {showStockToggle && <Button variant="ghost" className="provider-stock-toggle" aria-pressed={hideUnknown}
         onClick={() => setStockSelection({ key: conditionKey, hidden: !hideUnknown })}>{hideUnknown ? '재고 미확인 숨김' : '재고 미확인 숨기기'}{unknownCount != null ? ` (${unknownCount}건)` : ''}</Button>}
       </div>
@@ -252,32 +289,8 @@ export default function ProviderList({ model, filters, filterMetadataState, favo
         </div>
     </div>
     <div className="offering-comparison-grid">
-      <Card as="section" className="comparison-selection-panel" aria-label="사업자별 상품">
-        <CardHeader className="sr-only"><CardTitle>사업자별 상품</CardTitle></CardHeader>
-        <CardContent className="comparison-selection-scroll" tabIndex={0} role="region" aria-label="사업자 상품 목록">
-          <PriceDataState state={state} empty={!ordered.length}>
-            {searchTerm && !visibleProviders.length ? <div className="provider-search-empty" role="status"><strong>검색한 사업자가 없어요</strong><p>다른 이름으로 검색하거나 계약 조건을 확인해 주세요.</p><button type="button" onClick={() => setProviderSearch('')}>검색 지우기</button></div> : <ul className="comparison-provider-list">
-              {visibleProviders.map(provider => <ProviderComparisonGroup key={`${model}:${provider.id || provider.name}`} provider={provider} model={model} billingType={selectedTab} hideUnknown={hideUnknown}
-                selectedKeys={comparisonPicker ? productKeys : selectedKeys} onToggleProduct={comparisonPicker ? onToggleProduct : undefined} detailSelection={activeDetail} detailPanelId={activeDetail ? detailPanelId : undefined} onShowDetails={showDetails}
-                historyProductKey={activeHistoryProduct ? favoriteOfferingKey(activeHistoryProduct.item) : null}
-                onSelectHistory={comparisonPicker ? undefined : (provider, configuration) => {
-                  const item = favoriteOffering(model, provider, configuration);
-                  setHistoryProduct({ conditionKey, provider, configuration, item });
-                }}
-                onSelectGroup={comparisonPicker ? undefined : offerings => {
-                  setHistoryProduct(null);
-                  if (offerings.length) setSelections(current => current.some(item => comparisonCompanyKey(item) === comparisonCompanyKey(offerings[0])) ? current : [...current, ...offerings]);
-                }}
-                onToggleGroup={offerings => {
-                  setHistoryProduct(null);
-                  setSelections(current => activeHistoryProduct && offerings.length && current.some(item => comparisonCompanyKey(item) === comparisonCompanyKey(offerings[0]))
-                    ? current : toggleProviderComparison(current, offerings));
-                }} favoriteOfferings={favoriteOfferings} />)}
-            </ul>}
-          </PriceDataState>
-        </CardContent>
+      {sellerDock ? <aside aria-label="판매처 선택 패널" className="seller-panel-host">{selectionPanel}</aside> : selectionPanel}
 
-      </Card>
       {!comparisonPicker && <OfferingComparisonHistory model={model} selections={selected} selectedProviders={selectedCompanies} selectionCount={selectedCompanies.length} product={activeHistoryProduct?.item}
         providers={state.status === 'success' ? providers : []} query={query} ready={metadataReady && state.status === 'success'}
         onClear={() => { setHistoryProduct(null); setSelections(current => current.filter(item => item.model !== model)); }} />}
