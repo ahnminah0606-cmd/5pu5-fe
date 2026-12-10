@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { ArrowUp, ChevronDown, ChevronUp, Square, Sparkles } from 'lucide-react';
+import { ArrowUp, ChevronDown, ChevronUp, Square, Sparkles, Search } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import useAgentChat from '../hooks/useAgentChat.js';
@@ -56,7 +56,8 @@ function BriefingConversation({ question, model, sessionKey }) {
     {chat.error && <div className="search-ai-error" role="alert">{chat.error}<button type="button" onClick={()=>chat.retry()} disabled={chat.pending}>다시 시도</button></div>}
     {collapsible && <button type="button" className="search-ai-expand" aria-expanded={expanded} aria-controls={contentId} onClick={()=>setExpanded(!expanded)}>{expanded?'접기':'펼쳐서 더보기'}{expanded?<ChevronUp size={18}/>:<ChevronDown size={18}/>}</button>}
     {sources.length>0 && <div className="search-ai-sources" aria-label="AI 답변 출처">{sources.map(source=><a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer">{source.title || '출처 보기'}</a>)}</div>}
-    <form className="search-ai-followup" onSubmit={submit}>
+    <form className="search-ai-followup" role="search" aria-label="오푸냥이에게 추가 질문" onSubmit={submit}>
+      <Search className="search-ai-input-icon" size={20} aria-hidden="true" />
       <input aria-label="AI 브리핑에 추가 질문" placeholder="이어서 물어보세요" value={input} maxLength={4000} onChange={event=>setInput(event.target.value)} />
       {chat.pending ? <button type="button" aria-label="AI 브리핑 답변 중단" onClick={chat.stop}><Square size={17}/></button>
         : <button type="submit" aria-label="AI 브리핑 질문 전송" disabled={!input.trim()}><ArrowUp size={23}/></button>}
