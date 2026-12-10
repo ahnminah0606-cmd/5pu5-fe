@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 export default function CostReportPreview({ children }) {
   const source = useRef(null), spread = useRef(null);
   const [pages, setPages] = useState([]);
+  const [spreadIndex, setSpreadIndex] = useState(0);
   useEffect(() => {
     let stopped = false;
     function paginate() {
@@ -22,11 +23,12 @@ export default function CostReportPreview({ children }) {
       };
       for (const node of article.children) {
         // 긴 두 열은 각각의 절로 나눠 다음 쪽에도 온전히 표시한다.
-        if (node.classList.contains('cost-report-two-columns') && node.getBoundingClientRect().height > height - used) {
+        if (node.classList.contains('cost-report-two-columns') && node.getBoundingClientRect().height > height) {
           for (const section of node.children) append(section);
         } else append(node);
       }
       setPages(buckets.map(parts => parts.join('')));
+      setSpreadIndex(0);
     }
     paginate();
     document.fonts?.ready.then(paginate);
@@ -46,10 +48,11 @@ export default function CostReportPreview({ children }) {
   }, [pages]);
   return <>
     <div ref={source} className="cost-report-measure" aria-hidden="true" inert>{children}</div>
+    {pages.length > 0 && <div className="cost-report-spread-controls"><button type="button" disabled={spreadIndex === 0} onClick={() => setSpreadIndex(value => Math.max(0,value - 2))}>이전 두 쪽</button><span>{spreadIndex + 1}–{Math.min(spreadIndex + 2,pages.length)} / {pages.length}쪽</span><button type="button" disabled={spreadIndex + 2 >= pages.length} onClick={() => setSpreadIndex(value => value + 2)}>다음 두 쪽</button></div>}
     <div ref={spread} className="cost-report-spread" aria-label="보고서 두 쪽 미리보기">
-      {pages.map((html, index) => <div className="cost-report-preview-page-wrap" key={index}>
-        <div className="cost-report-preview-page"><article className="cost-report-sheet cost-report-page-content" aria-label={`보고서 ${index + 1}쪽`} dangerouslySetInnerHTML={{ __html: html }} /></div>
-        <p className="cost-report-page-number">{index + 1} / {pages.length}</p>
+      {pages.slice(spreadIndex, spreadIndex + 2).map((html, index) => <div className="cost-report-preview-page-wrap" key={spreadIndex + index}>
+        <div className="cost-report-preview-page"><article className="cost-report-sheet cost-report-page-content" aria-label={`보고서 ${spreadIndex + index + 1}쪽`} dangerouslySetInnerHTML={{ __html: html }} /></div>
+        <p className="cost-report-page-number">{spreadIndex + index + 1} / {pages.length}</p>
       </div>)}
     </div>
   </>;

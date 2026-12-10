@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCostDraft, createPrefilledCostDraft, costExampleValues, enteredCostDraft, monthlyCostTotal, billingHoursError, normalizeCostInput } from '../src/utils/costDraft.js';
+import { createCostDraft, fillCostExampleValues, createPrefilledCostDraft, costExampleValues, enteredCostDraft, monthlyCostTotal, billingHoursError, normalizeCostInput } from '../src/utils/costDraft.js';
 import { costCalculateRequest, costSaveRequest } from '../src/utils/costRequest.js';
 
 test('초기 예시값은 편집 가능한 별도 객체이며 추가 비용을 0원이나 청구서 원본으로 보충하지 않는다', () => {
@@ -94,4 +94,17 @@ test('예시 운영 조건을 유지한 저장은 계산에 사용한 값과 실
   draft.gpuCount = '99'; draft.facility = '9999';
   assert.equal(saved.gpu_count, 24);
   assert.deepEqual(saved.monthly_opex, { facility_krw: 1500 });
+});
+
+test('명시적 예시 채우기는 빈칸만 채우며 0·수정값·실제 환율을 보존한다', () => {
+  const draft = { ...createCostDraft(), model: 'H100', facility: '0', gpuCount: '8', exchangeRate: '1320' };
+  const filled = fillCostExampleValues(draft);
+  assert.equal(filled.facility, '0');
+  assert.equal(filled.gpuCount, '8');
+  assert.equal(filled.exchangeRate, '1320');
+  assert.equal(filled.model, 'H100');
+  assert.equal(filled.purchasePrice, costExampleValues.purchasePrice);
+  assert.equal(filled.labor, '');
+  assert.equal(draft.purchasePrice, '');
+  assert.equal(fillCostExampleValues(createCostDraft()).exchangeRate, '');
 });

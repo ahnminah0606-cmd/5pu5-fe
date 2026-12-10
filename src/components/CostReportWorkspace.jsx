@@ -25,6 +25,7 @@ export function ReportEditor({ api, onBack, initialRecordId = null }) {
   const [page, setPage] = useState(0), [refresh, setRefresh] = useState(0);
   const [selectedId, setSelectedId] = useState(() => /^\d+$/.test(String(initialRecordId)) && Number(initialRecordId) > 0 ? String(initialRecordId) : '');
   const [audience, setAudience] = useState('internal');
+  const [controlsOpen, setControlsOpen] = useState(true);
   const [selected, setSelected] = useState(() => [...reportPresets.pricing]);
   const [customerSelected, setCustomerSelected] = useState(() => customerSections.map(([key]) => key));
   const [customer, setCustomer] = useState({ name: '', supplier: '', quantity: '', service: '', terms: '' });
@@ -55,10 +56,10 @@ export function ReportEditor({ api, onBack, initialRecordId = null }) {
     <button type="button" className="cost-report-back" onClick={onBack}>‹ 원가계산</button>
     <header className="cost-report-page-heading"><div><h1 id={`${id}-title`}>원가 분석 보고서</h1>
       <p>저장 기록과 출력 항목을 선택하세요.</p></div>
-      <div className="cost-report-actions"><button type="button" onClick={reset}>설정 초기화</button>
+      <div className="cost-report-actions"><button type="button" aria-expanded={controlsOpen} onClick={() => setControlsOpen(value => !value)}>{controlsOpen ? '설정 접기' : '출력 설정'}</button><button type="button" onClick={reset}>설정 초기화</button>
         <button type="button" className="is-primary" disabled={!printable} onClick={() => { if (printable) window.print(); }}>PDF 저장 / 인쇄</button></div></header>
-    <div className="cost-report-layout">
-      <aside className="cost-report-controls" aria-label="보고서 출력 설정">
+    <div className={`cost-report-layout${controlsOpen ? '' : ' is-settings-collapsed'}`}>
+      <aside hidden={!controlsOpen} className="cost-report-controls" aria-label="보고서 출력 설정">
         <header><h2>보고서 구성</h2></header>
         <section><div className="cost-report-control-heading"><h3>대상 원가 기록</h3><button type="button" onClick={() => setRefresh(value => value + 1)} aria-label="원가 기록 새로고침">↻</button></div>
           <label className="cost-report-field" htmlFor={`${id}-record`}>저장 기록<select id={`${id}-record`} value={selectedId} disabled={list.status === 'loading'} onChange={event => changeRecord(event.target.value)}>

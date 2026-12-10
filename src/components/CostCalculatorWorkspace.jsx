@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { additionalCostFields, billingHoursError, createCostDraft, costExampleValues, enteredCostDraft, monthlyCostFields, monthlyCostTotal, operatingFields } from '../utils/costDraft.js';
+import { additionalCostFields, billingHoursError, createCostDraft, costExampleValues, fillCostExampleValues, enteredCostDraft, monthlyCostFields, monthlyCostTotal, operatingFields } from '../utils/costDraft.js';
 import { readCostInvoice, CostInvoiceError } from '../services/readCostInvoice.js';
 import './cost-calculator-workspace.css';
 import useCostFx from '../hooks/useCostFx.js';
@@ -45,7 +45,7 @@ export default function CostCalculatorWorkspace(props) {
   return <AccountCostCalculator key={session.revision} {...props} session={session} />;
 }
 
-function AccountCostCalculator({ session, active = true, models, defaultModel, resultsOpen = false, onResultsOpenChange = () => {}, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange, onPreviewQuote, onCreateQuote, onShowQuotes }) {
+function AccountCostCalculator({ session, exampleRequest, active = true, models, defaultModel, resultsOpen = false, onResultsOpenChange = () => {}, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange, onPreviewQuote, onCreateQuote, onShowQuotes }) {
   const id = useId();
   const [resultTab,setResultTab]=useState('result');
   const [draft, setDraft] = useState(createCostDraft);
@@ -91,6 +91,14 @@ function AccountCostCalculator({ session, active = true, models, defaultModel, r
   const readId = useRef(0);
   const additionalFields = useRef(null);
   const reading = invoice.status === 'loading';
+  const handledExampleRequest = useRef(null);
+  useEffect(() => {
+    if (!active || reading || !exampleRequest || exampleRequest.sessionRevision !== session.revision || handledExampleRequest.current === exampleRequest.id) return;
+    handledExampleRequest.current = exampleRequest.id;
+    setDraft(previous => fillCostExampleValues(previous, presetKeys));
+    setPresetKeys(new Set()); setRestored(null); setHistoryError(''); setErrors({});
+  }, [exampleRequest, active, reading, session.revision]);
+
   useEffect(() => () => { readId.current += 1; }, []);
   const model = models.includes(draft.model) ? draft.model : defaultModel;
   const enteredDraft = enteredCostDraft(draft, presetKeys);

@@ -84,3 +84,9 @@ export function monthlyCostTotal(draft) {
   const total = entered.reduce((sum, value) => sum + Number(value), 0);
   return Number.isFinite(total) ? total : null;
 }
+
+// 추천 질문의 명시적 예시 입력: 실제 입력(0 포함)과 은행 환율은 유지한다.
+export function fillCostExampleValues(draft, presetKeys = new Set()) {
+  return Object.fromEntries(Object.entries(draft).map(([key, value]) => [key,
+    Object.hasOwn(costExampleValues, key) && (value === '' || value == null || presetKeys.has(key)) ? costExampleValues[key] : value]));
+}

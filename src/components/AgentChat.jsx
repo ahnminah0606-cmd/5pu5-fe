@@ -33,7 +33,7 @@ const answerComponents = {
 // 2026-12-08 | 가격 범위 표기($1.75~)의 물결표 하나가 취소선으로 바뀌지 않게 한다. 취소선은 ~~두 개~~일 때만.
 const answerRemarkPlugins = [[remarkGfm, { singleTilde: false }], remarkAgentSupportingDetails];
 
-export default function AgentChat({ onSellersToggle, sellersOpen = false, workspacePage = null, selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, homeSelected, onHomeSelect, onCostSelect, costSelected = false, onReportSelect, reportSelected = false, onQuoteSelect, quoteSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
+export default function AgentChat({ onFillCostExamples, onSellersToggle, sellersOpen = false, workspacePage = null, selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, homeSelected, onHomeSelect, onCostSelect, costSelected = false, onReportSelect, reportSelected = false, onQuoteSelect, quoteSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
   const session = useAuthSession();
   const authorized = isAgentPreview || session.status === 'signed-in';
   const [input, setInput] = useState('');
@@ -136,12 +136,22 @@ export default function AgentChat({ onSellersToggle, sellersOpen = false, worksp
   }, [open]);
   useEffect(() => { if (open) bottom.current?.scrollIntoView({ block: 'nearest' }); }, [open, chat.messages, chat.pending, chat.stage, chat.error]);
   function close() { restoreFocus.current = true; onOpenChange(false); }
+  const selectQuestion = prompt => {
+    if (workspacePage === 'cost' && prompt === '원가계산 입력해줘' && onFillCostExamples) {
+      onFillCostExamples(); return;
+    }
+    return chat.send(prompt);
+  };
   const latest = chat.messages.at(-1);
   const starterQuestions = pageStarterQuestions(workspacePage ?? 'prices', model);
   const asked = new Set(chat.messages.filter(row => row.role === 'user').map(row => row.content));
   const fallbackQuestions = workspacePage === 'prices' ? agentFollowupQuestions(model, chat.messages)
-    : starterQuestions.filter(question => !asked.has(question.prompt));
+    : starterQuestions.filter(question => (workspacePage === 'cost' && question.prompt === '원가계산 입력해줘') || !asked.has(question.prompt));
 
+  const suggestedMessage = latest?.role === 'assistant' ? suggestionsForPage(latest, workspacePage) : null;
+  const costMessage = suggestedMessage && workspacePage === 'cost' ? { ...suggestedMessage,
+    suggestedQuestions: [starterQuestions[0], ...(suggestedMessage.suggestedQuestions?.length ? suggestedMessage.suggestedQuestions : fallbackQuestions)
+      .filter(question => (typeof question === 'string' ? question : question.prompt) !== '원가계산 입력해줘')].slice(0,3) } : suggestedMessage;
   return <>
     {open && <section ref={dialog} id={id} className="agent-chat" role="dialog" aria-modal={compact ? true : undefined} aria-label="GPU 가격 질문" onKeyDown={event => {
       if (event.key === 'Escape') { event.stopPropagation(); close(); }
@@ -204,12 +214,12 @@ export default function AgentChat({ onSellersToggle, sellersOpen = false, worksp
           <button type="button" className="agent-entry-back" onClick={() => setChoosingModel(false)}>다른 질문 고르기</button>
         </> : <>
           <div ref={entryChoices} className="agent-chat-faq-group">
-            {starterQuestions.map(question => <button key={question.prompt} type="button" onClick={() => chat.send(question.prompt)}><span>{question.label}</span><span aria-hidden="true">↗</span></button>)}
+            {starterQuestions.map(question => <button key={question.prompt} type="button" onClick={() => selectQuestion(question.prompt)}><span>{question.label}</span><span aria-hidden="true">↗</span></button>)}
           </div>
           <button type="button" className="agent-entry-back" onClick={() => setChoosingModel(true)}>다른 GPU 모델 질문하기</button>
         </>}
       </div>}
-      {latest?.role === 'assistant' && <AgentSuggestions key={latest.id} message={suggestionsForPage(latest, workspacePage)} latestId={latest.id} pending={chat.pending || latest.workspace?.status === 'running'} fallbackQuestions={fallbackQuestions} onSelect={chat.send} />}
+      {latest?.role === 'assistant' && <AgentSuggestions key={latest.id} message={costMessage} latestId={latest.id} pending={chat.pending || latest.workspace?.status === 'running'} fallbackQuestions={fallbackQuestions} onSelect={selectQuestion} />}
       {selectionNotice && <p className="agent-selection-notice" role="status">{selectionNotice}</p>}
       <form className="agent-chat-form" onSubmit={async event => { event.preventDefault(); if (await sendInput()) { setInput(''); setSelection(null); } }}>
         <div className="agent-chat-composer" data-state={chat.pending ? 'pending' : input.trim() ? 'ready' : 'empty'}>
