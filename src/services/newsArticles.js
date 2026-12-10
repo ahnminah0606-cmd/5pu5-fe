@@ -9,7 +9,21 @@ export const NEWS_MODEL_LABELS = Object.freeze({
   'nvidia-gb200': 'GB200 NVL72',
   'nvidia-h100': 'H100',
   'nvidia-h200': 'H200',
+  'nvidia-a100': 'A100',
+  'nvidia-b200': 'B200',
 });
+
+// 뉴스의 모델 목록은 첫 페이지 기사에 의존하지 않는다. 가격 비교 밖의 A100·B200도 포함한다.
+export const NEWS_MODELS = Object.freeze(Object.values(NEWS_MODEL_LABELS));
+export function newsModelCode(model = 'all') {
+  if (model === 'all') return null;
+  const known = Object.entries(NEWS_MODEL_LABELS).find(([, label]) => label.toLowerCase() === model.toLowerCase());
+  if (known) return known[0];
+  if (/^nvidia-[a-z0-9-]+$/i.test(model)) return model.toLowerCase();
+  // newsModelLabel이 표시한 추가 NVIDIA 태그를 원래 조회 코드로 되돌린다.
+  if (/^[a-z0-9-]+$/i.test(model)) return `nvidia-${model.toLowerCase()}`;
+  throw new Error('뉴스 모델을 확인해 주세요.');
+}
 
 const text = value => typeof value === 'string' && value.trim().length > 0;
 const isoDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)

@@ -29,14 +29,44 @@
 }
 @media(max-width:1100px){.gpu-navigation-actions>.market-snapshot .market-snapshot-change{display:none}}
 
+.gpu-navigation-actions>.market-snapshot .market-snapshot-price{width:292px;gap:5px;padding-inline:10px 6px;overflow:hidden}
+.market-snapshot-quote{display:flex;align-items:center;gap:9px;flex:1;min-width:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;animation:market-quote-in .22s ease-out}
+.market-snapshot-quote[hidden]{display:none}
+.market-snapshot-quote strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;white-space:nowrap}
+.market-snapshot-quote .market-snapshot-value{flex:none;min-width:55px;text-align:right}
+.market-snapshot-quote .market-snapshot-change{flex:none;width:72px;text-align:right;font-variant-numeric:tabular-nums}
+.market-ticker-control{display:grid;place-items:center;flex:none;width:22px;height:22px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--theme-muted);cursor:pointer}
+.market-ticker-control:hover{color:var(--theme-text)}
+.market-ticker-control:disabled{cursor:default;opacity:.5}
+.market-snapshot-quote:focus-visible,.market-ticker-control:focus-visible{outline:2px solid var(--history-on-demand);outline-offset:2px}
+@keyframes market-quote-in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:1100px){.gpu-navigation-actions>.market-snapshot .market-snapshot-price{width:210px}}
+@media(prefers-reduced-motion:reduce){.market-snapshot-quote{animation:none}}
+
 .gpu-header-wordmark {
-  grid-area: 1 / 1;
+  grid-area: auto;
   justify-self: start;
   display: grid;
   place-items: center;
   width: min(76px, 100%);
   height: 38px;
-  margin-inline-start: clamp(0px, calc((100vw - var(--agent-rail-width) - var(--dashboard-max-width)) / 2 - 26px), calc(100% - 76px));
+  margin-inline-start: 0;
+  position: absolute;
+  left: 30px;
+  top: 8px;
 }
 .gpu-header-wordmark img { width: 100%; height: 28px; object-fit: contain; }
 :root[data-theme="dark"] .gpu-header-wordmark img { filter: invert(1); }
+
+/* 상단바 바로 아래, 여러 모델을 동시에 보여 주는 가로 시세 띠. */
+.market-snapshot-viewport,.market-snapshot-track{display:contents}
+.gpu-preview-shell>.market-snapshot-strip{position:relative;inset:auto;display:block;width:calc(100% - var(--agent-rail-width));max-width:none;box-sizing:border-box;background:var(--theme-surface);border-bottom:1px solid var(--theme-line);z-index:10;padding:0 max(24px,calc((100% - var(--agent-rail-width) - var(--dashboard-max-width))/2));}
+.market-snapshot-strip .market-snapshot-price{padding:0;min-height:36px;background:transparent;gap:10px;border-radius:0}
+.market-snapshot-strip .market-snapshot-viewport{display:block;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;container-type:inline-size}
+.market-snapshot-strip .market-snapshot-track{display:flex;width:max-content;gap:0;animation:market-strip-flow 26s linear infinite alternate}
+.market-snapshot-strip .market-snapshot-quote{flex:none;width:310px;box-sizing:border-box;padding:8px 22px;border-right:1px solid var(--theme-line);font-size:12px;animation:none;cursor:default}
+.market-snapshot-strip .market-snapshot-quote:first-child{padding-left:0}
+.market-snapshot-strip .market-snapshot-quote .market-snapshot-change{width:72px;font-size:12px}
+.market-snapshot-strip:hover .market-snapshot-track,.market-snapshot-strip:focus-within .market-snapshot-track,.market-snapshot-track[data-paused=true]{animation-play-state:paused}
+@keyframes market-strip-flow{from{transform:translateX(0)}to{transform:translateX(min(0px,calc(100cqw - 100%)))}}
+@media(prefers-reduced-motion:reduce){.market-snapshot-strip .market-snapshot-track{animation:none}}

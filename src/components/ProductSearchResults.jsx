@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { ChevronLeft, Search, ChartNoAxesCombined, Newspaper, Layers, Star, Calculator } from 'lucide-react';
 import usePriceData from '../hooks/usePriceData.js';
 import { useNewsFeed } from '../hooks/useNewsFeed.jsx';
+import useNewsPages from '../hooks/useNewsPages.js';
 import { useChartCurrency } from './ChartCurrencyToggle.jsx';
 import { formatChartPrice } from '../utils/chartCurrency.js';
 import { configurationPrice } from '../utils/priceCurrency.js';
@@ -15,7 +16,9 @@ export default function ProductSearchResults({ model, models, favorites, onSearc
   const display = useChartCurrency();
   const summary = usePriceData('summary', { gpu_model: model, region: 'all', billing_type: 'on_demand' });
   const providers = usePriceData('providers', { gpu_model: model, region: 'all', billing_type: 'all', include_unknown_stock: true });
-  const { articles, failed, markRead } = useNewsFeed();
+  const { markRead } = useNewsFeed();
+  const { articles, status: newsStatus } = useNewsPages(model);
+  const failed = newsStatus === 'error';
   const news = filterNews(articles ?? [], { model }).sort(compareNewsByDate);
   const saved = favorites.filter(item => item.model === model);
   const price = value => formatChartPrice(value, display.currency);

@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useNewsFeed } from '../hooks/useNewsFeed.jsx';
-import { compareNewsByDate, filterNews, isRecentNewsDate, newsDateLabel, newsDateValue } from '../services/newsArticles.js';
-import { GPU_MODELS } from '../utils/gpuModels.js';
+import useNewsPages from '../hooks/useNewsPages.js';
+import { compareNewsByDate, filterNews, isRecentNewsDate, newsDateLabel, newsDateValue, NEWS_MODELS } from '../services/newsArticles.js';
 import './news.css';
 
 function ArticleMeta({ article }) {
@@ -35,7 +35,12 @@ export default function NewsWorkspace({ initialModel = 'all' }) {
   const [model, setModel] = useState(initialModel);
   const [query, setQuery] = useState('');
   const [failedImages, setFailedImages] = useState(() => new Set());
-  const { articles, markRead, failed } = useNewsFeed();
+  const { markRead } = useNewsFeed();
+  const { articles, status, nextBeforeId, moreStatus, loadMore, retry } = useNewsPages(model);
+  const [models, setModels] = useState(() => [...new Set([...NEWS_MODELS, ...(initialModel === 'all' ? [] : [initialModel])])]);
+  useEffect(() => {
+    if (articles) setModels(previous => [...new Set([...previous, ...articles.flatMap(article => article.models)])]);
+  }, [articles]);
   const matches = filterNews(articles ?? [], { model, query }).sort(compareNewsByDate);
   const lead = model === 'all' ? matches.find(article => isRecentNewsDate(article.date)
     && typeof article.image?.src === 'string'
@@ -44,7 +49,6 @@ export default function NewsWorkspace({ initialModel = 'all' }) {
     setFailedImages(previous => new Set([...previous, src]));
   }
   const others = matches.filter(article => article !== lead);
-  const models = [...new Set([...GPU_MODELS, ...(articles ?? []).flatMap(article => article.models)])];
   return <section className="news-workspace news-magazine" aria-labelledby="news-workspace-title">
     <header className="news-magazine-heading">
       <h1 id="news-workspace-title">GPU 뉴스</h1>
@@ -55,7 +59,8 @@ export default function NewsWorkspace({ initialModel = 'all' }) {
     <div className="news-model-filters" role="group" aria-label="뉴스 모델 필터">
       {['all', ...models].map(name => <button key={name} type="button" aria-pressed={model === name} onClick={() => setModel(name)}>{name === 'all' ? '전체' : name}</button>)}
     </div>
-    {articles === null ? <p role="status">{failed ? '뉴스를 불러오지 못했어요.' : '뉴스를 불러오는 중이에요.'}</p>
+    {articles === null ? status === 'error' ? <div className="news-page-error" role="alert"><p>뉴스를 불러오지 못했어요.</p><button type="button" onClick={retry}>다시 시도</button></div>
+      : <p role="status">뉴스를 불러오는 중이에요.</p>
       : matches.length ? model !== 'all' ? <div className="news-product-list" aria-label={`${model} 관련 기사`}>
         {matches.map(article => <Article key={article.id} article={article} compact markRead={markRead} />)}
       </div> : <>
@@ -67,5 +72,10 @@ export default function NewsWorkspace({ initialModel = 'all' }) {
       </> : <div className="news-empty"><p role="status">{query.trim() ? '검색 결과가 없어요.' : model === 'all' ? '등록된 기사가 아직 없어요.' : model + '에 등록된 기사가 아직 없어요.'}</p>
         {(query || model !== 'all') && <button type="button" onClick={() => { setQuery(''); setModel('all'); }}>전체 뉴스 보기</button>}
       </div>}
+    {articles !== null && <div className="news-pagination">
+      <p role="status" aria-live="polite">기사 {articles.length}개{moreStatus === 'loading' ? ' · 추가 기사를 불러오는 중이에요.' : ''}</p>
+      {moreStatus === 'error' && <p role="alert">추가 기사를 불러오지 못했어요. 다시 시도해 주세요.</p>}
+      {nextBeforeId !== null && <button type="button" disabled={moreStatus === 'loading'} onClick={loadMore}>{moreStatus === 'loading' ? '불러오는 중…' : moreStatus === 'error' ? '다시 불러오기' : '더 보기'}</button>}
+    </div>}
   </section>;
 }

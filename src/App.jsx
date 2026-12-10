@@ -450,15 +450,14 @@ function DashboardApp() {
         window.history.replaceState(null,'',window.location.pathname+window.location.search+'#dashboard');
       }} />}
       <GpuNavigation preferences={tabPreferences}
-        snapshot={<MarketSnapshot active={dashboard} model={workspace === 'search' ? searchModel : selectedGpu} filters={workspace === 'search' ? { currency: display.currency, contractOptions: [] } : currentFilters}
-        billingType={workspace === 'search' ? 'on_demand' : filtersByModel[selectedGpu]?.billingType === 'all' ? filtersByModel[selectedGpu]?.summaryBillingType || 'on_demand' : filtersByModel[selectedGpu]?.billingType || 'on_demand'}
-        contractMonths={workspace === 'search' ? null : filtersByModel[selectedGpu]?.contractMonths} filterMetadataState={workspace === 'search' ? { status: 'success' } : filterMetadataState} />}
+        snapshot={<MarketSnapshot mode="fx" active={dashboard} model={workspace === 'search' ? searchModel : selectedGpu} models={models} />}
         models={models}
         selectedGpu={selectedGpu}
         onGpuChange={gpu => { setSelectedGpu(gpu); if (workspace !== 'picker') showPriceData(); }}
         filtersByModel={filtersByModel}
         onApplyFilters={(model, filters) => { applyGpuFilters(model, filters); if (workspace !== 'picker') showPriceData(); }}
       />
+      <MarketSnapshot mode="strip" active={dashboard} model={selectedGpu} models={models} />
       <div className="gpu-workspace-page">
       <DataStoryScene kind="intro" active={workspace === 'home'} portal={<PortalSearch key={entrance ? 'vault' : 'home'} models={models} onModel={showSearchResults} onCost={() => requestTool('cost')} onReport={openCostReport} onAsk={(prompt,{submit=false}={})=>{if(prompt)setSelectionRequest({id:crypto.randomUUID(),prompt,autoSend:submit});requestTool('agent');}}/>} news={<HomeUpdates active={workspace === 'home'} models={models} onOpenNews={showNews} onCompare={showPriceData} onModelSelect={model => { setSelectedGpu(model); showPriceData(); }} />} />
       <main hidden={workspace === 'home'} id="main-content" className="gpu-preview-content price-dashboard-content" tabIndex={-1}>
