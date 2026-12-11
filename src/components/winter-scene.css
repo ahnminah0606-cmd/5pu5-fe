@@ -63,3 +63,5 @@
 :root[data-theme="dark"][data-season="winter"] .agent-chat :is(.agent-chat-faq-group button, .agent-related-questions > button:not(.agent-other-model-toggle)):hover { background: #d4e1f6; }
 /* 밝은 채팅 입력창의 전송·중단 아이콘은 검은 원 안에서 흰색으로 보이게 한다. */
 :root[data-theme="dark"][data-season="winter"] .agent-chat .agent-chat-composer button:not(:disabled) { background: #080b11; color: #fff; }
+/* 사용자가 보낸 질문은 채팅 배경과 구분되는 흰 말풍선으로 표시한다. */
+:root[data-theme="dark"][data-season="winter"] .agent-chat .agent-message-user > p { background: #fff; color: #18243a; }
