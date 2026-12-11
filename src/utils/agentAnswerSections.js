@@ -42,3 +42,46 @@ export function remarkAgentKeyTerms() {
     visit(tree);
   };
 }
+
+// 공급 상태 세부 표와 반복 조건은 접어 두고 가격 표와 해석 한계는 바로 보여 준다.
+export function remarkAgentSupplyDetails() {
+  const textOf = node => node.value ?? (node.children || []).map(textOf).join('');
+  const details = (title, children) => ({type:'agentSupplyDetails',data:{hName:'details',hProperties:{className:['agent-supply-details']}},children:[
+    {type:'paragraph',data:{hName:'summary'},children:[{type:'text',value:title}]}, ...children,
+  ]});
+  return tree => {
+    const result = [];
+    for (let index = 0; index < tree.children.length; index++) {
+      const node = tree.children[index];
+      const title = textOf(node).trim();
+      const following = tree.children[index + 1];
+      if (node.type === 'paragraph' && /^저장된 상품 조건별 공급 상태/.test(title) && following?.type === 'table') {
+        result.push(details('상품 조건별 공급 상태', [node, following])); index++; continue;
+      }
+      if (node.type === 'paragraph' && /^공급·비교 조건\s*$/.test(title) && following?.type === 'list') {
+        result.push(details('상품별 공급·리전 보기', [following])); index++; continue;
+      }
+      result.push(node);
+    }
+    tree.children = result;
+  };
+}
+
+// 시장가격 응답의 실제 가격 표를 먼저 보여주고 나머지 원문은 그대로 보존한다.
+export function remarkAgentMarketOrder() {
+  const textOf = node => node.value ?? (node.children || []).map(textOf).join('');
+  return tree => {
+    const hasMarketScope = tree.children.some(node => node.type === 'paragraph' && /조회[:：].*\bcurrent\b/.test(textOf(node)));
+    if (!hasMarketScope) return;
+    const index = tree.children.findIndex(node => node.type === 'table' && /USD\/GPU[·\s]*시간/.test(textOf(node)));
+    if (index < 0) return;
+    const priceTable = tree.children[index];
+    const before = tree.children.slice(0, index), after = tree.children.slice(index + 1);
+    const scope = before.filter(node => node.type === 'paragraph' && /^(조회|판정|데이터 범위)[:：]/.test(textOf(node).trim()));
+    const other = before.filter(node => !scope.includes(node));
+    tree.children = [
+      {type:'heading',depth:3,children:[{type:'text',value:'조회된 상품 가격'}]},
+      ...scope, priceTable, ...other, ...after,
+    ];
+  };
+}

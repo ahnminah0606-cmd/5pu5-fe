@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { remarkAgentAnswerSections, remarkAgentKeyTerms } from '../src/utils/agentAnswerSections.js';
+import { remarkAgentAnswerSections, remarkAgentKeyTerms, remarkAgentSupplyDetails, remarkAgentMarketOrder } from '../src/utils/agentAnswerSections.js';
 const text = value => ({type:'text', value});
 const label = value => ({type:'strong',children:[text(value)]});
 test('연속된 조회·판정·데이터 범위를 각 문단으로 분리하고 내용을 보존한다', () => {
@@ -24,4 +24,28 @@ test('원가 문단에서 주요 용어만 강조하며 링크와 코드 및 기
  assert.deepEqual(children.filter(n=>n.type==='strong').map(n=>n.children[0].value),['월 총원가','실효 GPU 사용시간','시간당 원가']);
  assert.equal(children.filter(n=>n.type==='text'||n.type==='strong').map(n=>n.value??n.children[0].value).join(''),original);
  assert.equal(children.at(-2).children[0].type,'text');assert.equal(children.at(-1).value,'시간당 원가');
+});
+
+
+test('공급 표와 상품별 조건만 접고 가격 표와 주의사항은 유지한다', () => {
+ const paragraph=value=>({type:'paragraph',children:[text(value)]});
+ const stockTable={type:'table',children:[]}, priceTable={type:'table',children:[]}, list={type:'list',children:[]};
+ const tree={children:[paragraph('저장된 상품 조건별 공급 상태 (단위: 건)'),stockTable,paragraph('조회: B300'),priceTable,paragraph('공급·비교 조건'),list,paragraph('해석 한계')]};
+ remarkAgentSupplyDetails()(tree);
+ assert.equal(tree.children[0].data.hName,'details'); assert.equal(tree.children[0].children.at(-1),stockTable);
+ assert.equal(tree.children[2],priceTable);assert.equal(tree.children[3].children.at(-1),list);assert.equal(tree.children[4].children[0].value,'해석 한계');
+});
+
+
+test('시장가격 답변의 가격표를 공급 상태보다 앞에 두고 원문 노드를 보존한다', () => {
+ const p=value=>({type:'paragraph',children:[text(value)]});
+ const stock={type:'table',children:[text('가격 구분')]}, prices={type:'table',children:[text('USD/GPU·시간')]};
+ const scope=p('조회: B300 · current · 68개 가격 조건'), detail=p('리전 미확인');
+ const tree={children:[stock,scope,prices,detail]};
+ remarkAgentMarketOrder()(tree);
+ assert.equal(tree.children[0].children[0].value,'조회된 상품 가격');assert.equal(tree.children[1],scope);assert.equal(tree.children[2],prices);assert.equal(tree.children[3],stock);assert.equal(tree.children[4],detail);
+});
+test('시장 조회가 아닌 응답은 순서를 변경하지 않는다', () => {
+ const table={type:'table',children:[text('USD/GPU·시간')]}, intro={type:'paragraph',children:[text('다른 답변')]}, tree={children:[intro,table]};
+ remarkAgentMarketOrder()(tree);assert.deepEqual(tree.children,[intro,table]);
 });

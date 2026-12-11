@@ -27,3 +27,14 @@ test('굵은 독립 제목도 지원하되 코드 속 제목·일반 경고·HTM
  assert.equal((html.match(/<details>/g)||[]).length,1);assert.ok(html.includes('수집 시각'));assert.ok(html.includes('표본 부족'));
  const plain=render('근거가 부족합니다.\n\n<script>alert(1)</script>');assert.ok(!plain.includes('<details>'));assert.ok(!plain.includes('<script>'));
 });
+
+test('별도 출처는 근거와 한계 안에 넣고 기존 링크와 중복하지 않는다', () => {
+ const options={sources:[{url:'https://example.com/a',title:'동일 출처',label:'2026.12.11'},{url:'https://example.com/b',title:'다른 출처',label:'2026.12.11'},{url:'https://example.com/b',title:'중복'},{url:'javascript:alert(1)',title:'잘못된 링크'}]};
+ const html=renderToStaticMarkup(React.createElement(ReactMarkdown,{remarkPlugins:[remarkGfm,[remarkAgentSupportingDetails,options]],skipHtml:true},'답변\n\n## 근거\n[기존](https://example.com/a)'));
+ assert.equal((html.match(/<details>/g)||[]).length,1);assert.equal((html.match(/https:\/\/example.com\/a/g)||[]).length,1);
+ assert.equal((html.match(/https:\/\/example.com\/b/g)||[]).length,1);assert.ok(html.indexOf('다른 출처')>html.indexOf('<details>'));assert.doesNotMatch(html,/javascript:/);
+});
+test('본문에 근거 항목이 없어도 별도 출처를 접힌 토글에 표시한다', () => {
+ const html=renderToStaticMarkup(React.createElement(ReactMarkdown,{remarkPlugins:[[remarkAgentSupportingDetails,{sources:[{url:'https://example.com',title:'출처'}]}]]},'답변'));
+ assert.match(html,/<details><summary>근거와 한계<\/summary>/);assert.ok(html.indexOf('답변')<html.indexOf('<details>'));assert.ok(html.includes('https://example.com/'));
+});

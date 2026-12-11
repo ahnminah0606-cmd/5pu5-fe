@@ -6,7 +6,7 @@ import { agentPanelMinimum, agentPanelDefault, agentPanelMaximum, clampAgentPane
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { remarkAgentSupportingDetails } from '../utils/agentSupportingDetails.js';
-import { remarkAgentAnswerSections, remarkAgentKeyTerms } from '../utils/agentAnswerSections.js';
+import { remarkAgentAnswerSections, remarkAgentKeyTerms, remarkAgentSupplyDetails, remarkAgentMarketOrder } from '../utils/agentAnswerSections.js';
 import AgentSuggestions from './AgentSuggestions.jsx';
 import AgentProgress from './AgentProgress.jsx';
 import { agentEntryQuestion, agentFollowupQuestions, pageStarterQuestions } from '../utils/agentQuestionCatalog.js';
@@ -27,12 +27,12 @@ function suggestionsForPage(message, page) {
 
 // # 2026-11-11 | 답변만 마크다운 표시. HTML은 실행하지 않고 표는 말풍선 안에서 가로 스크롤
 const answerComponents = {
-  details: ({ children }) => <details className="agent-supporting-details">{children}</details>,
+  details: ({ children, className }) => <details className={className || "agent-supporting-details"}>{children}</details>,
   a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
   table: ({ children }) => <div className="agent-answer-table" tabIndex={0} role="region" aria-label="답변 표"><table>{children}</table></div>,
 };
 // 2026-12-08 | 가격 범위 표기($1.75~)의 물결표 하나가 취소선으로 바뀌지 않게 한다. 취소선은 ~~두 개~~일 때만.
-const answerRemarkPlugins = [[remarkGfm, { singleTilde: false }], remarkAgentAnswerSections, remarkAgentKeyTerms, remarkAgentSupportingDetails];
+const answerRemarkPlugins = sources => [[remarkGfm, { singleTilde: false }], remarkAgentAnswerSections, remarkAgentKeyTerms, [remarkAgentSupportingDetails, { sources: (sources || []).map(source => ({ ...source, label: agentSourceTime(source.fetchedAt)?.label })) }], remarkAgentSupplyDetails, remarkAgentMarketOrder];
 
 export default function AgentChat({ onFillCostExamples, onSellersToggle, sellersOpen = false, workspacePage = null, selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, homeSelected, onHomeSelect, onCostSelect, costSelected = false, onReportSelect, reportSelected = false, onQuoteSelect, quoteSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
   const session = useAuthSession();
@@ -190,17 +190,14 @@ export default function AgentChat({ onFillCostExamples, onSellersToggle, sellers
           return <div key={message.id} className={`agent-message agent-message-${message.role}`}>
           {message.role === 'assistant' && <img className="agent-answer-mascot" src="/assets/story/mascot.svg" width="28" height="28" alt="오푸냥이" draggable="false" />}
           {message.role === 'assistant' && message.progress && <AgentProgress progress={message.progress} preview={isAgentPreview} />}
-          {answer && (message.role === 'assistant'
-            ? <div className="agent-answer"><ReactMarkdown remarkPlugins={answerRemarkPlugins} components={answerComponents} skipHtml>{answer}</ReactMarkdown></div>
+          {(answer || (message.role === 'assistant' && message.sources?.length > 0)) && (message.role === 'assistant'
+            ? <div className="agent-answer"><ReactMarkdown remarkPlugins={answerRemarkPlugins(message.sources)} components={answerComponents} skipHtml>{answer || ''}</ReactMarkdown></div>
             : <p>{message.content}</p>)}
           {message.status === 'cancelled' && <small>{message.presentationOnly ? '답변 표시 중단' : '답변 생성 중단'}{message.content ? ' · 일부 답변' : ''}</small>}
           {message.status === 'failed' && <small>답변 미완료</small>}
           {message.status === 'completed' && message.memoryResetReason && <small>이전 대화 기억이 초기화되어 새 대화로 답변했어요.</small>}
           <WorkspaceRunStatus run={message.workspace} onStop={() => chat.stopWorkspace(message.id)} />
-          {message.sources?.length > 0 && <ul>{message.sources.map((source, index) => {
-            const fetched = agentSourceTime(source.fetchedAt);
-            return <li key={`${source.url}-${index}`}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>{fetched && <time dateTime={fetched.dateTime}> · 수집 {fetched.label}</time>}</li>;
-          })}</ul>}
+
         </div>; })}
         <div ref={bottom} />
       </div>

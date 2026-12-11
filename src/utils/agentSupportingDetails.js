@@ -14,7 +14,7 @@ function boundary(node, depth) {
   return (node.type === 'heading' && node.depth <= depth)
     || boldTitle(node);
 }
-export function remarkAgentSupportingDetails() {
+export function remarkAgentSupportingDetails(options = {}) {
   return tree => {
     const visible = [], supporting = [];
     for (let index = 0; index < tree.children.length;) {
@@ -24,6 +24,25 @@ export function remarkAgentSupportingDetails() {
       supporting.push(node);index++;
       while (index < tree.children.length && !boundary(tree.children[index], depth)) supporting.push(tree.children[index++]);
     }
+    const present = new Set();
+    const canonical = url => { try { const value = new URL(url); return ['http:', 'https:'].includes(value.protocol) ? value.href : null; } catch { return null; } };
+    const definitions = new Map(tree.children.filter(node => node.type === 'definition').map(node => [node.identifier?.toLowerCase(), node.url]));
+    const collect = node => {
+      const href = node.type === 'link' ? node.url : node.type === 'linkReference' ? definitions.get(node.identifier?.toLowerCase()) : null;
+      const key = canonical(href); if (key) present.add(key);
+      (node.children || []).forEach(collect);
+    };
+    supporting.forEach(collect);
+    const sourceNodes = [];
+    for (const source of options.sources || []) {
+      const key = canonical(source.url);
+      if (!key || present.has(key)) continue;
+      present.add(key);
+      const children = [{type:'link',url:key,children:[{type:'text',value:source.title || '출처'}]}];
+      if (source.label) children.push({type:'text',value:` · 수집 ${source.label}`});
+      sourceNodes.push({type:'listItem',spread:false,children:[{type:'paragraph',children}]});
+    }
+    if (sourceNodes.length) supporting.push({type:'list',ordered:false,spread:false,children:sourceNodes});
     if (!supporting.length) return;
     tree.children = [...visible, {
       type:'agentSupportingDetails',data:{hName:'details'},children:[
