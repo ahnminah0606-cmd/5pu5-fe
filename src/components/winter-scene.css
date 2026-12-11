@@ -47,9 +47,15 @@
   --theme-soft: #e7edfa; --theme-selected: #dce6f6; --theme-line: #c9d4e5; }
 /* 밝은 채팅 배경에서는 오푸냥이를 원래 검은색으로 보여 준다. */
 :root[data-theme="dark"][data-season="winter"] .agent-chat .agent-answer-mascot { filter: none; }
-/* 어두운 탭 위에서는 오푸냥이를 흰색으로 표시한다. */
-:root[data-theme="dark"][data-season="winter"] .tool-dock-tab img[src="/assets/story/mascot.svg"] { filter: invert(1); }
-/* 오른쪽 도구 패널의 본문을 채팅과 같은 색으로 맞춘다. 탭 머리글은 어둡게 유지한다. */
+/* 탭 바는 본문보다 살짝 진하게, 선택한 탭은 본문과 이어지게 표시한다. */
+:root[data-theme="dark"][data-season="winter"] .gpu-preview-shell .tool-dock-tabs {
+  --theme-surface: #e6edfb; --theme-text: #18243a; --theme-secondary: #596a83;
+  --theme-selected: #cdd9ed; --theme-line: #c9d4e5;
+  background-color: #dce5f4 !important; border-color: #c9d4e5; border-bottom: 0;
+}
+:root[data-theme="dark"][data-season="winter"].tool-dock-active :is(.agent-chat, .favorites-side-panel, .cost-result-panel) { border-top: 0 !important; }
+:root[data-theme="dark"][data-season="winter"] .tool-dock-tab img[src="/assets/story/mascot.svg"] { filter: none; }
+/* 오른쪽 도구 패널의 본문을 채팅과 같은 색으로 맞춘다. */
 :root[data-theme="dark"][data-season="winter"] :is(.favorites-side-panel, .cost-result-panel, .seller-panel-host) {
   --theme-surface: #e6edfb; --theme-text: #18243a; --theme-secondary: #344764; --theme-muted: #485e7d;
   --theme-soft: #e7edfa; --theme-selected: #dce6f6; --theme-line: #c9d4e5;
