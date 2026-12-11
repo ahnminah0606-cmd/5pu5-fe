@@ -98,14 +98,14 @@ test('각 모델의 실제 중앙값·이전 값과 현재 표시 통화로 독�
   assert.match(text(quotes[0]), /B300\$11\.00\+10\.0%/); assert.match(text(quotes[1]), /H100\$4\.00−20\.0%/);
   assert.ok(fixture.calls.every(call => call.resource === 'summary' && call.query.currency === 'USD' && call.query.billing_type === 'on_demand' && call.query.region === 'all' && call.query.provider === 'all'));
   fixture.setup({ B300: { status: 'success', data: { median: 12000 } } }, 'KRW');
-  const quote = visibleQuote(tree); assert.match(text(quote.type(quote.props)), /₩12,000.*변동 미제공/); assert.equal(fixture.calls[0].query.currency, 'KRW');
+  const quote = visibleQuote(tree); assert.match(text(quote.type(quote.props)), /₩12,000.*—/); assert.equal(fixture.calls[0].query.currency, 'KRW');
 });
 
 test('없거나 실패한 시세를 다른 모델 가격이나 0%로 채우지 않고 실제 0원은 표시한다', () => {
   fixture.setup({ B300: { status: 'error', error: '연결 실패' }, H100: { status: 'success', data: { median: 0, previous: { median_price: 0 } } } });
   const tree = setup().render(); const quotes = nodes(tree).filter(node => node.type?.name === 'ModelQuote').map(node => node.type(node.props));
-  assert.equal(text(quotes[0]), 'B300조회 실패변동 미제공'); assert.equal(text(quotes[1]), 'H100$0.00변동 없음');
-  assert.equal(text(quotes[2]), 'H200가격 미제공변동 미제공');
+  assert.equal(text(quotes[0]), 'B300조회 실패—'); assert.equal(text(quotes[1]), 'H100$0.000.0%');
+  assert.equal(text(quotes[2]), 'H200가격 미제공—');
 });
 
 test('시세 띠는 모든 모델을 동시에 표시하고 한 칸 순환 타이머를 켜지 않는다', () => {

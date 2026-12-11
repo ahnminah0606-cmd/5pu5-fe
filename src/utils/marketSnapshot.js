@@ -2,9 +2,9 @@ import { priceChange } from './summaryPresentation.js';
 
 export function snapshotChange(summary) {
   const change = priceChange(summary?.median, summary?.previous?.median_price);
-  if (!change) return {text:'변동 미제공',direction:'unknown'};
-  if (change.direction === 'same') return {text:'변동 없음',direction:'same'};
-  if (change.percent == null) return {text:'변동률 미제공',direction:change.direction};
+  if (!change) return {text:'—',direction:'unknown'};
+  if (change.direction === 'same') return {text:'0.0%',direction:'same'};
+  if (change.percent == null) return {text:'—',direction:change.direction};
   return {text:`${change.percent > 0 ? '+' : '−'}${Math.abs(change.percent).toFixed(1)}%`,direction:change.direction};
 }
 

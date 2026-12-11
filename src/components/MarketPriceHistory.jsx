@@ -110,7 +110,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
     <label className="market-history-stock-toggle"><input type="checkbox" checked={excludeOutOfStock} onChange={event => setExcludeOutOfStock(event.target.checked)} /> 재고 있는 상품만</label>
     <PriceDataState state={chartState}>
       <div className="market-history-unit market-history-sr-only">{display.currency} / GPU 1장 / 1시간 · {favoriteSeries.length ? `시장 ${cadence.label} 중앙값 · 상품 ${cadence.label} 단가` : `${cadence.label} 중앙값`} · {cadence.dateLabel}</div>
-      <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} showExtrema={false} balancedInsets dividerDate={boundary} joinExternal={excludeOutOfStock && Boolean(boundary)} compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
+      <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} showExtrema={false} balancedInsets dividerDate={boundary} joinExternal={Boolean(boundary)} compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
         interval={cadence.interval} timeZone={cadence.timeZone} snapshotDate={snapshotDate} months={months} description={`${model} 시장 가격 추이`} />
     </PriceDataState>
     {showExternal && external && <div className="market-history-attribution" aria-label="외부 주간 집계 출처">

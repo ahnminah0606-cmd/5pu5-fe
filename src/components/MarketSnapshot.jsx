@@ -17,7 +17,7 @@ function ModelQuote({ model, active, visible, onNext, strip = false }) {
   const summary = usePriceData('summary', { gpu_model: model, currency: display.currency,
     billing_type: 'on_demand', region: 'all', provider: 'all' }, { enabled: active });
   const ready = summary.status === 'success';
-  const change = ready ? snapshotChange(summary.data) : {text:'변동 미제공',direction:'unknown'};
+  const change = ready ? snapshotChange(summary.data) : {text:'—',direction:'unknown'};
   const price = ready && Number.isFinite(summary.data?.median) ? formatChartPrice(summary.data.median,display.currency)
     : !active ? '가격 미제공' : summary.status === 'loading' ? '불러오는 중' : summary.status === 'error' ? '조회 실패' : '가격 미제공';
   const basis = ['On-Demand · 전체 국가·사업자', `${display.currency} / GPU 1장 / 1시간 중앙값`,
