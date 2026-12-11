@@ -71,3 +71,15 @@
 :root[data-theme="dark"][data-season="winter"] .agent-chat .agent-chat-composer button:not(:disabled) { background: #080b11; color: #fff; }
 /* 사용자가 보낸 질문은 채팅 배경과 구분되는 흰 말풍선으로 표시한다. */
 :root[data-theme="dark"][data-season="winter"] .agent-chat .agent-message-user > p { background: #fff; color: #18243a; }
+
+:root[data-theme="dark"][data-season="winter"] .cost-result-panel { --theme-surface:#e6edfb; --theme-text:#18243a; --theme-secondary:#344764; --theme-muted:#485e7d; --theme-soft:#e7edfa; --theme-selected:#dce6f6; --theme-line:#c9d4e5; color:var(--theme-text); background-color:#e6edfb !important; }
+:root[data-theme="dark"][data-season="winter"] .cost-result-panel .cost-card { background-color: #e6edfb !important; }
+:root[data-theme="dark"][data-season="winter"] .cost-result-panel .cost-records > .cost-card-heading { background-color: #e6edfb !important; color: #18243a; }
+:root[data-theme="dark"][data-season="winter"] .cost-result-panel .cost-panel-tabs { background: #d7e3f5; }
+:root[data-theme="dark"][data-season="winter"] .cost-result-panel .cost-panel-tabs button { color: #354b69; }
+:root[data-theme="dark"][data-season="winter"] .cost-result-panel .cost-panel-tabs button[aria-pressed="true"] { background: #fff; color: #18243a; font-weight: 600; box-shadow: 0 1px 4px #243b6020; }
+:root[data-theme="dark"][data-season="winter"] .cost-result-panel .cost-history-tabs > div { display: flex; gap: 4px; border-bottom: 1px solid #c4d2e6; }
+:root[data-theme="dark"][data-season="winter"] .cost-result-panel .cost-history-tabs > div button { flex: 1; border-radius: 0; border-bottom: 2px solid transparent; color: #526783; }
+:root[data-theme="dark"][data-season="winter"] .cost-result-panel .cost-history-tabs > div button[aria-pressed="true"] { background: transparent; border-bottom-color: #547bd4; color: #18243a; font-weight: 600; box-shadow: none; }
+:root[data-theme="dark"][data-season="winter"] .cost-result-panel .cost-history-tabs select { background-color: #fff; color: #18243a; }
+:root[data-theme="dark"][data-season="winter"] .cost-result-panel .cost-trend-card { background: #fff; color: #18243a; }

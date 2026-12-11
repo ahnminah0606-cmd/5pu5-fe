@@ -32,7 +32,20 @@
 .cost-card { min-width: 0; padding: var(--cost-inset); border: 1px solid var(--theme-line); border-radius: 9px; background: var(--theme-surface); }
 .cost-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin-bottom: 20px; }
 .cost-card h2 { margin: 0; font-size: 18px; line-height: 1.5; font-weight: 600; }
+.cost-result-panel .cost-records > .cost-card-heading h2 { font-size: 15px; }
+.cost-result-panel .cost-records > p { font-size: 13px; line-height: 1.5; }
+.cost-result-panel .cost-record-empty { text-align: center; }
+.cost-result-panel-content:has(.cost-history-layout[data-view="records"]:not([hidden])) { padding-top: 8px; }
+.cost-result-panel-content:has(.cost-history-layout[data-view="trends"]:not([hidden])) { padding-top: 0; }
+.cost-result-panel .cost-history-layout[data-view="records"] > .cost-records { position: relative; top: -10px; }
+.cost-result-panel-content:has(.cost-history-layout[data-view="records"] .cost-record-empty) { flex: 1; }
+.cost-result-panel-content:has(.cost-history-layout[data-view="records"] .cost-record-empty) > div:not([hidden]),
+.cost-result-panel .cost-history-layout[data-view="records"]:has(.cost-record-empty) { height: 100%; }
+.cost-result-panel .cost-history-layout[data-view="records"] .cost-records:has(.cost-record-empty) { display: flex; flex-direction: column; min-height: 100%; }
+.cost-result-panel .cost-history-layout[data-view="records"] .cost-record-empty { flex: 1; display: flex; align-items: center; justify-content: center; margin: 0; }
+.cost-result-panel .cost-history-layout[data-view="records"] .cost-records:has(.cost-record-empty) .cost-record-pagination { flex-shrink: 0; margin-bottom: 10px; }
 .cost-card-heading > span { color: var(--theme-secondary); font-size: 13px; white-space: nowrap; }
+.cost-records .cost-record-refresh { display: inline-grid; place-items: center; width: 18px; height: 18px; min-width: 0; min-height: 0; padding: 0; background: #fff; color: #18243a; }
 .cost-invoice-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; }
 .cost-invoice-placeholder { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; gap: 8px; padding: 9px 14px; border: 1px solid var(--cost-action); border-radius: 6px; background: var(--cost-action); color: #fff; font-size: 14px; font-weight: 500; cursor: pointer; }
 .cost-invoice-placeholder:not(:disabled):hover { filter: brightness(.94); }
@@ -69,6 +82,8 @@
 .cost-input-total { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 20px; font-size: 14px; }
 .cost-input-total strong { font-size: 24px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--cost-accent); }
 .cost-card-note { margin: 12px 0 0; font-size: 13px; color: var(--theme-secondary); line-height: 1.6; }
+.cost-month-hours-note { position: relative; top: 15px; }
+.cost-reset-note { margin-top: 72px; position: relative; top: -5px; }
 .cost-field-error { color: #b33d3d; font-size: 13px; line-height: 1.5; font-weight: 400; }
 :root[data-theme="dark"] .cost-field-error { color: #ffaaaa; }
 .cost-invoice-original { margin-top: 16px; color: var(--theme-secondary); font-size: 13px; line-height: 1.6; }
@@ -149,6 +164,10 @@
 .cost-record-list small { color: var(--theme-secondary); }
 .cost-record-list [role="group"] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
 .cost-record-pagination { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 16px; font-size: 14px; }
+.cost-result-panel .cost-history-tabs label { display: flex; align-items: center; gap: 12px; }
+.cost-result-panel .cost-history-tabs label select { flex: 0 1 180px; min-width: 0; margin-left: 0; appearance: none; padding-left: 14px; padding-right: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2318243a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+.cost-result-panel .cost-record-pagination, .cost-result-panel .cost-record-pagination button { font-size: 12px; }
+.cost-result-panel .cost-record-pagination { justify-content: center; margin-top: 24px; }
 .cost-record-detail { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--theme-line); font-size: 14px; }
 .cost-record-detail h3 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
 .cost-record-table-wrap { overflow-x: auto; margin-top: 16px; }
@@ -369,6 +388,29 @@
 .cost-input-stack>.cost-card{height:100%;box-sizing:border-box}
 .cost-input-stack>.cost-card:last-child{display:flex;flex-direction:column}
 .cost-input-stack>.cost-card:last-child .cost-submit-row{margin-top:auto}
+
+/* 겨울 모드의 원가 입력 패널을 밝게 표시한다. */
+:root[data-theme="dark"][data-season="winter"] .gpu-preview-shell .cost-workspace .cost-input-stack > .cost-card {
+  --theme-text: #18243a;
+  --theme-secondary: #52627a;
+  --theme-muted: #77859b;
+  --theme-soft: #f1f4f9;
+  --theme-line: #dce3ed;
+  color: var(--theme-text);
+  background: #fff !important;
+  border-color: #d6dfed;
+}
+:root[data-theme="dark"][data-season="winter"] .gpu-preview-shell .cost-workspace .cost-input-stack .cost-input-wrap,
+:root[data-theme="dark"][data-season="winter"] .gpu-preview-shell .cost-workspace .cost-input-stack .cost-model-trigger[data-slot="select-trigger"] {
+  background-color: #f1f4f9;
+  border-color: #dce3ed;
+  color: #18243a;
+}
+:root[data-theme="dark"][data-season="winter"] .gpu-preview-shell .cost-workspace .cost-input-stack .cost-input-wrap > input { color: #18243a; }
+:root[data-theme="dark"][data-season="winter"] .gpu-preview-shell .cost-workspace .cost-input-stack .cost-input-wrap > input::placeholder { color: #77859b; }
+:root[data-theme="dark"][data-season="winter"] .gpu-preview-shell .cost-workspace .cost-input-stack .cost-submit-row button { background: #285ee5; color: #fff; }
+:root[data-theme="dark"][data-season="winter"] .gpu-preview-shell .cost-workspace .cost-input-stack .cost-submit-row button:disabled { background: #a9bfef; color: #fff; opacity: 1; }
+
 .cost-invoice-import{min-width:0}
 .cost-invoice-import .cost-invoice-dropzone{margin-bottom:0}
 .cost-invoice-import .cost-invoice-feedback{margin:12px 0 0}
