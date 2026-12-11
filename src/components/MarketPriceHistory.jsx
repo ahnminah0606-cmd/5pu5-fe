@@ -1,5 +1,5 @@
 // # 2026-11-16 | 기존 시장 선 + 상품별 주간 관측 + 별도 현재 단가 점. 위치 고정
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useChartCurrency } from './ChartCurrencyToggle.jsx';
 import useMarketHistory from '../hooks/useMarketHistory.js';
 import usePriceData from '../hooks/usePriceData.js';
@@ -26,6 +26,7 @@ const kinds = [
 
 export default function MarketPriceHistory({ model, filters, filterMetadataState, favoriteOfferings, compact = false, onPeriodChange }) {
   const display = useChartCurrency();
+  const sourceDialog = useRef(null);
   const [months, setMonths] = useState(1);
   const [term, setTerm] = useState(12);
   const terms = filters.contractOptions || [];
@@ -108,7 +109,19 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
     </PriceDataState>
     {showExternal && external && <div className="market-history-attribution" aria-label="외부 주간 집계 출처">
       {external.source.license_url && <a href={external.source.license_url} target="_blank" rel="noopener noreferrer">{external.source.name} · {external.source.license}</a>}
-      {external.source.dataset_url && <a href={external.source.dataset_url} target="_blank" rel="noopener noreferrer">데이터 출처</a>}
+      <button type="button" className="market-history-source-trigger" onClick={() => sourceDialog.current?.showModal()}>데이터 출처</button>
+      <dialog ref={sourceDialog} className="market-history-source-dialog" aria-label="데이터 출처 안내">
+        <header><h3>데이터 출처</h3><form method="dialog"><button type="submit" aria-label="데이터 출처 닫기">×</button></form></header>
+        <div className="market-history-source-description">
+          <p>점선 · {external.source.name} · {external.source.license}</p>
+          <p>품절 상품을 뺀 주간 집계 표본이라 현재 가격(판매처별 최신 관측)과 값이 다를 수 있습니다.</p>
+          <p>국가·판매처·수량·가격 범위 필터는 외부 집계에 적용되지 않아요.</p>
+          <nav aria-label="원본 데이터와 라이선스">
+            {external.source.dataset_url && <a href={external.source.dataset_url} target="_blank" rel="noopener noreferrer">원본 데이터 보기</a>}
+            {external.source.license_url && <a href={external.source.license_url} target="_blank" rel="noopener noreferrer">{external.source.license} 라이선스</a>}
+          </nav>
+        </div>
+      </dialog>
     </div>}
   </div>;
 }
