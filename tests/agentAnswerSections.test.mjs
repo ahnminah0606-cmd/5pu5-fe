@@ -43,9 +43,18 @@ test('시장가격 답변의 가격표를 공급 상태보다 앞에 두고 원�
  const scope=p('조회: B300 · current · 68개 가격 조건'), detail=p('리전 미확인');
  const tree={children:[stock,scope,prices,detail]};
  remarkAgentMarketOrder()(tree);
- assert.equal(tree.children[0].children[0].value,'조회된 상품 가격');assert.equal(tree.children[1],scope);assert.equal(tree.children[2],prices);assert.equal(tree.children[3],stock);assert.equal(tree.children[4],detail);
+ assert.equal(tree.children[0].children[0].value,'조회된 상품 가격');assert.equal(tree.children[1],prices);assert.equal(tree.children[2],stock);assert.equal(tree.children[3],detail);assert.equal(tree.children[4].children.at(-1),scope);
 });
 test('시장 조회가 아닌 응답은 순서를 변경하지 않는다', () => {
  const table={type:'table',children:[text('USD/GPU·시간')]}, intro={type:'paragraph',children:[text('다른 답변')]}, tree={children:[intro,table]};
  remarkAgentMarketOrder()(tree);assert.deepEqual(tree.children,[intro,table]);
 });
+
+ test('단일 가격 표는 실제 값을 보존해 읽기 쉬운 목록으로 바꾼다', () => {
+  const cell=value=>({type:'tableCell',children:[text(value)]});
+  const tree={children:[{type:'paragraph',children:[text('조회: B300 · current')]},{type:'table',children:[{type:'tableRow',children:['#','사업자 / 상품','USD/GPU·시간','가격 성격'].map(cell)},{type:'tableRow',children:['1','CloudRift','7.0','집계 API 단가'].map(cell)}]}]};
+  remarkAgentMarketOrder()(tree);
+  const list=tree.children[1]; assert.equal(list.type,'list');
+  assert.deepEqual(list.children.map(item=>item.children[0].children.map(n=>n.value ?? n.children[0].value).join('')),['사업자 / 상품: CloudRift','USD/GPU·시간: 7.0','가격 성격: 집계 API 단가']);
+  assert.equal(tree.children[2].data.hName,'details');
+ });

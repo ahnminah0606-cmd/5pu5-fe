@@ -357,3 +357,8 @@
 
 .agent-chat .agent-answer .agent-supply-details{margin:12px 0;border:1px solid var(--theme-line);border-radius:8px;padding:10px 12px;color:var(--theme-secondary);font-size:12px}
 .agent-chat .agent-answer .agent-supply-details>summary{cursor:pointer;color:var(--theme-text);font-weight:500}
+
+/* 넓은 가격표는 열을 유지하고 가로로 스크롤한다. */
+.agent-chat .agent-answer-table { overflow-x:auto;max-width:100%; }
+.agent-chat .agent-answer-table table { min-width:620px;table-layout:auto; }
+.agent-chat .agent-answer-table :is(th,td) { word-break:keep-all;overflow-wrap:normal; }

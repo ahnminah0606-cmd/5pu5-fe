@@ -67,9 +67,10 @@ export function remarkAgentSupplyDetails() {
   };
 }
 
-// 시장가격 응답의 실제 가격 표를 먼저 보여주고 나머지 원문은 그대로 보존한다.
+// 조회 범위와 진단 정보는 접고, 단일 상품은 좁은 화면에서도 읽기 쉬운 목록으로 표시한다.
 export function remarkAgentMarketOrder() {
   const textOf = node => node.value ?? (node.children || []).map(textOf).join('');
+  const paragraph = value => ({type:'paragraph',children:[{type:'text',value}]});
   return tree => {
     const hasMarketScope = tree.children.some(node => node.type === 'paragraph' && /조회[:：].*\bcurrent\b/.test(textOf(node)));
     if (!hasMarketScope) return;
@@ -79,9 +80,16 @@ export function remarkAgentMarketOrder() {
     const before = tree.children.slice(0, index), after = tree.children.slice(index + 1);
     const scope = before.filter(node => node.type === 'paragraph' && /^(조회|판정|데이터 범위)[:：]/.test(textOf(node).trim()));
     const other = before.filter(node => !scope.includes(node));
-    tree.children = [
-      {type:'heading',depth:3,children:[{type:'text',value:'조회된 상품 가격'}]},
-      ...scope, priceTable, ...other, ...after,
-    ];
+    const rows = priceTable.children || [];
+    let price = priceTable;
+    if (rows.length === 2 && rows[0].type === 'tableRow' && rows[1].type === 'tableRow') {
+      const headers = rows[0].children || [], cells = rows[1].children || [];
+      const fields = headers.map((header, i) => ({label:textOf(header).trim(), cell:cells[i]})).filter(field => field.cell && field.label !== '#' && textOf(field.cell).trim());
+      if (fields.length) price = {type:'list',ordered:false,spread:false,children:fields.map(({label,cell}) => ({type:'listItem',spread:false,children:[{type:'paragraph',children:[{type:'strong',children:[{type:'text',value:label + ':'}]},{type:'text',value:' '},...(cell.children || [])]}]}))};
+    }
+    const supporting = after.find(node => node.type === 'agentSupportingDetails');
+    const diagnostic = scope.length ? [{type:'agentSupplyDetails',data:{hName:'details',hProperties:{className:['agent-supply-details']}},children:[{type:'paragraph',data:{hName:'summary'},children:[{type:'text',value:'조회 상세 정보'}]},...scope]}] : [];
+    if (supporting) supporting.children.push(...diagnostic);
+    tree.children = [{type:'heading',depth:3,children:[{type:'text',value:'조회된 상품 가격'}]},price,...other,...after,...(supporting ? [] : diagnostic)];
   };
 }
