@@ -4,6 +4,7 @@ import useCostSession, { costApiEnabled } from '../hooks/useCostSession.js';
 import useApiResource from '../hooks/useApiResource.js';
 import CostReportSheet from './CostReportSheet.jsx';
 import CostReportPreview from './CostReportPreview.jsx';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from './ui/select.jsx';
 import { canPrintCostReport, customerSections, hasReportRecord, reportDate,
   reportPresets, reportSections } from '../utils/costReport.js';
 import './cost-report.css';
@@ -76,11 +77,20 @@ export function ReportEditor({ api, onBack, initialRecordId = null }) {
       <aside hidden={!controlsOpen} className="cost-report-controls" aria-label="보고서 출력 설정">
         <header><h2>보고서 구성</h2></header>
         <section><div className="cost-report-control-heading"><h3>대상 원가 기록</h3><button type="button" onClick={() => setRefresh(value => value + 1)} aria-label="원가 기록 새로고침">↻</button></div>
-          <label className="cost-report-field" htmlFor={`${id}-record`}>저장 기록<select id={`${id}-record`} value={selectedId} disabled={list.status === 'loading'} onChange={event => changeRecord(event.target.value)}>
-            <option value="">기록을 선택해 주세요</option>
-            {selectedId && !items.some(item => String(item.calculation_id) === selectedId) && <option value={selectedId}>{record?.label || `선택한 기록 #${selectedId}`}</option>}
-            {items.map(item => <option key={item.calculation_id} value={String(item.calculation_id)}>{item.label || `기록 #${item.calculation_id}`} · {item.gpu_model || 'GPU 모델 미기재'}</option>)}
-          </select></label>
+          <div className="cost-report-field"><label id={`${id}-record-label`} htmlFor={`${id}-record`}>저장 기록</label>
+            <Select value={selectedId} onValueChange={value => { if (value != null) changeRecord(value); }} disabled={list.status === 'loading'} items={[
+              {value:'',label:'기록을 선택해 주세요'},
+              ...(selectedId && !items.some(item => String(item.calculation_id) === selectedId) ? [{value:selectedId,label:record?.label || `선택한 기록 #${selectedId}`}] : []),
+              ...items.map(item => ({value:String(item.calculation_id),label:`${item.label || `기록 #${item.calculation_id}`} · ${item.gpu_model || 'GPU 모델 미기재'}`})),
+            ]}>
+              <SelectTrigger id={`${id}-record`} aria-labelledby={`${id}-record-label`} className="cost-report-record-trigger"><SelectValue placeholder="기록을 선택해 주세요" /></SelectTrigger>
+              <SelectContent className="cost-report-record-popup" align="start" side="bottom" sideOffset={6} alignItemWithTrigger={false}><SelectGroup>
+                <SelectItem value="">기록을 선택해 주세요</SelectItem>
+                {selectedId && !items.some(item => String(item.calculation_id) === selectedId) && <SelectItem value={selectedId}>{record?.label || `선택한 기록 #${selectedId}`}</SelectItem>}
+                {items.map(item => <SelectItem key={item.calculation_id} value={String(item.calculation_id)}>{item.label || `기록 #${item.calculation_id}`} · {item.gpu_model || 'GPU 모델 미기재'}</SelectItem>)}
+              </SelectGroup></SelectContent>
+            </Select>
+          </div>
           {list.status === 'loading' && <p role="status">저장 기록을 불러오는 중…</p>}
           {list.status === 'error' && <p role="alert" className="cost-report-error">{list.error.message} <button type="button" onClick={list.retry}>다시 시도</button></p>}
           {list.status === 'success' && !items.length && <p className="cost-report-note">{page === 0 ? '저장한 원가 기록이 없어요. 원가계산에서 계산·저장한 뒤 다시 열어 주세요.' : '이 페이지에 저장 기록이 없어요. 이전 페이지를 확인해 주세요.'}</p>}

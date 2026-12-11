@@ -40,7 +40,7 @@ const nodes = node => !node || typeof node !== 'object' ? [] : [node, ...[node.p
 const text = node => node == null || typeof node === 'boolean' ? '' : typeof node === 'object' ? [node.props?.children].flat(Infinity).map(text).join('') : String(node);
 const button = (tree, label) => nodes(tree).find(node => node.type === 'button' && text(node) === label);
 const sheet = tree => nodes(tree).find(node => node.type?.name === 'CostReportSheet' && node.props.record);
-const select = tree => nodes(tree).find(node => node.type === 'select');
+const select = tree => nodes(tree).find(node => Array.isArray(node.props?.items) && typeof node.props?.onValueChange === 'function');
 const printRoot = tree => nodes(tree).find(node => node.props?.className === 'cost-report-print-root');
 function renderHook(Component, props) {
   for (let attempt = 0; attempt < 12; attempt++) { hooks.begin(); const tree = Component(props); if (!hooks.flush()) return tree; }
@@ -96,10 +96,10 @@ test('목록·상세 조회 실패 때 보고서를 만들지 않고 재시도�
 test('기록을 빠르게 바꿔도 이전의 늦은 응답이 새 미리보기·출력 문서를 덮어쓰지 않는다', async () => {
   const view = setup(); await view.ready();
   const release = view.defer(42);
-  select(view.render()).props.onChange({ target: { value: '42' } });
+  select(view.render()).props.onValueChange('42');
   let tree = view.render(); assert.equal(printRoot(tree), undefined); assert.equal(button(tree, 'PDF 저장 / 인쇄').props.disabled, true);
   await waitFor(view.render, () => view.calls.some(call => call[0] === 'detail' && call[1] === '42'));
-  select(view.render()).props.onChange({ target: { value: '41' } }); await view.ready();
+  select(view.render()).props.onValueChange('41'); await view.ready();
   release(); await Promise.resolve(); tree = view.render();
   assert.equal(sheet(tree).props.record.calculation_id, 41);
   assert.equal(printRoot(tree).props.children.props.record.calculation_id, 41);
@@ -132,6 +132,6 @@ test('고객용 정보는 다른 기록으로 가져가지 않고 고객 문서 
   nodes(name).find(node => node.type === 'input').props.onChange({ target: { value: 'A 고객' } }); tree = view.render();
   assert.equal(printRoot(tree).props.children.props.audience, 'customer');
   assert.equal(printRoot(tree).props.children.props.customer.name, 'A 고객');
-  select(tree).props.onChange({ target: { value: '42' } }); tree = await view.ready(42);
+  select(tree).props.onValueChange('42'); tree = await view.ready(42);
   assert.equal(printRoot(tree).props.children.props.customer.name, '');
 });

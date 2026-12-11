@@ -163,3 +163,9 @@
 
 /* 화면 전환용 포커스가 보고서 전체 테두리로 표시되지 않게 한다. */
 #workspace-report:focus{outline:none;box-shadow:none}
+.cost-report-workspace .cost-report-record-trigger{width:100%;min-width:0;height:40px;display:flex;justify-content:space-between;align-items:center;padding:9px 10px;background:var(--theme-soft);font-size:14px;font-weight:400;text-align:left}
+.cost-report-record-trigger [data-slot="select-value"]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cost-report-record-popup[data-slot="select-content"]{box-sizing:border-box;min-width:var(--anchor-width);max-width:min(360px,calc(100vw - 32px));max-height:min(280px,var(--available-height));padding:5px;border:1px solid var(--theme-line);border-radius:10px;background:var(--theme-surface);color:var(--theme-text);box-shadow:0 8px 24px #0003}
+:root[data-theme="dark"] .cost-report-record-popup[data-slot="select-content"]{background:var(--theme-panel)}
+.cost-report-record-popup [data-slot="select-item"]{position:relative;display:flex;align-items:center;min-height:38px;padding:9px 32px 9px 10px;border-radius:6px;font-size:13px;line-height:1.4;cursor:pointer;word-break:keep-all}
+.cost-report-record-popup [data-slot="select-item"][data-highlighted],.cost-report-record-popup [data-slot="select-item"][data-selected]{background:var(--theme-soft);color:var(--theme-text)}
