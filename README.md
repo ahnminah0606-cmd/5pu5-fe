@@ -28,25 +28,7 @@ GPU 임대 가격과 운영 원가를 한곳에서 살펴보는 React 대시보�
 
 ## 주요 화면 <a name="주요-화면"></a>
 
-### GPU 가격 대시보드
-
-모델과 계약 조건별 가격 분포와 추이를 확인합니다.
-
-![GPU 가격 대시보드 실제 화면](docs/assets/readme-price-screen.jpg)
-
-### 원가 계산
-
-청구서를 불러오거나 비용과 GPU 운영 조건을 직접 입력합니다.
-
-![원가 계산 실제 화면](docs/assets/readme-cost-screen.jpg)
-
-### 오푸냥이에게 질문
-
-<img src="public/assets/5pus-mascot.svg" width="36" alt="오푸냥이 마스코트"> 화면에서 보고 있는 가격과 원가에 관해 질문할 수 있습니다.
-
-<img src="docs/assets/readme-agent-screen.jpg" width="350" alt="오푸냥이 추천 질문과 입력창 실제 화면">
-
-<sub>화이트 모드 실제 화면 캡처 · 가격과 표시 내용은 조회 시점에 따라 달라질 수 있습니다.</sub>
+![5PU5 주요 화면: GPU 가격 대시보드, 원가 계산, 오푸냥이](docs/assets/readme-product-overview.svg)
 
 | 기능 | 설명 |
 |---|---|
