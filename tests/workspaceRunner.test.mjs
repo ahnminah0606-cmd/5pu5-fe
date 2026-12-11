@@ -5,6 +5,7 @@ import { createWorkspaceLedger, haltedRun, runWorkspaceBatch, workspaceRunSummar
 import { createWorkspaceRegistry } from '../src/utils/workspaceRegistry.js';
 import { comparisonFromSnapshot, invoiceValuesForPlan, patchCostDraft, resolveFilterChanges } from '../src/utils/workspaceActions.js';
 import { parseWorkspaceBatch } from '../src/utils/workspaceContract.js';
+import { applyQuoteLineEdit } from '../src/utils/quoteModel.js';
 
 const item = (id, extra = {}) => ({ id, model: 'B300', providerId: id, providerName: id, name: null, gpu_count: 8, memory_gb_per_gpu: 288, billing_type: 'on_demand', contract_months: null, ...extra });
 
@@ -203,7 +204,8 @@ function fakeQuoteScreen() {
     read: base => base?.page === 'quote' ? { quoteLine: quoteLine() } : null,
     handlers: { edit_quote_draft: async action => {
       if (action.draftId !== '311' || action.lineNo !== 1) throw new Error('지금 열린 견적 품목과 달라 바꾸지 않았어요.');
-      screen.calls.push(['edit_quote_draft', action.unitPrice.amount]); screen.price = action.unitPrice.amount;
+      const next = applyQuoteLineEdit({ gpuCount: '4', months: '12', unitPrice: String(screen.price) }, action);
+      screen.calls.push(['edit_quote_draft', Number(next.unitPrice)]); screen.price = Number(next.unitPrice);
     } } } });
   return { screen, registry };
 }
@@ -218,6 +220,15 @@ test('견적 화면: 고른 품목을 quote_line으로 보내고 edit_quote_draf
   assert.equal(result.status, 'completed');
   assert.equal(screen.price, 7761.5);
   assert.deepEqual(screen.calls.filter(call => call[0] === 'edit_quote_draft'), [['edit_quote_draft', 7761.5]]);
+});
+
+test('견적 화면: 지금과 다른 GPU 수가 오면 실행하지 않고 직접 고치도록 안내한다', async () => {
+  const { screen, registry } = fakeQuoteScreen();
+  const snapshot = registry.capture();
+  const result = await registry.execute({ requestId: 'q3', batch: parse(snapshot, [{ ...editAction, gpu_count: 8 }]), snapshot });
+  assert.equal(result.status, 'failed');
+  assert.equal(screen.price, 8170);
+  assert.match(JSON.stringify(result), /단가만 바꿀 수 있어요/);
 });
 
 test('견적 화면: 질문 뒤 사용자가 단가를 직접 고쳤으면 늦게 온 편집 명령은 0회(stale)', async () => {

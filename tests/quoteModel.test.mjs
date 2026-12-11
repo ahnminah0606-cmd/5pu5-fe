@@ -2,7 +2,7 @@
 // 2026-12-07 | BE PR #118 계약(품목 네 칸, Merge Patch 수정) 기준으로 다시 썼다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyQuoteLineEdit, bandScale, buildLine, buildPatch, buildQuote, draftFromQuote, emptyDraft, emptyLine, isExpired, krwCompact, mapQuoteErrors, pickQuoteCalculation,
+import { aiTargetIndex, applyQuoteLineEdit, bandScale, buildLine, buildPatch, buildQuote, draftFromQuote, emptyDraft, emptyLine, isExpired, krwCompact, mapQuoteErrors, pickQuoteCalculation,
   priceInput, quoteLineForAgent } from '../src/utils/quoteModel.js';
 
 const line = patch => emptyLine({ calculationId: '12', gpuCount: '16', unitPrice: '14,000', ...patch });
@@ -102,13 +102,31 @@ test('고른 품목 → quote_line 입력: 쉼표·빈 기간을 정리하고, �
   assert.equal(Object.hasOwn(quoteLineForAgent({ draftId: 'create-1', lineNo: 1, line: line(), record: { ...record, cost_per_gpu_hour_krw: null } }), 'unit_cost_krw'), false);
 });
 
-test('AI 편집 명령은 원화 단가·수량·기간만 저장 전 품목에 넣고, USD·소수 셋째 자리는 거절한다', () => {
+test('AI 편집 명령은 원화 단가만 저장 전 품목에 넣고, USD·소수 셋째 자리는 거절한다', () => {
   const next = applyQuoteLineEdit(line({ unitPriceEdited: false }), { unitPrice: { amount: 7761.5, currency: 'KRW' } });
   assert.equal(next.unitPrice, '7761.5');
   assert.equal(next.unitPriceEdited, true);
   assert.equal(next.gpuCount, '16', '보내지 않은 칸은 그대로');
   assert.deepEqual(buildLine(next).errors, {});
-  assert.equal(applyQuoteLineEdit(line(), { gpuCount: 8, contractMonths: 12 }).months, '12');
   assert.throws(() => applyQuoteLineEdit(line(), { unitPrice: { amount: 3.39, currency: 'USD' } }), /원화/);
   assert.throws(() => applyQuoteLineEdit(line(), { unitPrice: { amount: 7761.555, currency: 'KRW' } }), /둘째 자리/);
+});
+
+test('지금과 다른 GPU 수·기간이 오면 단가도 넣지 않고 직접 고치도록 안내한다', () => {
+  const price = { amount: 7000, currency: 'KRW' };
+  assert.equal(applyQuoteLineEdit(line({ months: '' }), { gpuCount: 16, contractMonths: 1, unitPrice: price }).unitPrice, '7000', '지금과 같은 값은 그대로 받는다');
+  assert.throws(() => applyQuoteLineEdit(line(), { gpuCount: 8, unitPrice: price }), /단가만/);
+  assert.throws(() => applyQuoteLineEdit(line(), { contractMonths: 12, unitPrice: price }), /단가만/);
+  assert.throws(() => applyQuoteLineEdit(line(), { gpuCount: 8, contractMonths: 12 }), /단가만/);
+  assert.throws(() => applyQuoteLineEdit(line(), { gpuCount: 16 }), /바꿀 단가가 없어/);
+});
+
+test('AI 수정 대상: 품목이 하나면 자동으로 고르고, 여럿이면 사용자가 고른 품목만 쓴다', () => {
+  const first = line(), second = line({ calculationId: '13' });
+  assert.equal(aiTargetIndex([first], null), 0);
+  assert.equal(aiTargetIndex([first], 'gone'), 0, '하나 남으면 예전 선택과 상관없이 그 품목');
+  assert.equal(aiTargetIndex([first, second], null), -1, '여럿인데 고르지 않았으면 대상 없음');
+  assert.equal(aiTargetIndex([first, second], second.key), 1);
+  assert.equal(aiTargetIndex([first, second], 'gone'), -1, '고른 품목을 뺐으면 대상 없음');
+  assert.equal(aiTargetIndex([], null), -1);
 });

@@ -80,20 +80,25 @@ export function quoteLineForAgent({ draftId, lineNo, line, record }) {
     unit_price_krw: Number(price), ...(finite(record.cost_per_gpu_hour_krw) && record.cost_per_gpu_hour_krw >= 0 ? { unit_cost_krw: record.cost_per_gpu_hour_krw } : {}) };
 }
 
-// AI edit_quote_draft(정리된 동작)의 값만 품목 입력에 넣는다. 저장은 하지 않는다(저장과 발송은 사용자가 정한다).
+// AI edit_quote_draft(정리된 동작)의 단가만 품목 입력에 넣는다. 저장은 하지 않는다(저장과 발송은 사용자가 정한다).
+// 2026-12-11 | FE 리뷰: AI는 단가만 바꾼다. 지금과 다른 GPU 수·기간이 오면 아무것도 넣지 않고 직접 고치도록 안내한다.
 // 폼 단가는 원화 소수 둘째 자리까지라 KRW만 받는다. USD는 원가 기록 요약에 환율이 없어 환산하지 않고 거절한다.
 export function applyQuoteLineEdit(line, { gpuCount, contractMonths, unitPrice } = {}) {
-  const next = { ...line };
-  if (gpuCount != null) next.gpuCount = String(gpuCount);
-  if (contractMonths != null) next.months = String(contractMonths);
-  if (unitPrice) {
-    if (unitPrice.currency !== 'KRW') throw new Error('견적 폼 단가는 원화로만 바꿀 수 있어요.');
-    const cents = Math.round(unitPrice.amount * 100);
-    if (cents <= 0 || Math.abs(unitPrice.amount * 100 - cents) > 1e-6) throw new Error('견적 단가는 소수 둘째 자리까지만 넣을 수 있어요.');
-    next.unitPrice = String(cents / 100);
-    next.unitPriceEdited = true;
+  const count = Number(plain(line.gpuCount)), months = Number(plain(line.months) || '1');
+  if ((gpuCount != null && gpuCount !== count) || (contractMonths != null && contractMonths !== months)) {
+    throw new Error('AI는 단가만 바꿀 수 있어요. GPU 수와 기간은 직접 고쳐 주세요.');
   }
-  return next;
+  if (!unitPrice) throw new Error('바꿀 단가가 없어 그대로 두었어요.');
+  if (unitPrice.currency !== 'KRW') throw new Error('견적 폼 단가는 원화로만 바꿀 수 있어요.');
+  const cents = Math.round(unitPrice.amount * 100);
+  if (cents <= 0 || Math.abs(unitPrice.amount * 100 - cents) > 1e-6) throw new Error('견적 단가는 소수 둘째 자리까지만 넣을 수 있어요.');
+  return { ...line, unitPrice: String(cents / 100), unitPriceEdited: true };
+}
+
+// 2026-12-11 | AI 수정 대상 품목의 위치. 품목이 하나면 그 품목을 자동으로 고르고, 여럿이면 사용자가 고른 품목만 쓴다(없으면 -1).
+export function aiTargetIndex(lines, targetKey) {
+  if (lines.length === 1) return 0;
+  return targetKey == null ? -1 : lines.findIndex(line => line.key === targetKey);
 }
 
 function textField(value, limit, label, errors, field) {

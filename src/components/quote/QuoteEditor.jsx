@@ -2,12 +2,13 @@
 // 2026-12-07 | BE PR #118 기준. 미리 계산 API가 없어 금액과 이익률은 저장한 뒤 상세에서 보인다.
 // 고치기는 초안일 때만 열린다. 보낸 견적은 BE가 더 바꾸지 않는다.
 // 입력 칸은 원가계산 화면과 같은 cost-field, cost-input-wrap, cost-submit-row를 쓴다.
-// 2026-12-11 | AI #115 견적 품목 단가 수정 연결: 고른 품목을 채팅 quote_line으로 알리고 edit_quote_draft를 저장 전 폼에만 넣는다.
+// 2026-12-11 | AI #115 견적 품목 단가 수정 연결: 고른 품목을 채팅 quote_line으로 알리고 edit_quote_draft의 단가를 저장 전 폼에만 넣는다.
+// 품목이 여럿이면 사용자가 품목마다 있는 "AI 수정 대상"으로 하나를 고른다(FE 리뷰).
 import { useEffect, useId, useRef, useState } from 'react';
 import GroupedNumberInput from '../GroupedNumberInput.jsx';
 import useApiResource from '../../hooks/useApiResource.js';
 import { useWorkspaceSource } from '../../hooks/useWorkspaceBridge.js';
-import { applyQuoteLineEdit, buildPatch, buildQuote, emptyLine, krw, limits, mapQuoteErrors, pickQuoteCalculation, priceInput, quoteLineForAgent,
+import { aiTargetIndex, applyQuoteLineEdit, buildPatch, buildQuote, emptyLine, krw, limits, mapQuoteErrors, pickQuoteCalculation, priceInput, quoteLineForAgent,
   todayKst } from '../../utils/quoteModel.js';
 
 function Field({ label, error, hint, children, wide = false }) {
@@ -15,7 +16,8 @@ function Field({ label, error, hint, children, wide = false }) {
     {hint && !error && <small className="cost-field-meta">{hint}</small>}{error && <small className="cost-field-error" role="alert">{error}</small>}</label>;
 }
 
-function LineEditor({ index, line, records, errors = {}, onChange, onRemove }) {
+// aiTarget: 품목이 여럿일 때만 { name, selected, onSelect }. 같은 name의 라디오라 한 품목만 고를 수 있다.
+function LineEditor({ index, line, records, errors = {}, aiTarget = null, onChange, onRemove }) {
   const id = useId();
   const record = records.find(item => String(item.calculation_id) === String(line.calculationId));
   const set = patch => onChange({ ...line, ...patch });
@@ -24,9 +26,11 @@ function LineEditor({ index, line, records, errors = {}, onChange, onRemove }) {
     onChange(pickQuoteCalculation(line, value, next));
   };
   const quick = [['고른 판매가', record?.selected_price_krw], ['권장 판매가', record?.recommended_price_krw]].filter(([, value]) => Number.isFinite(value));
-  return <div className="quote-line quote-line-editor" role="group" aria-labelledby={`${id}-title`}>
+  return <div className={`quote-line quote-line-editor${aiTarget?.selected ? ' is-ai-target' : ''}`} role="group" aria-labelledby={`${id}-title`}>
     <div className="cost-flow-heading"><h3 id={`${id}-title`}>품목 {index + 1}{record ? ` · ${record.gpu_model}` : ''}</h3>
-      <button type="button" className="cost-text-button quote-remove-button" onClick={onRemove}>빼기</button></div>
+      <span className="quote-line-actions">
+        {aiTarget && <label className="quote-ai-target"><input type="radio" name={aiTarget.name} checked={aiTarget.selected} onChange={aiTarget.onSelect} />AI 수정 대상</label>}
+        <button type="button" className="cost-text-button quote-remove-button" onClick={onRemove}>빼기</button></span></div>
     <div className="cost-fields-grid">
       <Field label="원가 기록" error={errors.calculation_id} wide
         hint={record ? `시간당 원가 ${krw(record.cost_per_gpu_hour_krw)}, 권장 판매가 ${krw(record.recommended_price_krw)} (GPU 1장 1시간)` : undefined}>
@@ -65,6 +69,7 @@ export default function QuoteEditor({ mode = 'create', api, costApi, quote, init
   const [touched, setTouched] = useState(false);
   const [server, setServer] = useState({ errors: {}, lineErrors: {}, general: [] });
   const [submit, setSubmit] = useState({ status: 'idle' });
+  const [aiTargetKey, setAiTargetKey] = useState(null);
   const records = useCostRecords(costApi);
   const recordList = records.data || [];
   const built = mode === 'create' ? buildQuote(draft, todayKst()) : buildPatch(quote, draft);
@@ -79,16 +84,17 @@ export default function QuoteEditor({ mode = 'create', api, costApi, quote, init
   const set = patch => { setDraft(current => ({ ...current, ...patch })); setServer({ errors: {}, lineErrors: {}, general: [] }); };
   const setLine = (index, line) => set({ lines: draft.lines.map((item, position) => position === index ? line : item) });
 
-  // AI 화면 연결. 품목이 하나면 그 품목을 고른 것으로 본다. 여러 품목 중 고르는 표시는 화면 설계 뒤 selectedIndex만 바꾸면 된다.
+  // AI 화면 연결. 품목이 하나면 그 품목을, 여럿이면 사용자가 "AI 수정 대상"으로 고른 품목을 쓴다.
   // 고른 품목이 없거나 입력이 아직 틀리면 quote_line과 edit_quote_draft를 둘 다 알리지 않는다(AI는 계산 결과만 답한다).
-  const selectedIndex = draft.lines.length === 1 ? 0 : -1;
+  const selectedIndex = aiTargetIndex(draft.lines, aiTargetKey);
+  const choosingTarget = active && draft.lines.length > 1;
   const selectedLine = draft.lines[selectedIndex];
   const quoteLine = quoteLineForAgent({ draftId: mode === 'edit' ? quote?.quote_id : draftKey, lineNo: selectedIndex + 1, line: selectedLine,
     record: selectedLine && recordList.find(item => String(item.calculation_id) === String(selectedLine.calculationId)) });
   useWorkspaceSource('quote', { order: 20,
     read: base => base?.page === 'quote' && active && quoteLine ? { quoteLine } : null,
     handlers: active && quoteLine && !submitting ? {
-      // 같은 견적·같은 품목에 온 명령만 넣는다. 다른 문서·품목, 새 폼 열기, 모델 변경은 실행하지 않고 이유를 보여 준다.
+      // 같은 견적·같은 품목에 온 명령의 단가만 넣는다. 다른 문서·품목, 새 폼 열기, 모델·GPU 수·기간 변경은 실행하지 않고 이유를 보여 준다.
       async edit_quote_draft(action) {
         if (!action.draftId) throw new Error('지금은 열린 견적의 고른 품목만 바꿀 수 있어요. 새 견적은 "새 견적"에서 만들어 주세요.');
         if (action.draftId !== quoteLine.draft_id || action.lineNo !== quoteLine.line_no) throw new Error('지금 열린 견적 품목과 달라 바꾸지 않았어요.');
@@ -134,7 +140,9 @@ export default function QuoteEditor({ mode = 'create', api, costApi, quote, init
       {records.status === 'error' && <p className="cost-field-error" role="alert">{records.error.message} <button type="button" className="quote-link" onClick={records.retry}>다시 시도</button></p>}
       {records.status === 'success' && !recordList.length && <p className="cost-card-note">아직 저장한 원가 기록이 없어요. 원가계산에서 계산하고 저장하면 여기서 고를 수 있어요.</p>}
       {!draft.lines.length && <p className="cost-card-note">품목 없이도 초안으로 저장할 수 있어요. 보내려면 품목이 하나 이상 있어야 해요.</p>}
+      {choosingTarget && selectedIndex < 0 && <p className="cost-card-note">AI에게 단가를 물어볼 품목을 "AI 수정 대상"으로 골라 주세요.</p>}
       {draft.lines.map((line, index) => <LineEditor key={line.key} index={index} line={line} records={recordList} errors={lineError(index)}
+        aiTarget={choosingTarget ? { name: `${id}-ai-target`, selected: index === selectedIndex, onSelect: () => setAiTargetKey(line.key) } : null}
         onChange={next => setLine(index, next)} onRemove={() => set({ lines: draft.lines.filter((_, position) => position !== index) })} />)}
       <button type="button" className="quote-button quote-add-line" disabled={draft.lines.length >= limits.lines} onClick={() => set({ lines: [...draft.lines, emptyLine()] })}>품목 더하기</button>
       <p className="cost-card-note">월 금액 = 단가 × GPU 수 × 원가 기록의 월 과금 시간, 품목 금액 = 월 금액 × 기간(개월), 이익률 = 1 − 원가 ÷ 단가. 저장하면 서버가 계산해 상세에 보여 줘요.</p>
