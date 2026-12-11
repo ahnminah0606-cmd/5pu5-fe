@@ -1,7 +1,7 @@
 import { Children, cloneElement, isValidElement, useEffect, useId, useState } from 'react';
 import { ArrowUp, ChevronDown, ChevronUp, Square, Sparkles, Search } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { markdownRemarkPlugins } from '../utils/markdownPlugins.js';
 import useAgentChat from '../hooks/useAgentChat.js';
 import useAuthSession from '../hooks/useAuthSession.js';
 import { isAgentPreview } from '../services/agentApi.js';
@@ -63,7 +63,7 @@ function BriefingConversation({ question, model, sessionKey }) {
       <BriefingArtwork />
       {chat.messages.map(message=>message.role==='user' ? <p key={message.id} className="search-ai-question">{message.content}</p>
         : <div key={message.id} className="search-ai-answer">
-          {message.content && <ReactMarkdown skipHtml remarkPlugins={[[remarkGfm,{singleTilde:false}]]} components={markdown}>{message.content}</ReactMarkdown>}
+          {message.content && <ReactMarkdown skipHtml remarkPlugins={markdownRemarkPlugins} components={markdown}>{message.content}</ReactMarkdown>}
           {message.status==='cancelled' && <small>답변 생성 중단 · 일부 답변</small>}
           {message.status==='failed' && <small>답변 미완료</small>}
         </div>)}

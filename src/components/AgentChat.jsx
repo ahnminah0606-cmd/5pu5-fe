@@ -1,10 +1,10 @@
 // # 2026-11-20 | 오른쪽 세로 탭으로 여는 채팅 패널. 기존 대화·SSE 처리는 유지
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import useAgentChat from '../hooks/useAgentChat.js';
 import { selectionRequestText } from '../utils/selectionQuestion.js';
 import { agentPanelMinimum, agentPanelDefault, agentPanelMaximum, clampAgentPanelWidth, draggedAgentPanelWidth } from '../utils/agentPanelWidth.js';
 import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { markdownRemarkPlugins } from '../utils/markdownPlugins.js';
 import { remarkAgentSupportingDetails } from '../utils/agentSupportingDetails.js';
 import { remarkAgentAnswerSections, remarkAgentKeyTerms, remarkAgentSupplyDetails, remarkAgentMarketOrder } from '../utils/agentAnswerSections.js';
 import AgentSuggestions from './AgentSuggestions.jsx';
@@ -31,8 +31,8 @@ const answerComponents = {
   a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
   table: ({ children }) => <div className="agent-answer-table" tabIndex={0} role="region" aria-label="답변 표"><table>{children}</table></div>,
 };
-// 2026-12-08 | 가격 범위 표기($1.75~)의 물결표 하나가 취소선으로 바뀌지 않게 한다. 취소선은 ~~두 개~~일 때만.
-const answerRemarkPlugins = sources => [[remarkGfm, { singleTilde: false }], remarkAgentAnswerSections, remarkAgentKeyTerms, [remarkAgentSupportingDetails, { sources: (sources || []).map(source => ({ ...source, label: agentSourceTime(source.fetchedAt)?.label })) }], remarkAgentSupplyDetails, remarkAgentMarketOrder];
+// 2026-12-11 | 물결표·한국어 굵게 처리는 markdownRemarkPlugins에서 맞춘다.
+const answerRemarkPlugins = sources => [...markdownRemarkPlugins, remarkAgentAnswerSections, remarkAgentKeyTerms, [remarkAgentSupportingDetails, { sources: (sources || []).map(source => ({ ...source, label: agentSourceTime(source.fetchedAt)?.label })) }], remarkAgentSupplyDetails, remarkAgentMarketOrder];
 
 export default function AgentChat({ onFillCostExamples, onSellersToggle, sellersOpen = false, workspacePage = null, selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, homeSelected, onHomeSelect, onCostSelect, costSelected = false, onReportSelect, reportSelected = false, onQuoteSelect, quoteSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
   const session = useAuthSession();
@@ -54,6 +54,24 @@ export default function AgentChat({ onFillCostExamples, onSellersToggle, sellers
   }, [open, compact, onResizeStateChange]);
   const id = useId();
   const field = useRef(null);
+  // 내용과 패널 폭에 따라 높이를 맞추고, 긴 입력은 최대 높이에서 스크롤한다.
+  useLayoutEffect(() => {
+    const textarea = field.current;
+    if (!open || !textarea) return undefined;
+    const resize = () => {
+      textarea.style.height = 'auto';
+      textarea.style.height = `${Math.min(160, Math.max(compact ? 44 : 42, textarea.scrollHeight))}px`;
+      textarea.style.overflowY = textarea.scrollHeight > textarea.clientHeight ? 'auto' : 'hidden';
+    };
+    resize();
+    let width = textarea.parentElement?.clientWidth;
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      const next = textarea.parentElement?.clientWidth;
+      if (next !== width) { width = next; resize(); }
+    });
+    if (observer && textarea.parentElement) observer.observe(textarea.parentElement);
+    return () => observer?.disconnect();
+  }, [input, open, compact]);
   const launcher = useRef(null);
   const restoreFocus = useRef(false);
   const bottom = useRef(null);
@@ -203,8 +221,9 @@ export default function AgentChat({ onFillCostExamples, onSellersToggle, sellers
       </div>
       {chat.error && <p className="agent-chat-error" role="alert">{chat.error} <button type="button" onClick={chat.retry} disabled={chat.pending}>다시 시도</button></p>}
       {/* 입력창 가까이에서 고를 수 있게 하단에 둔다. 첫 질문을 보내면 숨겨 대화 공간을 확보한다. */}
-      {!chat.messages.length && !chat.pending && <div className="agent-chat-faq">
-        <p>{choosingModel ? '어떤 GPU를 보고 계세요?' : '이 화면에서 물어보세요'}</p>
+      {!chat.messages.length && !chat.pending && <details className="agent-chat-faq" open>
+        <summary aria-label="추천 질문 접기 또는 펼치기"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2"><path d="m5 8 5 5 5-5"/></svg></summary>
+        {choosingModel && <p>어떤 GPU를 보고 계세요?</p>}
         {choosingModel ? <>
           <div ref={entryChoices} className="agent-entry-models" role="group" aria-label="GPU 모델 선택">
             {GPU_MODELS.map(name => <button key={name} type="button" onClick={() => { const question = agentEntryQuestion(name, 'market'); if (question) chat.send(question.prompt); }}>{name}</button>)}
@@ -216,10 +235,18 @@ export default function AgentChat({ onFillCostExamples, onSellersToggle, sellers
           </div>
           <button type="button" className="agent-entry-back" onClick={() => setChoosingModel(true)}>다른 GPU 모델 질문하기</button>
         </>}
-      </div>}
+      </details>}
       {latest?.role === 'assistant' && <AgentSuggestions key={latest.id} message={costMessage} latestId={latest.id} pending={chat.pending || latest.workspace?.status === 'running'} fallbackQuestions={fallbackQuestions} onSelect={selectQuestion} />}
       {selectionNotice && <p className="agent-selection-notice" role="status">{selectionNotice}</p>}
-      <form className="agent-chat-form" onSubmit={async event => { event.preventDefault(); if (await sendInput()) { setInput(''); setSelection(null); } }}>
+      <form className="agent-chat-form" onSubmit={async event => {
+        event.preventDefault();
+        const submitted = input;
+        if (!submitted.trim() || chat.pending) return;
+        setInput('');
+        const sent = await sendInput();
+        if (sent) setSelection(null);
+        else setInput(current => current || submitted);
+      }}>
         <div className="agent-chat-composer" data-state={chat.pending ? 'pending' : input.trim() ? 'ready' : 'empty'}>
         <textarea ref={field} value={input} onChange={event => { setInput(event.target.value); if (!event.target.value.trim()) setSelection(null); }} onKeyDown={event => {
           // # 2026-11-11 | Enter 전송, Shift+Enter 줄바꿈. 한글 조합 중 Enter는 전송하지 않음

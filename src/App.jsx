@@ -154,7 +154,6 @@ function DashboardApp() {
   const [workspace, setWorkspace] = useState(() => workspaceForHash(window.location.hash) || 'home');
   useEffect(() => {
     if (workspace === 'prices') { if (!agentOpen) dock.open('sellers'); }
-    else dock.close('sellers');
   }, [workspace]);
 
   const [searchModel, setSearchModel] = useState(() => modelFromSearchHash(window.location.hash));
@@ -555,7 +554,10 @@ function DashboardApp() {
       </div>
       {['home', 'prices', 'news', 'comparison', 'picker'].includes(workspace) && <SelectionAgentMenu rootId={favoritesOpen && dock.state.active.includes('favorites') ? 'workspace-favorites' : workspace === 'news' ? 'workspace-news' : workspace === 'home' ? 'workspace-home' : workspace === 'comparison' ? 'workspace-comparison' : workspace === 'picker' ? 'workspace-picker' : 'workspace-prices'} onAsk={askAboutSelection} />}
       <ToolDock dock={dock} width={agentPanelWidth} onWidthChange={setAgentPanelWidth} />
-      <AgentChat onFillCostExamples={() => setCostExampleRequest({ id: crypto.randomUUID(), sessionRevision: session.revision })} onSellersToggle={workspace === 'prices' ? () => dock.has('sellers') && dock.state.active.includes('sellers') ? dock.close('sellers') : dock.open('sellers') : undefined} sellersOpen={dock.state.active.includes('sellers')} workspacePage={agentPage} selectionRequest={selectionRequest} onSelectionConsumed={() => setSelectionRequest(null)} panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen && canUseTools} onOpenChange={value => { if (value || !dock.state.active.includes('agent')) requestTool('agent'); else { setAgentOpen(false); setPendingTool(null); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
+      <AgentChat onFillCostExamples={() => setCostExampleRequest({ id: crypto.randomUUID(), sessionRevision: session.revision })} onSellersToggle={() => {
+        if (dock.has('sellers') && dock.state.active.includes('sellers')) dock.close('sellers');
+        else dock.open('sellers');
+      }} sellersOpen={dock.state.active.includes('sellers')} workspacePage={agentPage} selectionRequest={selectionRequest} onSelectionConsumed={() => setSelectionRequest(null)} panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen && canUseTools} onOpenChange={value => { if (value || !dock.state.active.includes('agent')) requestTool('agent'); else { setAgentOpen(false); setPendingTool(null); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
         homeSelected={workspace === 'home'} onHomeSelect={() => { setPendingTool(null); setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('home'); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })); }}
         costSelected={workspace === 'cost'} onCostSelect={() => requestTool('cost')}
         reportSelected={workspace === 'report'} onReportSelect={openCostReport}
