@@ -6,6 +6,7 @@ import { agentPanelMinimum, agentPanelDefault, agentPanelMaximum, clampAgentPane
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { remarkAgentSupportingDetails } from '../utils/agentSupportingDetails.js';
+import { remarkAgentAnswerSections } from '../utils/agentAnswerSections.js';
 import AgentSuggestions from './AgentSuggestions.jsx';
 import AgentProgress from './AgentProgress.jsx';
 import { agentEntryQuestion, agentFollowupQuestions, pageStarterQuestions } from '../utils/agentQuestionCatalog.js';
@@ -31,7 +32,7 @@ const answerComponents = {
   table: ({ children }) => <div className="agent-answer-table" tabIndex={0} role="region" aria-label="답변 표"><table>{children}</table></div>,
 };
 // 2026-12-08 | 가격 범위 표기($1.75~)의 물결표 하나가 취소선으로 바뀌지 않게 한다. 취소선은 ~~두 개~~일 때만.
-const answerRemarkPlugins = [[remarkGfm, { singleTilde: false }], remarkAgentSupportingDetails];
+const answerRemarkPlugins = [[remarkGfm, { singleTilde: false }], remarkAgentAnswerSections, remarkAgentSupportingDetails];
 
 export default function AgentChat({ onFillCostExamples, onSellersToggle, sellersOpen = false, workspacePage = null, selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, homeSelected, onHomeSelect, onCostSelect, costSelected = false, onReportSelect, reportSelected = false, onQuoteSelect, quoteSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
   const session = useAuthSession();
