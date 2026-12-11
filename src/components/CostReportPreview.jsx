@@ -56,7 +56,7 @@ export default function CostReportPreview({ children }) {
   }, [pages, spreadIndex]);
   return <>
     <div ref={source} className="cost-report-measure" aria-hidden="true" inert>{children}</div>
-    {pages.length > 0 && <div className="cost-report-spread-controls"><button type="button" disabled={spreadIndex === 0} onClick={() => setSpreadIndex(value => Math.max(0,value - 2))}>이전 두 쪽</button><span>{spreadIndex + 1}–{Math.min(spreadIndex + 2,pages.length)} / {pages.length}쪽</span><button type="button" disabled={spreadIndex + 2 >= pages.length} onClick={() => setSpreadIndex(value => value + 2)}>다음 두 쪽</button></div>}
+    {pages.length > 0 && <div className="cost-report-spread-controls"><button type="button" aria-label="이전 두 쪽" disabled={spreadIndex === 0} onClick={() => setSpreadIndex(value => Math.max(0,value - 2))}>‹</button><span>{spreadIndex + 1}–{Math.min(spreadIndex + 2,pages.length)} / {pages.length}쪽</span><button type="button" aria-label="다음 두 쪽" disabled={spreadIndex + 2 >= pages.length} onClick={() => setSpreadIndex(value => value + 2)}>›</button></div>}
     <div ref={spread} className="cost-report-spread" aria-label="보고서 두 쪽 미리보기">
       {pages.slice(spreadIndex, spreadIndex + 2).map((html, index) => <div className="cost-report-preview-page-wrap" key={spreadIndex + index}>
         <div className="cost-report-preview-page"><article className="cost-report-sheet cost-report-page-content" aria-label={`보고서 ${spreadIndex + index + 1}쪽`} dangerouslySetInnerHTML={{ __html: html }} /></div>
