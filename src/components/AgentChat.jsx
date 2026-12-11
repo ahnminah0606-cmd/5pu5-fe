@@ -4,7 +4,7 @@ import useAgentChat from '../hooks/useAgentChat.js';
 import { selectionRequestText } from '../utils/selectionQuestion.js';
 import { agentPanelMinimum, agentPanelDefault, agentPanelMaximum, clampAgentPanelWidth, draggedAgentPanelWidth } from '../utils/agentPanelWidth.js';
 import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { markdownRemarkPlugins } from '../utils/markdownPlugins.js';
 import { remarkAgentSupportingDetails } from '../utils/agentSupportingDetails.js';
 import { remarkAgentAnswerSections, remarkAgentKeyTerms, remarkAgentSupplyDetails, remarkAgentMarketOrder } from '../utils/agentAnswerSections.js';
 import AgentSuggestions from './AgentSuggestions.jsx';
@@ -31,8 +31,8 @@ const answerComponents = {
   a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
   table: ({ children }) => <div className="agent-answer-table" tabIndex={0} role="region" aria-label="답변 표"><table>{children}</table></div>,
 };
-// 2026-12-08 | 가격 범위 표기($1.75~)의 물결표 하나가 취소선으로 바뀌지 않게 한다. 취소선은 ~~두 개~~일 때만.
-const answerRemarkPlugins = sources => [[remarkGfm, { singleTilde: false }], remarkAgentAnswerSections, remarkAgentKeyTerms, [remarkAgentSupportingDetails, { sources: (sources || []).map(source => ({ ...source, label: agentSourceTime(source.fetchedAt)?.label })) }], remarkAgentSupplyDetails, remarkAgentMarketOrder];
+// 2026-12-11 | 물결표·한국어 굵게 처리는 markdownRemarkPlugins에서 맞춘다.
+const answerRemarkPlugins = sources => [...markdownRemarkPlugins, remarkAgentAnswerSections, remarkAgentKeyTerms, [remarkAgentSupportingDetails, { sources: (sources || []).map(source => ({ ...source, label: agentSourceTime(source.fetchedAt)?.label })) }], remarkAgentSupplyDetails, remarkAgentMarketOrder];
 
 export default function AgentChat({ onFillCostExamples, onSellersToggle, sellersOpen = false, workspacePage = null, selectionRequest, onSelectionConsumed, model, filters, open, onOpenChange, favoritesOpen = false, onFavoritesToggle, favoriteCount = 0, homeSelected, onHomeSelect, onCostSelect, costSelected = false, onReportSelect, reportSelected = false, onQuoteSelect, quoteSelected = false, panelWidth = agentPanelDefault, onPanelWidthChange, onResizeStateChange }) {
   const session = useAuthSession();
