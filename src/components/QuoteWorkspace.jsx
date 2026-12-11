@@ -89,6 +89,7 @@ export default function QuoteWorkspace({ active = true, request, onRequestHandle
         {notice && <p className="cost-restored-notice" role="status">{notice}</p>}
         <button type="button" className="cost-text-button quote-back-button" onClick={() => { setSelectedId(null); setEditor(null); }}>← 목록으로</button>
         {editor ? <QuoteEditor key={editor.key} mode={editor.mode} api={session.api} costApi={session.costApi} quote={editor.quote} initialDraft={editor.draft}
+          draftKey={editor.key} active={active}
           onCancel={() => setEditor(null)}
           onDone={data => {
             setNotice(editor.mode === 'create' ? '견적을 초안으로 저장했어요.' : '견적을 고쳤어요.');

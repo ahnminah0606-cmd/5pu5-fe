@@ -80,6 +80,15 @@ textarea.quote-input { resize: vertical; }
 .quote-line-warnings { margin-top: 12px; }
 .quote-line-editor .cost-flow-heading { align-items: center; margin-bottom: 16px; }
 .quote-remove-button { padding: 4px 0 4px 12px; }
+/* AI 수정 대상: 품목이 여럿일 때만 품목마다 라디오가 붙고, 고른 품목은 카드 안쪽 여백에 세로선으로 표시한다(입력칸 줄은 그대로). */
+.quote-line-actions { display: inline-flex; align-items: center; gap: 12px; }
+.quote-ai-target { display: inline-flex; align-items: center; gap: 6px; color: var(--theme-secondary); font-size: 13px; cursor: pointer; }
+.quote-ai-target input { margin: 0; accent-color: var(--theme-text); }
+.quote-ai-target-note { margin-bottom: 16px; }
+.quote-line-editor.is-ai-target { position: relative; }
+.quote-line-editor.is-ai-target::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(var(--cost-inset) / -2 - 1.5px); width: 3px; border-radius: 2px; background: var(--theme-text); }
+.quote-line + .quote-line-editor.is-ai-target::before { top: 24px; }
+.quote-line-editor.is-ai-target .quote-ai-target { color: var(--theme-text); font-weight: 600; }
 .quote-add-line { display: block; margin-top: 20px; }
 .quote-steps.cost-calculation-flow { margin-top: 0; padding-top: 0; border-top: 0; }
 .quote-steps .cost-flow-heading { align-items: center; }
