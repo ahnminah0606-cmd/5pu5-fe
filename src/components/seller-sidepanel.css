@@ -7,8 +7,8 @@ html[data-dock-bottom=sellers] .seller-panel-host{display:flex;top:calc(var(--do
 .seller-side-panel{flex:1;border:0!important;border-radius:0!important;padding:16px 10px 12px!important;background:var(--theme-surface)!important;gap:0;overflow:hidden}
 .seller-panel-search{padding:0 6px 12px}
 .seller-panel-tabs{display:flex;gap:2px;overflow-x:auto;padding:0 6px 12px;scrollbar-width:thin}
-.seller-panel-tabs button{flex:1 0 auto;min-width:0;padding:7px 8px;border:1px solid #c5d2e5;border-radius:6px;background:#fff;color:#344764;font:inherit;font-size:11px;white-space:nowrap;cursor:pointer}
-.seller-panel-tabs button[aria-pressed=true]{border-color:#315fd5;background:#315fd5;color:#fff}
+.seller-panel-tabs button{flex:1 0 auto;min-width:0;padding:7px 8px;border:1px solid #bdcbe0;border-radius:6px;background:#edf2fa;color:#344764;font:inherit;font-size:11px;white-space:nowrap;cursor:pointer}
+.seller-panel-tabs button[aria-pressed=true]{border-color:#526fa9;background:#526fa9;color:#fff}
 .seller-panel-search .provider-search-field{width:100%;max-width:none;box-sizing:border-box;background:#fff;color:#485e7d}
 .seller-panel-search .provider-search-field input{color:#13213b}
 .seller-panel-search .provider-search-field input::placeholder{color:#617491}
