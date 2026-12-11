@@ -16,6 +16,7 @@ import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.jsx';
 import { Button } from './ui/button.jsx';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from './ui/select.jsx';
 import PricePeriodPicker from './PricePeriodPicker.jsx';
+import { countryHistoryEmptyReason } from '../utils/countryHistoryNotice.js';
 import './market-history-clean.css';
 
 const kinds = [
@@ -50,6 +51,10 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const priceState = usePriceData('history', query, { enabled: metadataReady });
   const state = metadataReady ? priceState : filterMetadataState;
   const history = state.data;
+  const countrySelected = Boolean(filters.region && filters.region !== 'all');
+  const needsEmptyReason = countrySelected && state.status === 'success' && !(history?.rows || []).length;
+  const countryProviders = usePriceData('providers', { ...priceFilterQuery(model, filters), currency: display.currency, billing_type: 'all', contract_months: null, include_unknown_stock: true }, { enabled: metadataReady && needsEmptyReason });
+  const emptyReason = needsEmptyReason ? countryHistoryEmptyReason({ providers: countryProviders.data, status: countryProviders.status, excludeOutOfStock, selectedTerm }) : '';
   const representativeTerm = selectedTerm ?? representativeReservedTerm(history?.rows || []);
   const rows = (history?.rows || []).filter(row => row.billing_type !== 'RESERVATION' || (representativeTerm !== null && row.reservation_months === representativeTerm));
   const displayedExternal = externalSeries.filter(line => line.key !== 'RESERVATION' || (representativeTerm !== null && line.id === `external:RESERVATION:${representativeTerm}`));
@@ -64,6 +69,8 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const favoriteHistoryState = useFavoriteHistory(historyTargets, favoriteQuery, metadataReady && favorites.length > 0);
   const axisFavoriteSeries = favoriteHistorySeries(historyTargets, favoriteHistoryState.results);
   const boundary = history?.earliestDate || null;
+  const firstDate = (history?.rows || []).map(row => row.date).filter(Boolean).sort()[0];
+  const shortDate = date => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
   const currentMarketSeries = marketSeries.map(line => ({...line, solid:true}));
   const axisSeries = [...currentMarketSeries, ...displayedExternal, ...axisFavoriteSeries];
   const currentOffers = showFavorites ? axisCurrentOffers.filter(offer => visible[offer.key] !== false) : [];
@@ -110,9 +117,10 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
     <label className="market-history-stock-toggle"><input type="checkbox" checked={excludeOutOfStock} onChange={event => setExcludeOutOfStock(event.target.checked)} /> 재고 있는 상품만</label>
     <PriceDataState state={chartState}>
       <div className="market-history-unit market-history-sr-only">{display.currency} / GPU 1장 / 1시간 · {favoriteSeries.length ? `시장 ${cadence.label} 중앙값 · 상품 ${cadence.label} 단가` : `${cadence.label} 중앙값`} · {cadence.dateLabel}</div>
-      <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} showExtrema={false} balancedInsets dividerDate={boundary} joinExternal={Boolean(boundary)} compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
+      <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} showExtrema={false} balancedInsets dividerDate={boundary} joinExternal={Boolean(boundary)} emptyMessage={emptyReason} compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
         interval={cadence.interval} timeZone={cadence.timeZone} snapshotDate={snapshotDate} months={months} description={`${model} 시장 가격 추이`} />
     </PriceDataState>
+    {countrySelected && boundary && <div className="market-history-attribution market-history-country-note">{shortDate(boundary)} 이전은 국가 구분이 없는 외부 주간 자료라 국가를 고르면 보이지 않아요.{firstDate && firstDate > boundary && <> 선택한 기간의 이 국가 추이는 {shortDate(firstDate)}부터 보여요.</>}</div>}
     {showExternal && external && <div className="market-history-attribution" aria-label="외부 주간 집계 출처">
       {external.source.license_url && <a href={external.source.license_url} target="_blank" rel="noopener noreferrer">{external.source.name} · {external.source.license}</a>}
       <button type="button" className="market-history-source-trigger" onClick={() => sourceDialog.current?.showModal()}>데이터 출처</button>
@@ -121,7 +129,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
         <div className="market-history-source-description">
           <p>점선 · {external.source.name} · {external.source.license}</p>
           <p>품절 상품을 뺀 주간 집계 표본이라 현재 가격(판매처별 최신 관측)과 값이 다를 수 있습니다.</p>
-          <p>국가·판매처·수량·가격 범위 필터는 외부 집계에 적용되지 않아요.</p>
+          <p>판매처·수량·가격 범위 필터는 외부 집계에 적용되지 않아요.</p>
           <nav aria-label="원본 데이터와 라이선스">
             {external.source.dataset_url && <a href={external.source.dataset_url} target="_blank" rel="noopener noreferrer">원본 데이터 보기</a>}
             {external.source.license_url && <a href={external.source.license_url} target="_blank" rel="noopener noreferrer">{external.source.license} 라이선스</a>}
