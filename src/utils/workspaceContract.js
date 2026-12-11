@@ -6,17 +6,19 @@
 export const workspacePages = Object.freeze(['prices', 'favorites', 'picker', 'comparison', 'cost', 'quote', 'report']);
 export const workspaceSectors = Object.freeze(['market', 'offers', 'trend', 'favorites', 'comparison', 'cost_inputs', 'cost_result', 'quote', 'report']);
 export const workspaceCapabilities = Object.freeze(['navigate', 'apply_filters', 'compare_offerings', 'set_favorites', 'patch_cost', 'calculate_cost',
-  'preview_document', 'open_draft', 'prepare_invoice', 'focus_offering']);
+  'preview_document', 'open_draft', 'prepare_invoice', 'focus_offering', 'edit_quote_draft']);
 export const workspaceProtocolVersion = 3;
 export const workspaceGpuModels = Object.freeze(['B300', 'GB300 NVL72', 'VR200 NVL72', 'GB200 NVL72', 'H100', 'H200']);
 export const workspaceBillingTypes = Object.freeze(['all', 'on_demand', 'reserved', 'spot', 'custom']);
 export const workspaceCurrencies = Object.freeze(['USD', 'KRW']);
 // 동작이 여는 화면. 서버 agent/workspace.py DESTINATIONS와 같다. navigate·preview_document는 page, open_draft는 초안이 정한다.
 export const workspaceActionPage = Object.freeze({ focus_offering: 'prices', apply_filters: 'prices', compare_offerings: 'comparison',
-  patch_cost: 'cost', calculate_cost: 'cost', prepare_invoice: 'cost' });
+  patch_cost: 'cost', calculate_cost: 'cost', prepare_invoice: 'cost', edit_quote_draft: 'quote' });
 export const invoiceFieldKeys = Object.freeze(['facility', 'network', 'operations', 'usage', 'billingHours']);
 export const maxWorkspaceOfferings = 50;
 export const maxWorkspaceActions = 8;
+// 서버 ViewContext.capabilities·followup_capabilities의 max_length와 같다.
+export const maxWorkspaceCapabilities = 11;
 export const maxSelectionLength = 3200;
 
 const maxKey = 128;
@@ -163,6 +165,20 @@ const calculatedCostKeys = ['cost_krw_gpu_hour', 'minimum_krw_gpu_hour', 'minimu
 const isCalculatedCost = value => onlyKeys(value, calculatedCostKeys)
   && calculatedCostKeys.every(key => isAmount(value[key])) && value.exchange_rate > 0;
 
+// 견적 편집기에서 고른 품목 하나 → 서버 SelectedQuoteLine(AI docs/fe-workspace-handoff.md "열린 견적의 특정 품목 수정").
+// 단가는 원/GPU·시간(소수 둘째 자리), 수량은 고객 주문 장수, 목표는 퍼센트다. 원가·목표는 알 때만 싣는다.
+// 필수 값이 하나라도 틀리면 null(품목을 특정하지 않은 질문으로 보낸다). 서버는 틀린 값이 있으면 채팅 전체를 400으로 거절한다.
+export function quoteLineForContext(line) {
+  if (!line || !isKey(line.draft_id) || !isQuantity(line.line_no) || !workspaceGpuModels.includes(line.model)
+    || !isQuantity(line.gpu_count) || line.gpu_count > 100000 || !isQuantity(line.contract_months) || line.contract_months > 120
+    || !isAmount(line.unit_price_krw) || line.unit_price_krw <= 0 || line.unit_price_krw > 1e10 || !multipleOf(line.unit_price_krw, 0.01)) return null;
+  const out = { draft_id: line.draft_id.trim(), line_no: line.line_no, model: line.model, gpu_count: line.gpu_count,
+    contract_months: line.contract_months, unit_price_krw: line.unit_price_krw };
+  if (isAmount(line.unit_cost_krw) && line.unit_cost_krw <= 1e10) out.unit_cost_krw = line.unit_cost_krw;
+  if (isAmount(line.target_margin_percent) && line.target_margin_percent < 100) out.target_margin_percent = line.target_margin_percent;
+  return out;
+}
+
 // 선택 영역 발췌 → 서버 ScreenSelection. 공백뿐이면 null, 길면 3,200자(코드 포인트)로 자른다.
 export function selectionForContext(excerpt) {
   if (typeof excerpt !== 'string' || !excerpt.trim()) return null;
@@ -172,7 +188,7 @@ export function selectionForContext(excerpt) {
 
 const capabilityList = (names, pageList) => [...new Set(names)].filter(name => workspaceCapabilities.includes(name)
   && (!workspaceActionPage[name] || pageList.includes(workspaceActionPage[name]))
-  && (name !== 'preview_document' || pageList.includes('quote') || pageList.includes('report'))).slice(0, 10);
+  && (name !== 'preview_document' || pageList.includes('quote') || pageList.includes('report'))).slice(0, maxWorkspaceCapabilities);
 
 // 선택한 화면 상태를 서버 ViewContext로 만든다. 실패하면 null(이번 질문은 화면 상태 없이 보낸다).
 // offerings: { item, selected, favorite, fixedUsdGpuHour, region }[] 또는 item[]. 선택·표시 순서 그대로.
@@ -181,7 +197,7 @@ const capabilityList = (names, pageList) => [...new Set(names)].filter(name => w
 // listBillingType은 가격표 목록에 열린 계약 탭이다. 위쪽 필터(filters.billingType)와 달라도 된다.
 export function buildViewContext({ page, sector = null, pages = [], capabilities = [], followupCapabilities = null, currency = 'USD', filters = {},
   listBillingType = null, offerings = [], offeringsTruncated = false, costDraft = null, hasCostResult = false, calculatedCost = null,
-  costRecordId = null, comparisonHistory = [], selection = null, visibleSummary = '', account = null, revision = null } = {}) {
+  costRecordId = null, comparisonHistory = [], selection = null, visibleSummary = '', quoteLine = null, account = null, revision = null } = {}) {
   const pageList = [...new Set(pages)].filter(value => workspacePages.includes(value)).slice(0, 7);
   if (!workspacePages.includes(page) || !pageList.includes(page)) return null;
   const pointed = workspaceSectors.includes(sector) ? sector : null;
@@ -204,6 +220,8 @@ export function buildViewContext({ page, sector = null, pages = [], capabilities
   const history = (Array.isArray(comparisonHistory) ? comparisonHistory : [])
     .filter(ids => Array.isArray(ids) && ids.length >= 2 && ids.length <= 3 && ids.every(isKey)).map(ids => ids.map(id => id.trim())).slice(-5);
   const summary = typeof visibleSummary === 'string' ? Array.from(visibleSummary.trim()).slice(0, maxSelectionLength).join('') : '';
+  // 서버는 quote_line을 견적 화면에서만 받는다. 다른 화면이면 빼야 채팅 전체가 400으로 끝나지 않는다.
+  const line = page === 'quote' ? quoteLineForContext(quoteLine) : null;
   const context = {
     protocol_version: workspaceProtocolVersion,
     page, ...(pointed ? { sector: pointed } : {}),
@@ -222,6 +240,8 @@ export function buildViewContext({ page, sector = null, pages = [], capabilities
     ...(isRecordId(costRecordId) ? { cost_record_id: costRecordId } : {}),
     has_cost_result: Boolean(hasCostResult),
     ...(calculated ? { calculated_cost: calculated } : {}),
+    // 고른 품목의 폼 값도 화면 상태라 revision에 들어간다. 직접 고치면 늦게 온 편집 명령은 실행 전에 버려진다.
+    ...(line ? { quote_line: line } : {}),
     ...(history.length ? { comparison_history: history } : {}),
     ...(summary ? { visible_summary: summary } : {}),
   };
@@ -387,6 +407,35 @@ const actionParsers = {
     return { type: 'open_draft', draftId: action.draft_id.trim() };
   },
 
+  // 견적 품목 편집. draft_id·line_no가 있으면 열린 견적의 그 품목만, 없으면 새 미저장 견적 폼에 적용한다(둘은 함께만 온다).
+  // 단가는 GPU 1장·시간 기준 원본 통화(KRW|USD) 그대로다. 실제 적용 가능 여부는 견적 화면 처리기가 판단한다.
+  edit_quote_draft(action) {
+    const allowed = ['type', 'draft_id', 'line_no', 'model', 'gpu_count', 'contract_months', 'unit_price'];
+    const scoped = action.draft_id != null || action.line_no != null;
+    if (!onlyKeys(action, allowed) || (scoped && (!isKey(action.draft_id) || !isQuantity(action.line_no)))) throw invalidBatch('고칠 견적 품목을 확인할 수 없어요.');
+    const out = { type: 'edit_quote_draft' };
+    if (scoped) Object.assign(out, { draftId: action.draft_id.trim(), lineNo: action.line_no });
+    if (action.model != null) {
+      if (!workspaceGpuModels.includes(action.model)) throw invalidBatch('견적 GPU 모델을 확인할 수 없어요.');
+      out.model = action.model;
+    }
+    if (action.gpu_count != null) {
+      if (!isQuantity(action.gpu_count) || action.gpu_count > 100000) throw invalidBatch('견적 GPU 수를 확인할 수 없어요.');
+      out.gpuCount = action.gpu_count;
+    }
+    if (action.contract_months != null) {
+      if (!isQuantity(action.contract_months) || action.contract_months > 120) throw invalidBatch('견적 기간을 확인할 수 없어요.');
+      out.contractMonths = action.contract_months;
+    }
+    const price = action.unit_price;
+    if (price != null) {
+      if (!onlyKeys(price, ['amount', 'currency']) || !workspaceCurrencies.includes(price.currency)
+        || !isAmount(price.amount) || price.amount <= 0 || price.amount > 1e15) throw invalidBatch('견적 단가를 확인할 수 없어요.');
+      out.unitPrice = { amount: price.amount, currency: price.currency };
+    }
+    return out;
+  },
+
   // 견적서·보고서 초안 미리보기. 해당 화면이 pages에 있을 때만 받는다(지금 FE는 광고하지 않음).
   preview_document(action, { context, size }) {
     const allowed = ['type', 'page', 'source', 'reference_price', 'customer_terms', 'contract_months', 'offering_index', 'price_basis'];
@@ -432,5 +481,6 @@ export function workspaceActionLabel(action) {
   }
   if (action.type === 'calculate_cost') return '현재 입력으로 원가 다시 계산';
   if (action.type === 'preview_document') return `${pageLabels[action.page]} 초안 미리보기`;
+  if (action.type === 'edit_quote_draft') return action.lineNo ? `미저장 견적 초안 · 품목 ${action.lineNo} 수정` : '미저장 견적 초안 열기';
   return '화면 동작';
 }

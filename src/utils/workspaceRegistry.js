@@ -14,8 +14,8 @@ const nextFrame = () => new Promise(resolve => {
 const defaultSettle = async () => { await nextFrame(); await nextFrame(); };
 
 const offeringKey = item => JSON.stringify([item.model, item.id]);
-// 구역에서 받은 값 중 그 구역이 정하는 것(나중 구역이 덮어씀). 가격표 탭은 가격표가, 나머지는 원가 화면이 정한다.
-const partKeys = ['listBillingType', 'costDraft', 'costRecordId', 'calculatedCost', 'visibleSummary'];
+// 구역에서 받은 값 중 그 구역이 정하는 것(나중 구역이 덮어씀). 가격표 탭은 가격표가, 고른 견적 품목은 견적 편집기가, 나머지는 원가 화면이 정한다.
+const partKeys = ['listBillingType', 'costDraft', 'costRecordId', 'calculatedCost', 'visibleSummary', 'quoteLine'];
 
 // 여러 구역이 알려 준 상품을 [model, id] 기준으로 하나로 모은다. 처음 나온 순서를 지킨다.
 // 같은 상품이 두 구역에 있으면 선택, 즐겨찾기는 OR로 합치고 가격, 리전은 먼저 아는 쪽을 쓴다.
