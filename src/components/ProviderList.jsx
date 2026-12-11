@@ -10,6 +10,7 @@ import usePriceData from '../hooks/usePriceData.js';
 import { priceDataMode, providerPriceQuery, getPriceData } from '../services/priceApi.js';
 import PriceDataState from './PriceDataState.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { downloadMarketReport } from '../services/exportMarketReport.js';
 import { useChartCurrency } from './ChartCurrencyToggle.jsx';
 import { historyCadence } from '../utils/historyCadence.js';
@@ -189,12 +190,16 @@ export default function ProviderList({ sellerDock, model, filters, filterMetadat
   }
   const productKeys = new Set(comparisonItems.map(favoriteOfferingKey));
   const selectionPanel = <Card as="section" className={`comparison-selection-panel${sellerDock ? ' seller-side-panel' : ''}`} aria-label="사업자별 상품">
+        {sellerDock && <ToggleGroup className="seller-panel-tabs" aria-label="판매처 계약 유형" value={[selectedTab]}
+          onValueChange={values => { if (values[0]) setSelectedTab(values[0]); }}>
+          {tabs.map(([key, label]) => <ToggleGroupItem key={key} value={key}>{label}</ToggleGroupItem>)}
+        </ToggleGroup>}
         {sellerDock && <div className="seller-panel-search">        <div className="provider-search-field">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
           <input type="search" aria-label="판매처 검색" placeholder="판매처 검색" value={providerSearch} onChange={event => setProviderSearch(event.target.value)} />
           {providerSearch && <button type="button" aria-label="판매처 검색 지우기" onClick={() => setProviderSearch('')}>×</button>}
         </div></div>}
-        {sellerDock && selectedCompanies.length > 0 && <div className="seller-panel-selected"><p>선택한 판매처 · {selectedCompanies.length}</p>{selectedCompanies.map(company => <button type="button" key={comparisonCompanyKey(company)} onClick={() => { setHistoryProduct(null); setSelections(current => current.filter(item => comparisonCompanyKey(item) !== comparisonCompanyKey(company))); }}><span>{company.providerName || company.provider || company.name}</span><span aria-hidden="true">×</span><span className="sr-only">선택 해제</span></button>)}</div>}
+        {sellerDock && selectedCompanies.length > 0 && <div className="seller-panel-selected">{selectedCompanies.map(company => <button type="button" key={comparisonCompanyKey(company)} onClick={() => { setHistoryProduct(null); setSelections(current => current.filter(item => comparisonCompanyKey(item) !== comparisonCompanyKey(company))); }}><span>{company.providerName || company.provider || company.name}</span><span aria-hidden="true">×</span><span className="sr-only">선택 해제</span></button>)}</div>}
         {sellerDock && <div className="seller-panel-list-heading"><p className="seller-panel-count">전체 판매처 · {visibleProviders.length}곳</p><button type="button" className="seller-panel-clear" disabled={!selectedCompanies.length && !activeHistoryProduct} onClick={() => { setHistoryProduct(null); setSelections(current => current.filter(item => item.model !== model)); }}>선택 해제</button></div>}
         <CardHeader className="sr-only"><CardTitle>판매처별 상품</CardTitle></CardHeader>
         <CardContent className="comparison-selection-scroll" tabIndex={0} role="region" aria-label="사업자 상품 목록">
@@ -277,7 +282,7 @@ export default function ProviderList({ sellerDock, model, filters, filterMetadat
         </div>
     </div>
     <div className="offering-comparison-grid">
-      {sellerDock ? <aside aria-label="판매처 선택 패널" className="seller-panel-host">{selectionPanel}</aside> : selectionPanel}
+      {sellerDock ? createPortal(<aside aria-label="판매처 선택 패널" className="seller-panel-host">{selectionPanel}</aside>, document.body) : selectionPanel}
 
       {!comparisonPicker && <OfferingComparisonHistory model={model} selections={selected} selectedProviders={selectedCompanies} selectionCount={selectedCompanies.length} product={activeHistoryProduct?.item}
         providers={state.status === 'success' ? providers : []} query={query} ready={metadataReady && state.status === 'success'}

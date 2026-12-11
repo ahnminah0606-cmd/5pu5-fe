@@ -114,7 +114,7 @@
 .favorites-panel-heading h2 span { margin-left: 6px; font-size: 14px; color: var(--theme-muted); }
 .favorites-panel-heading button { border: 0; border-radius: 50%; background: transparent; color: var(--theme-secondary); width: 30px; height: 30px; font-size: 24px; }
 .favorites-panel-filter { display: flex; align-items: center; gap: 12px; padding: 16px 20px; font-size: 14px; color: var(--theme-secondary); }
-.favorites-panel-filter select { flex: 1; border: 0; border-radius: 6px; padding: 8px; background: var(--theme-soft); color: var(--theme-text); font: inherit; }
+.favorites-panel-filter select { flex: 1; border: 0; border-radius: 6px; padding: 8px; background: #fff; color: #13213b; font: inherit; }
 .favorites-panel-content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 20px; }
 .favorites-panel-content > ul { list-style: none; padding: 0; margin: 0; }
 .favorites-panel-content > ul > li { padding: 24px 0; border-top: 1px solid var(--theme-line); }

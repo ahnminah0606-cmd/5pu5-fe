@@ -153,8 +153,7 @@ function DashboardApp() {
   // # 2026-11-24 | 가격 화면을 재생성하지 않고 탭만 전환해 회사 선택·목록·입력값을 유지한다.
   const [workspace, setWorkspace] = useState(() => workspaceForHash(window.location.hash) || 'home');
   useEffect(() => {
-    if (workspace === 'prices') dock.open('sellers');
-    else dock.close('sellers');
+    if (workspace === 'prices') { if (!agentOpen) dock.open('sellers'); }
   }, [workspace]);
 
   const [searchModel, setSearchModel] = useState(() => modelFromSearchHash(window.location.hash));
@@ -555,7 +554,10 @@ function DashboardApp() {
       </div>
       {['home', 'prices', 'news', 'comparison', 'picker'].includes(workspace) && <SelectionAgentMenu rootId={favoritesOpen && dock.state.active.includes('favorites') ? 'workspace-favorites' : workspace === 'news' ? 'workspace-news' : workspace === 'home' ? 'workspace-home' : workspace === 'comparison' ? 'workspace-comparison' : workspace === 'picker' ? 'workspace-picker' : 'workspace-prices'} onAsk={askAboutSelection} />}
       <ToolDock dock={dock} width={agentPanelWidth} onWidthChange={setAgentPanelWidth} />
-      <AgentChat onFillCostExamples={() => setCostExampleRequest({ id: crypto.randomUUID(), sessionRevision: session.revision })} onSellersToggle={workspace === 'prices' ? () => dock.has('sellers') && dock.state.active.includes('sellers') ? dock.close('sellers') : dock.open('sellers') : undefined} sellersOpen={dock.state.active.includes('sellers')} workspacePage={agentPage} selectionRequest={selectionRequest} onSelectionConsumed={() => setSelectionRequest(null)} panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen && canUseTools} onOpenChange={value => { if (value || !dock.state.active.includes('agent')) requestTool('agent'); else { setAgentOpen(false); setPendingTool(null); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
+      <AgentChat onFillCostExamples={() => setCostExampleRequest({ id: crypto.randomUUID(), sessionRevision: session.revision })} onSellersToggle={() => {
+        if (dock.has('sellers') && dock.state.active.includes('sellers')) dock.close('sellers');
+        else dock.open('sellers');
+      }} sellersOpen={dock.state.active.includes('sellers')} workspacePage={agentPage} selectionRequest={selectionRequest} onSelectionConsumed={() => setSelectionRequest(null)} panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen && canUseTools} onOpenChange={value => { if (value || !dock.state.active.includes('agent')) requestTool('agent'); else { setAgentOpen(false); setPendingTool(null); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
         homeSelected={workspace === 'home'} onHomeSelect={() => { setPendingTool(null); setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('home'); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })); }}
         costSelected={workspace === 'cost'} onCostSelect={() => requestTool('cost')}
         reportSelected={workspace === 'report'} onReportSelect={openCostReport}
