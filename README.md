@@ -42,14 +42,7 @@ GPU 임대 가격과 운영 원가를 한곳에서 살펴보는 React 대시보�
 
 ## 화면과 API 연결 <a name="화면과-api-연결"></a>
 
-~~~mermaid
-flowchart LR
-    P["가격 비교"] -->|"가격과 추이 조회"| B["Spring API"]
-    X["청구서 또는 직접 입력"] --> R["브라우저에서 확인 및 수정"]
-    R -->|"원가 계산 또는 계정 기록 저장"| B
-    C["Agent 채팅"] --> I["Ingress 로그인 확인"] --> A["FastAPI"]
-    A -->|"SSE 응답"| C
-~~~
+![화면과 API 연결: 가격 조회와 원가 계산은 Spring API로, Agent 채팅은 로그인 확인 후 FastAPI와 SSE로 연결됩니다.](docs/assets/readme-api-flow.svg)
 
 청구서는 5MB 이하의 원화 `.xlsx`를 지원합니다. 브라우저에서 청구서 비용 네 항목과 월 시간을 읽고, 사용자가 확인한 값을 서버에 보냅니다. 추가 운영비와 GPU 운영 조건은 직접 입력합니다. [청구서 입력 규칙](docs/cost-invoice-import.md)
 
