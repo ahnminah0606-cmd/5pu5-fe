@@ -195,3 +195,9 @@ body:has(.search-arrival-scene[data-phase="reveal"]) .portal-home.is-arriving .p
 :root[data-season="winter"] .portal-winter-title-run .portal-reindeer-rope{left:0;top:42px}
 
 :root[data-season="winter"] .portal-brand{transform-origin:50% 100%}
+
+/* 검색 입력 영역에만 부드러운 높이감을 준다. */
+.portal-search,.product-results-search{--search-shadow:0 1px 6px rgb(32 33 36 / 16%);--search-shadow-active:0 2px 9px rgb(32 33 36 / 22%);box-shadow:var(--search-shadow);transition:box-shadow .18s ease}
+.portal-search:is(:hover,:focus-within),.product-results-search:is(:hover,:focus-within){box-shadow:var(--search-shadow-active)}
+:root[data-theme="dark"] :is(.portal-search,.product-results-search){--search-shadow:0 2px 8px rgb(0 0 0 / 24%);--search-shadow-active:0 3px 12px rgb(0 0 0 / 34%)}
+@media(prefers-reduced-motion:reduce){.portal-search,.product-results-search{transition:none}}

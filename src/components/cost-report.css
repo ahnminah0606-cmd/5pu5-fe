@@ -160,3 +160,6 @@
  .cost-report-preview.is-full-view{overflow:auto}
  .cost-report-preview.is-full-view .cost-report-preview-bar{position:sticky;top:0;z-index:2;background:var(--theme-soft,#f4f4f6)}
 }
+
+/* 화면 전환용 포커스가 보고서 전체 테두리로 표시되지 않게 한다. */
+#workspace-report:focus{outline:none;box-shadow:none}
