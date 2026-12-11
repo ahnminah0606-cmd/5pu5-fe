@@ -153,7 +153,7 @@ function DashboardApp() {
   // # 2026-11-24 | 가격 화면을 재생성하지 않고 탭만 전환해 회사 선택·목록·입력값을 유지한다.
   const [workspace, setWorkspace] = useState(() => workspaceForHash(window.location.hash) || 'home');
   useEffect(() => {
-    if (workspace === 'prices') dock.open('sellers');
+    if (workspace === 'prices') { if (!agentOpen) dock.open('sellers'); }
     else dock.close('sellers');
   }, [workspace]);
 
@@ -204,7 +204,7 @@ function DashboardApp() {
     const selectionOnly = requestedTool === 'agent-selection';
     const tool = selectionOnly ? 'agent' : requestedTool;
     setPendingTool(null); if (['agent','favorites','cost'].includes(tool)) dock.open(tool);
-    if (tool === 'agent' && !agentPages[workspace] && workspace !== 'news' && !selectionOnly) selectWorkspace('prices');
+    if (tool === 'agent' && !agentPages[workspace] && !['home', 'news'].includes(workspace) && !selectionOnly) selectWorkspace('prices');
     if (tool === 'cost') selectWorkspace('cost');
     if (tool === 'quotes') selectWorkspace('quotes');
     if (tool === 'picker') showProductPicker();
