@@ -238,7 +238,15 @@ export default function AgentChat({ onFillCostExamples, onSellersToggle, sellers
       </details>}
       {latest?.role === 'assistant' && <AgentSuggestions key={latest.id} message={costMessage} latestId={latest.id} pending={chat.pending || latest.workspace?.status === 'running'} fallbackQuestions={fallbackQuestions} onSelect={selectQuestion} />}
       {selectionNotice && <p className="agent-selection-notice" role="status">{selectionNotice}</p>}
-      <form className="agent-chat-form" onSubmit={async event => { event.preventDefault(); if (await sendInput()) { setInput(''); setSelection(null); } }}>
+      <form className="agent-chat-form" onSubmit={async event => {
+        event.preventDefault();
+        const submitted = input;
+        if (!submitted.trim() || chat.pending) return;
+        setInput('');
+        const sent = await sendInput();
+        if (sent) setSelection(null);
+        else setInput(current => current || submitted);
+      }}>
         <div className="agent-chat-composer" data-state={chat.pending ? 'pending' : input.trim() ? 'ready' : 'empty'}>
         <textarea ref={field} value={input} onChange={event => { setInput(event.target.value); if (!event.target.value.trim()) setSelection(null); }} onKeyDown={event => {
           // # 2026-11-11 | Enter 전송, Shift+Enter 줄바꿈. 한글 조합 중 Enter는 전송하지 않음
