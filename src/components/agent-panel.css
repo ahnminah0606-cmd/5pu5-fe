@@ -362,3 +362,23 @@
 .agent-chat .agent-answer-table { overflow-x:auto;max-width:100%; }
 .agent-chat .agent-answer-table table { min-width:620px;table-layout:auto; }
 .agent-chat .agent-answer-table :is(th,td) { word-break:keep-all;overflow-wrap:normal; }
+
+/* 겨울 테마의 채팅 영역을 본문보다 차분한 청회색으로 구분한다. */
+:root[data-theme="dark"][data-season="winter"] .gpu-preview-shell .agent-chat {
+  background: #23344d;
+}
+:root[data-theme="dark"][data-season="winter"] .agent-chat .agent-message-user > p {
+  background: #e7edfa;
+}
+
+/* 채팅 입력창을 간결한 높이로 유지한다. */
+.agent-chat .agent-chat-composer textarea { height: 42px; min-height: 42px; padding: 9px 50px 9px 16px; line-height: 24px; }
+.agent-chat .agent-chat-composer button { width: 30px; height: 30px; right: 6px; bottom: 6px; }
+@media (max-width: 600px) {
+  .agent-chat .agent-chat-composer textarea { height: 44px; min-height: 44px; }
+  .agent-chat .agent-chat-composer button { width: 40px; height: 40px; right: 2px; bottom: 2px; }
+}
+.agent-chat-faq > summary { display:flex; justify-content:center; align-items:center; min-height:28px; color:var(--theme-secondary); cursor:pointer; list-style:none; }
+.agent-chat-faq > summary::-webkit-details-marker { display:none; }
+.agent-chat-faq[open] > summary svg { transform:rotate(180deg); }
+.agent-chat-faq > summary:focus-visible { outline:2px solid #3165f5; outline-offset:2px; border-radius:4px; }

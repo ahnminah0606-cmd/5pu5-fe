@@ -1,5 +1,5 @@
 // # 2026-11-20 | 오른쪽 세로 탭으로 여는 채팅 패널. 기존 대화·SSE 처리는 유지
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import useAgentChat from '../hooks/useAgentChat.js';
 import { selectionRequestText } from '../utils/selectionQuestion.js';
 import { agentPanelMinimum, agentPanelDefault, agentPanelMaximum, clampAgentPanelWidth, draggedAgentPanelWidth } from '../utils/agentPanelWidth.js';
@@ -54,6 +54,24 @@ export default function AgentChat({ onFillCostExamples, onSellersToggle, sellers
   }, [open, compact, onResizeStateChange]);
   const id = useId();
   const field = useRef(null);
+  // 내용과 패널 폭에 따라 높이를 맞추고, 긴 입력은 최대 높이에서 스크롤한다.
+  useLayoutEffect(() => {
+    const textarea = field.current;
+    if (!open || !textarea) return undefined;
+    const resize = () => {
+      textarea.style.height = 'auto';
+      textarea.style.height = `${Math.min(160, Math.max(compact ? 44 : 42, textarea.scrollHeight))}px`;
+      textarea.style.overflowY = textarea.scrollHeight > textarea.clientHeight ? 'auto' : 'hidden';
+    };
+    resize();
+    let width = textarea.parentElement?.clientWidth;
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      const next = textarea.parentElement?.clientWidth;
+      if (next !== width) { width = next; resize(); }
+    });
+    if (observer && textarea.parentElement) observer.observe(textarea.parentElement);
+    return () => observer?.disconnect();
+  }, [input, open, compact]);
   const launcher = useRef(null);
   const restoreFocus = useRef(false);
   const bottom = useRef(null);
@@ -203,8 +221,9 @@ export default function AgentChat({ onFillCostExamples, onSellersToggle, sellers
       </div>
       {chat.error && <p className="agent-chat-error" role="alert">{chat.error} <button type="button" onClick={chat.retry} disabled={chat.pending}>다시 시도</button></p>}
       {/* 입력창 가까이에서 고를 수 있게 하단에 둔다. 첫 질문을 보내면 숨겨 대화 공간을 확보한다. */}
-      {!chat.messages.length && !chat.pending && <div className="agent-chat-faq">
-        <p>{choosingModel ? '어떤 GPU를 보고 계세요?' : '이 화면에서 물어보세요'}</p>
+      {!chat.messages.length && !chat.pending && <details className="agent-chat-faq" open>
+        <summary aria-label="추천 질문 접기 또는 펼치기"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2"><path d="m5 8 5 5 5-5"/></svg></summary>
+        {choosingModel && <p>어떤 GPU를 보고 계세요?</p>}
         {choosingModel ? <>
           <div ref={entryChoices} className="agent-entry-models" role="group" aria-label="GPU 모델 선택">
             {GPU_MODELS.map(name => <button key={name} type="button" onClick={() => { const question = agentEntryQuestion(name, 'market'); if (question) chat.send(question.prompt); }}>{name}</button>)}
@@ -216,7 +235,7 @@ export default function AgentChat({ onFillCostExamples, onSellersToggle, sellers
           </div>
           <button type="button" className="agent-entry-back" onClick={() => setChoosingModel(true)}>다른 GPU 모델 질문하기</button>
         </>}
-      </div>}
+      </details>}
       {latest?.role === 'assistant' && <AgentSuggestions key={latest.id} message={costMessage} latestId={latest.id} pending={chat.pending || latest.workspace?.status === 'running'} fallbackQuestions={fallbackQuestions} onSelect={selectQuestion} />}
       {selectionNotice && <p className="agent-selection-notice" role="status">{selectionNotice}</p>}
       <form className="agent-chat-form" onSubmit={async event => { event.preventDefault(); if (await sendInput()) { setInput(''); setSelection(null); } }}>

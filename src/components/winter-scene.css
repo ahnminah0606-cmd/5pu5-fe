@@ -41,3 +41,25 @@
 :root[data-theme="dark"][data-season="winter"]{--winter-panel:#12213f;--theme-panel:var(--winter-panel)}
 :root[data-theme="dark"][data-season="winter"] .gpu-preview-shell :is(.agent-chat,.cost-result-panel,.cost-report-controls,.cost-report-preview,.cost-card,.comparison-selection-panel,.offering-comparison-chart,.provider-offering-panel,.product-results-aside,.tool-dock-tabs,.cost-invoice-dropzone){background-color:var(--winter-panel);background-image:none}
 :root[data-theme="dark"][data-season="winter"] :is(.agent-chat,.cost-result-panel,.tool-dock-tabs,.cost-result-panel .cost-card,.cost-result-panel .cost-records>.cost-card-heading){background-color:var(--winter-panel);background-image:none}
+/* 채팅은 겨울 패널과 구분되는 차분한 청회색을 사용한다. */
+:root[data-theme="dark"][data-season="winter"] .agent-chat.agent-chat { background-color: #e6edfb !important;
+  --theme-text: #18243a; --theme-secondary: #344764; --theme-muted: #485e7d;
+  --theme-soft: #e7edfa; --theme-selected: #dce6f6; --theme-line: #c9d4e5; }
+/* 밝은 채팅 배경에서는 오푸냥이를 원래 검은색으로 보여 준다. */
+:root[data-theme="dark"][data-season="winter"] .agent-chat .agent-answer-mascot { filter: none; }
+/* 어두운 탭 위에서는 오푸냥이를 흰색으로 표시한다. */
+:root[data-theme="dark"][data-season="winter"] .tool-dock-tab img[src="/assets/story/mascot.svg"] { filter: invert(1); }
+/* 오른쪽 도구 패널의 본문을 채팅과 같은 색으로 맞춘다. 탭 머리글은 어둡게 유지한다. */
+:root[data-theme="dark"][data-season="winter"] :is(.favorites-side-panel, .cost-result-panel, .seller-panel-host) {
+  --theme-surface: #e6edfb; --theme-text: #18243a; --theme-secondary: #344764; --theme-muted: #485e7d;
+  --theme-soft: #e7edfa; --theme-selected: #dce6f6; --theme-line: #c9d4e5;
+  color: var(--theme-text); background-color: #e6edfb !important;
+}
+:root[data-theme="dark"][data-season="winter"] .seller-side-panel { background: #e6edfb !important; }
+:root[data-theme="dark"][data-season="winter"] .cost-result-panel .cost-card { background-color: #e6edfb !important; }
+/* 밝은 채팅창에서 추천 질문을 흰색으로 구분한다. */
+:root[data-theme="dark"][data-season="winter"] .agent-chat .agent-chat-faq-group { background: #f7f9fe; }
+:root[data-theme="dark"][data-season="winter"] .agent-chat .agent-related-questions > button:not(.agent-other-model-toggle) { background: #f7f9fe; border-color: transparent; }
+:root[data-theme="dark"][data-season="winter"] .agent-chat :is(.agent-chat-faq-group button, .agent-related-questions > button:not(.agent-other-model-toggle)):hover { background: #d4e1f6; }
+/* 밝은 채팅 입력창의 전송·중단 아이콘은 검은 원 안에서 흰색으로 보이게 한다. */
+:root[data-theme="dark"][data-season="winter"] .agent-chat .agent-chat-composer button:not(:disabled) { background: #080b11; color: #fff; }
