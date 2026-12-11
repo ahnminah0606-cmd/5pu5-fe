@@ -113,8 +113,8 @@
 .favorites-panel-heading h2 { margin: 0; font-size: 20px; font-weight: 650; }
 .favorites-panel-heading h2 span { margin-left: 6px; font-size: 14px; color: var(--theme-muted); }
 .favorites-panel-heading button { border: 0; border-radius: 50%; background: transparent; color: var(--theme-secondary); width: 30px; height: 30px; font-size: 24px; }
-.favorites-panel-filter { display: flex; align-items: center; gap: 12px; padding: 16px 20px; font-size: 14px; color: var(--theme-secondary); }
-.favorites-panel-filter select { flex: 1; border: 0; border-radius: 6px; padding: 8px; background: #fff; color: #13213b; font: inherit; }
+.favorites-panel-filter { display: flex; align-items: center; gap: 12px; padding: 16px 20px 6px; font-size: 14px; color: var(--theme-secondary); }
+.favorites-panel-filter select { flex: 0 1 180px; min-width: 0; border: 0; border-radius: 6px; padding: 5px 34px 5px 14px; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2318243a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; color: #13213b; font: inherit; }
 .favorites-panel-content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 20px; }
 .favorites-panel-content > ul { list-style: none; padding: 0; margin: 0; }
 .favorites-panel-content > ul > li { padding: 24px 0; border-top: 1px solid var(--theme-line); }
@@ -183,6 +183,7 @@
 .favorites-panel-content li > .favorite-side-product-specs { margin-left:52px; }
 .favorites-side-panel > footer { font-size:12px; }
 .favorites-panel-empty,.favorites-panel-notice { font-size:14px; }
+.favorites-side-panel .favorites-panel-empty { position:absolute; top:50%; left:20px; right:20px; margin:0; transform:translateY(-50%); text-align:center; font-size:11px; }
 
 .favorite-order-instructions { margin-top:6px; }
 .favorite-order-instructions summary { cursor:pointer;min-height:28px;display:flex;align-items:center;color:var(--theme-secondary); }
