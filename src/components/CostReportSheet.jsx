@@ -48,7 +48,7 @@ export default function CostReportSheet({ record, audience = 'internal', selecte
     <ReportHeader record={record} />
     <Section title="원가·판매가 요약">
       <div className="cost-report-metrics">{[
-        ['시간당 원가', result.cost_per_gpu_hour_krw], ['권장 판매가', result.recommended_price_krw],
+        ['시간당 원가', result.cost_per_gpu_hour_krw], ['최저 판매가 (목표 이익률 유지)', result.recommended_price_krw],
         ['선택 판매가', chosen],
       ].map(([label, value]) => <div key={label}><span>{label}</span><strong>{number(value)}</strong></div>)}</div>
       <p className="cost-report-note">목표 매출총이익률 {percent(result.applied_target_margin_rate)} · 판매가 기준 {reportStrategyLabels[record.selected_strategy] || '미선택'}</p></Section>
@@ -86,7 +86,7 @@ export default function CostReportSheet({ record, audience = 'internal', selecte
       ['월 총원가 = 월 운영비 + 월 감가상각', number(result.monthly_total_cost_krw, '원')],
       ['월 유상 GPU 시간 = GPU 수량 × 월 시간 × 가용률 × 유상가동률', number(result.paid_gpu_hours, ' GPU 시간')],
       ['시간당 원가 = 월 총원가 ÷ 월 유상 GPU 시간', number(result.cost_per_gpu_hour_krw, '원')],
-      ['권장 판매가 = 시간당 원가 ÷ (1 − 적용 이익률)', number(result.recommended_price_krw, '원')],
+      ['최저 판매가 = 시간당 원가 ÷ (1 − 적용 이익률)', number(result.recommended_price_krw, '원')],
     ]} /></Section>}
     {show('invoice') && <Section title="청구서 대조">{record.bill ? <Table headings={['항목', '청구서 원본', '최종 입력']} rows={[
       ...reportOpexFields.slice(0, 4).map(([key, label]) => [label, number(record.bill[key], '원'), number(input.monthly_opex?.[key], '원')]),

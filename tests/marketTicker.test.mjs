@@ -123,3 +123,11 @@ test('상단 환율 전용 표시는 GPU 시세를 중복 조회하거나 순환
   assert.equal(timers.size, 0);
   assert.ok(nodes(tree).some(node => node.props?.className === 'market-snapshot-fx'));
 });
+
+test('가격이 없다고 확인된 모델만 시세 순환에서 제외하고 실제 0원과 미확인은 유지한다', async () => {
+  const { availableTickerModels } = await import('../src/hooks/useMarketTicker.js');
+  const models = ['B300', 'VR200 NVL72', 'H100'];
+  assert.deepEqual(availableTickerModels(models, 'USD', {'USD:B300': true, 'USD:VR200 NVL72': false}), ['B300', 'H100']);
+  assert.deepEqual(availableTickerModels(models, 'KRW', {'USD:VR200 NVL72': false}), models);
+  assert.deepEqual(availableTickerModels(['VR200 NVL72'], 'USD', {'USD:VR200 NVL72': false}), ['VR200 NVL72']);
+});

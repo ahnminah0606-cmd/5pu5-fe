@@ -156,6 +156,13 @@ export default function AgentChat({ onFillCostExamples, onSellersToggle, sellers
       launcher.current?.focus({ preventScroll: true });
     }
   }, [open]);
+  // 2026-12-11 | 채팅을 다시 열면 최신 답변의 시작부터 읽을 수 있게 한다.
+  useLayoutEffect(() => {
+    if (!open || !authorized || !messageList.current) return;
+    const list = messageList.current, answer = latestAnswer.current;
+    if (answer) list.scrollTop += answer.getBoundingClientRect().top - list.getBoundingClientRect().top - 12;
+    else list.scrollTop = list.scrollHeight;
+  }, [open, authorized]);
   useLayoutEffect(() => {
     const last = chat.messages.at(-1);
     const previous = previousMessage.current;

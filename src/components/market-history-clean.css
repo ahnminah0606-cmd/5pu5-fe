@@ -37,3 +37,6 @@
 .market-history-source-description nav{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px}
 
 .market-history-stock-toggle{display:flex;align-items:center;gap:6px;margin:8px 0;color:var(--theme-secondary);font-size:12px;cursor:pointer}.market-history-stock-toggle input{accent-color:#3165f5}
+
+/* 2026-12-11 | 국가 선택 시 데이터 없는 계약 유형을 구분한다. */
+.market-history .market-history-legend [data-slot="toggle-group-item"]:disabled { opacity: .35; cursor: not-allowed; }

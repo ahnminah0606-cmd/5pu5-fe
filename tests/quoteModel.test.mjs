@@ -123,8 +123,8 @@ test('지금과 다른 GPU 수·기간이 오면 단가도 넣지 않고 직접 
 
 test('AI 수정 대상: 품목이 하나면 자동으로 고르고, 여럿이면 사용자가 고른 품목만 쓴다', () => {
   const first = line(), second = line({ calculationId: '13' });
-  assert.equal(aiTargetIndex([first], null), -1);
-  assert.equal(aiTargetIndex([first], 'gone'), -1, '선택한 품목이 없으면 대상 없음');
+  assert.equal(aiTargetIndex([first], null), 0);
+  assert.equal(aiTargetIndex([first], 'gone'), 0, '남은 품목 하나를 자동 선택');
   assert.equal(aiTargetIndex([first, second], null), -1, '여럿인데 고르지 않았으면 대상 없음');
   assert.equal(aiTargetIndex([first, second], second.key), 1);
   assert.equal(aiTargetIndex([first, second], 'gone'), -1, '고른 품목을 뺐으면 대상 없음');

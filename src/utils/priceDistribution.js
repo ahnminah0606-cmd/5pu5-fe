@@ -1,4 +1,5 @@
 import { configurationPrice } from './priceCurrency.js';
+import { formatChartPrice } from './chartCurrency.js';
 // # 2026-11-20 | PRICE-003의 상품 단가를 구간별로 셈. PRICE-001의 시장 통계는 재계산하지 않음
 export function distributionPrices(providers, query, { demo = false } = {}) {
   const seen = new Set();
@@ -48,6 +49,8 @@ export function priceDistribution(prices) {
 }
 
 export function distributionLabel(bin) {
+  // 2026-12-11 | 국가 선택 시 단일 가격은 요약과 같은 소수 둘째 자리로 표시한다.
+  if (bin.lower === bin.upper) return formatChartPrice(bin.lower, 'USD');
   const step = bin.upper - bin.lower;
   const digits = step > 0 ? Math.min(12, Math.max(0, Math.ceil(-Math.log10(step)) + 1)) : 12;
   const format = value => new Intl.NumberFormat('en-US', { maximumFractionDigits: digits }).format(value);

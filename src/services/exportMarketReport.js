@@ -1,3 +1,4 @@
+import { providerRegionLabel } from '../utils/regionLabel.js';
 import { distributionPrices, priceDistribution } from '../utils/priceDistribution.js';
 
 const labels = { on_demand:'On-Demand', spot:'Spot', reserved:'Reserved', custom:'Custom' };
@@ -101,7 +102,7 @@ export async function createMarketReport({ model, groups, mode, query = {}, hide
     ['데이터 구분',mode==='demo'?'예시 데이터 · 실제 시장 데이터가 아닙니다':'가격 API 응답'],
     ['GPU 모델',model],['통화',currency],['가격 단위','GPU 1장 / 1시간'],
     ['계약 탭',query.billing_type||'all'],['약정 (개월)',query.contract_months??'전체'],
-    ['사업자 국가',query.region||'all'],['사업자',query.provider||'all'],['재고 미확인 숨기기',hideUnknown?'켜짐':'꺼짐'],
+    ['사업자 국가',providerRegionLabel(query.region)],['사업자',query.provider||'all'],['재고 미확인 숨기기',hideUnknown?'켜짐':'꺼짐'],
     ['가격 최솟값 (USD)',query.price_min??null],['가격 최댓값 (USD)',query.price_max??null],
     ['GPU 수량 최솟값',query.gpu_count_min??null],['GPU 수량 최댓값',query.gpu_count_max??null],
     ['메모리 최솟값 (GB/GPU)',query.memory_gb_min??null],['메모리 최댓값 (GB/GPU)',query.memory_gb_max??null],

@@ -102,3 +102,11 @@ test('상품명 누락 시 모델명을 쓰고 미제공 CPU·RAM은 빈칸으�
  assert.equal(sheet.getCell('C2').value,'B300');assert.equal(sheet.getCell('F2').value,null);assert.equal(sheet.getCell('G2').value,null);
  assert.equal(sheet.getCell('C3').value,'실제 상품');assert.equal(sheet.getCell('F3').value,32);assert.equal(sheet.getCell('G3').value,128);
 });
+
+test('엑셀의 사업자 국가 조건을 사람이 읽을 수 있는 이름으로 표시한다', async () => {
+ for (const [region, expected] of [['KR','국내 (한국)'], ['overseas','국외 (한국 제외)'], ['all','전체 국가']]) {
+  const {workbook} = await open({query:{region}});
+  const values = new Map(); workbook.getWorksheet('조회 조건').eachRow(row => values.set(row.getCell(1).value,row.getCell(2).value));
+  assert.equal(values.get('사업자 국가'), expected);
+ }
+});

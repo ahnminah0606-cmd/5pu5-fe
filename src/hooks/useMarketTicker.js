@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react';
 
 export const marketTickerInterval = 4000;
 
+// 2026-12-11 | 가격 미제공으로 확인된 모델만 제외하고 조회 중·오류는 그대로 둔다.
+export function availableTickerModels(models, currency, availability) {
+  const eligible = models.filter(name => availability[`${currency}:${name}`] !== false);
+  return eligible.length ? eligible : models;
+}
+
 export default function useMarketTicker(models, selectedModel, active) {
   const modelKey = JSON.stringify(models);
   const [current, setCurrent] = useState(selectedModel);

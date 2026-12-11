@@ -109,7 +109,7 @@ export function ReportEditor({ api, onBack, initialRecordId = null }) {
               onClick={() => setSelected([...reportPresets[key]])}>{label}</button>)}
           </div></section>
           <section><div className="cost-report-control-heading"><h3>보고서 본문</h3><span>{selected.length + 2}개 항목</span></div>
-            <label className="cost-report-check"><input type="checkbox" checked disabled /><span><strong>원가·판매가 요약</strong><small>시간당 원가·권장 판매가·선택 판매가</small></span><em>필수</em></label>
+            <label className="cost-report-check"><input type="checkbox" checked disabled /><span><strong>원가·판매가 요약</strong><small>시간당 원가·최저 판매가 (목표 이익률 유지)·선택 판매가</small></span><em>필수</em></label>
             {reportSections.map(([key, label, note]) => <label className="cost-report-check" key={key}><input type="checkbox" checked={selected.includes(key)} onChange={() => toggle(setSelected, key)} /><span><strong>{label}</strong><small>{note}</small></span></label>)}
             <label className="cost-report-check"><input type="checkbox" checked disabled /><span><strong>단위·출처·이용 안내</strong></span><em>필수</em></label>
           </section>

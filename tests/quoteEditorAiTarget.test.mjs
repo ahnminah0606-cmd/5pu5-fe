@@ -58,14 +58,13 @@ function screen(lines) {
 }
 const quoteLineOf = view => view.source().read({ page: 'quote' })?.quoteLine ?? null;
 
-test('품목이 하나여도 선택하기 전에는 품목을 보내지 않는다', async () => {
+test('품목이 하나면 자동으로 대상이 되어 AI 단가를 저장 전 폼에만 반영한다', async () => {
   const view = screen([first]);
-  assert.equal(quoteLineOf(view), null);
-  assert.equal(typeof view.source().handlers.edit_quote_draft, 'function');
-  await assert.rejects(view.source().handlers.edit_quote_draft({ draftId: 'create-1', lineNo: 1, unitPrice: { amount: 20000, currency: 'KRW' } }), /품목을 먼저 선택/);
-  view.lines()[0].props.aiTarget.onSelect();
-  view.rerender();
+  assert.equal(view.lines()[0].props.aiTarget, null);
   assert.deepEqual(quoteLineOf(view), { draft_id: 'create-1', line_no: 1, model: 'H100', gpu_count: 4, contract_months: 12, unit_price_krw: 8000, unit_cost_krw: 5500 });
+  await view.source().handlers.edit_quote_draft({ draftId: 'create-1', lineNo: 1, unitPrice: { amount: 20000, currency: 'KRW' } });
+  view.rerender();
+  assert.equal(view.lines()[0].props.line.unitPrice, '20000');
 });
 
 test('품목이 여럿이면 고르기 전에는 AI에 품목을 알리지 않고, 고른 품목의 단가만 바꾼다', async () => {

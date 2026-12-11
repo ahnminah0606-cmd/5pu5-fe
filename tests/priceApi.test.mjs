@@ -528,3 +528,15 @@ test('a server returning USD to a KRW request is rejected instead of relabeled',
  const api=createPriceApi({mode:'api',baseUrl:'https://example.com/prices',fetchImpl:async()=>json(summary)});
  await assert.rejects(api('summary',{gpu_model:'B300',currency:'KRW'}),/요청한 통화/);
 });
+
+test('summary 요청에 한국 시간대를 전달하고 providers 요청에는 추가하지 않는다', async () => {
+  const requests = [];
+  const api = createPriceApi({ mode: 'api', baseUrl: 'https://example.com/api/v1/prices/', fetchImpl: async url => {
+    requests.push(new URL(url));
+    return json(requests.at(-1).pathname.endsWith('/summary') ? summary : []);
+  }});
+  await api('summary', { gpu_model: 'B300', billing_type: 'on_demand', tz: 'Asia/Seoul' });
+  await api('providers', { gpu_model: 'B300', billing_type: 'all' });
+  assert.equal(requests[0].searchParams.get('tz'), 'Asia/Seoul');
+  assert.equal(requests[1].searchParams.has('tz'), false);
+});

@@ -13,5 +13,5 @@ export function groupCostWarnings(warnings = []) {
     if (!groups.has(title)) groups.set(title, []);
     groups.get(title).push(warning);
   }
-  return [...groups].map(([title, items]) => ({ title, items }));
+  return [...groups].sort(([a], [b]) => Number(b === '시장 비교') - Number(a === '시장 비교')).map(([title, items]) => ({ title, items }));
 }
