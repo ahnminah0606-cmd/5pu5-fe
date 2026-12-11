@@ -34,7 +34,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   useEffect(() => { onPeriodChange?.({ months, contractMonths:selectedTerm }); },[months,selectedTerm,onPeriodChange]);
   const [excludeOutOfStock, setExcludeOutOfStock] = useState(true);
   const [visible, setVisible] = useState({ ON_DEMAND: true, SPOT: true, RESERVATION: true });
-  const showExternal = priceDataMode === 'api';
+  const showExternal = priceDataMode === 'api' && (!filters.region || filters.region === 'all');
   const externalState = useMarketHistory(model, { periodMonths: months, contractMonths: selectedTerm, enabled: priceDataMode === 'api' && showExternal });
   const external = externalState.status === 'success' ? externalState.data : null;
   const externalSeries = marketHistorySeries(kinds, external, selectedTerm);

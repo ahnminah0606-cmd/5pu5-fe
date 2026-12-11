@@ -31,6 +31,12 @@ test('유효한 조건은 유지하고 단일 범위·빈 범위를 수용', () 
   assert.equal(filtersFromMetadata(countries, { region: 'us-east' }).region, 'all');
 });
 
+test('국내·국외 및 다른 모델에서 고른 국가를 메타데이터가 달라도 유지', () => {
+  assert.equal(filtersFromMetadata(metadata, { region: 'KR' }).region, 'KR');
+  assert.equal(filtersFromMetadata(metadata, { region: 'overseas' }).region, 'overseas');
+  assert.equal(filtersFromMetadata(metadata, { region: 'US' }).region, 'US');
+});
+
 // # 2026-11-13 | 기존 기본 72장/50달러를 새 데이터의 필터 제한으로 적용하지 않음
  test('서버 범위가 커지면 이전 기본 범위도 새 전체 범위로 갱신', () => {
   const expanded = { ...metadata, ranges: { gpu_count: { min: 1, max: 128 }, price: { min: 0, max: 200 }, memory_gb: null } };

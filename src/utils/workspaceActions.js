@@ -47,7 +47,10 @@ export function resolveFilterChanges({ action, model, models = [], currentFilter
     next.provider = provider.id;
   }
   if (changes.region !== undefined) {
-    const region = metadata.regions.find(item => same(item.code, changes.region))
+    const region = ['overseas', '국외', '해외', '한국 제외'].some(value => same(value, changes.region)) ? { code: 'overseas' }
+      : ['all', '전체', '전체 국가'].some(value => same(value, changes.region)) ? { code: 'all' }
+      : ['KR', '국내', '한국'].some(value => same(value, changes.region)) ? { code: 'KR' }
+      : metadata.regions.find(item => same(item.code, changes.region))
       || metadata.regions.find(item => item.label && same(item.label, changes.region));
     if (!region) fail(`${changes.region} 지역은 이 GPU 목록에 없어요.`);
     next.region = region.code;

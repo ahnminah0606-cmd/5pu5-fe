@@ -62,8 +62,8 @@ export default function GpuFilterPanel({ model, appliedFilters, onApply }) {
     </div>
     {/* # 2026-11-17 | 기본 비교 조건에 집중하고 국가는 추가 조건으로 제공 */}
     <div id={additionalId} className="gpu-filter-additional" hidden={!showAdditional}>
-      <SearchableFilterSelect searchPlaceholder="국가명 검색" label="사업자 국가" description="사업자 본사 기준" value={values?.region || 'all'} disabled={disabled || !metadata?.regions.length}
-        options={disabled ? [['all', placeholder]] : [['all', '전체 국가'], ...metadata.regions.map(item => [item.code, regionLabel(item.code, item.label)])]}
+      <SearchableFilterSelect searchPlaceholder="국가명 검색" label="사업자 국가" description="사업자 본사 기준" value={values?.region || 'all'} disabled={disabled}
+        options={disabled ? [['all', placeholder]] : [['all', '전체 국가'], ['KR', '국내 (한국)'], ['overseas', '국외 (한국 제외)'], ...metadata.regions.filter(item => item.code !== 'KR').map(item => [item.code, regionLabel(item.code, item.label)]), ...(values?.region && !['all', 'KR', 'overseas'].includes(values.region) && !metadata.regions.some(item => item.code === values.region) ? [[values.region, regionLabel(values.region)]] : [])]}
         onChange={value => change('region', value)} />
     </div>
     <div className="gpu-filter-actions"><span className="filter-result-count" role={state.status === 'error' ? 'alert' : 'status'} aria-live="polite">{state.status === 'error' ? <>필터 조회 실패 <button type="button" onClick={state.retry}>다시 시도</button></> : disabled ? placeholder : preview.status === 'success' ? <>검색 결과 <strong>{previewCount}개</strong></> : preview.status === 'error' ? <>개수 조회 실패 <button type="button" onClick={preview.retry}>다시 시도</button></> : '검색 결과 확인 중…'}</span><button className="filter-apply" type="submit" disabled={disabled}>적용</button></div>

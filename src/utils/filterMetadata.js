@@ -18,7 +18,7 @@ export function filtersFromMetadata(metadata, previous = {}) {
       && value[0] >= bounds.min && value[1] <= bounds.max && value[0] <= value[1]
       ? value : [bounds.min, bounds.max];
   };
-  return { ...(metadata.currency ? { currency:metadata.currency } : {}), billingType: billing, region: selection(metadata.regions, 'code', previous.region),
+  return { ...(metadata.currency ? { currency:metadata.currency } : {}), billingType: billing, region: previous.region === 'overseas' || previous.region === 'KR' || /^[A-Z]{2}$/.test(previous.region || '') ? previous.region : selection(metadata.regions, 'code', previous.region),
     provider: selection(metadata.providers, 'id', previous.provider),
     contractMonths: billing === 'reserved' && terms.includes(Number(previous.contractMonths)) ? String(previous.contractMonths) : 'all',
     gpuCount: range('gpu_count', previous.gpuCount), price: range('price', previous.price), memory: range('memory_gb', previous.memory),

@@ -147,6 +147,12 @@ const metadata = { gpu_model: 'B300', billing_types: [{ code: 'on_demand', contr
   providers: [{ id: 'seeweb', name: 'Seeweb' }], regions: [{ code: 'DE', label: 'Germany' }],
   ranges: { gpu_count: { min: 1, max: 8 }, price: { min: 4.8, max: 8 }, memory_gb: null } };
 
+test('국외와 해외 요청은 overseas 필터로 전달', () => {
+  for (const region of ['국외', '해외', 'overseas']) {
+    assert.equal(resolveFilterChanges({ action: { changes: { region } }, model: 'B300', models: ['B300'], metadata }).filters.region, 'overseas');
+  }
+});
+
 test('apply_filters: 슬라이더와 겹치는 구간만 적용(0~5 → 4.8~5), 겹치지 않거나 통화가 다르면 실패', () => {
   const resolved = resolveFilterChanges({ action: { changes: { price: [0, 5], gpuCount: [8, 8], provider: 'Seeweb', region: 'germany' }, price_currency: 'USD' },
     model: 'B300', models: ['B300'], metadata, currency: 'USD' });

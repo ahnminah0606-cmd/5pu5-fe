@@ -3,9 +3,9 @@ import { useChartCurrency } from './ChartCurrencyToggle.jsx';
 import { formatChartPrice } from '../utils/chartCurrency.js';
 import HomeNewsBar from './HomeNewsBar.jsx';
 
-function ModelQuote({ model, active, onSelect }) {
+function ModelQuote({ model, region, active, onSelect }) {
   const display = useChartCurrency();
-  const state = usePriceData('summary', { gpu_model: model, billing_type: 'on_demand', currency:display.currency }, { enabled: active });
+  const state = usePriceData('summary', { gpu_model: model, region, billing_type: 'on_demand', currency:display.currency }, { enabled: active });
   const value = state.data?.min;
   const price = value => Number.isFinite(value) ? formatChartPrice(value,display.currency) : '미제공';
   return <button type="button" className="home-model-quote" data-agent-model={model} data-workspace-sector="market"
@@ -17,13 +17,13 @@ function ModelQuote({ model, active, onSelect }) {
     {state.data?.provider_count != null && <small>사업자 {state.data.provider_count}곳</small>}
   </button>;
 }
-export default function HomeUpdates({ active, models, onModelSelect, onOpenNews, onCompare }) {
+export default function HomeUpdates({ active, models, region = 'all', onModelSelect, onOpenNews, onCompare }) {
   const display = useChartCurrency();
   const selected = ['B300', 'GB300 NVL72', 'GB200 NVL72'].filter(model => models.includes(model));
   return <div className="home-updates">
     <div className="home-market-bar" aria-label="모델별 On-Demand 최저가">
       <div className="home-market-heading"><strong>가격 현황</strong><span>On-Demand 최저가 · {display.currency} / GPU 1장 / 1시간</span></div>
-      <div className="home-market-quotes">{selected.map(model => <ModelQuote key={model} model={model} active={active} onSelect={onModelSelect} />)}</div>
+      <div className="home-market-quotes">{selected.map(model => <ModelQuote key={model} model={model} region={region} active={active} onSelect={onModelSelect} />)}</div>
       <button type="button" className="home-market-all" onClick={onCompare}>전체 비교</button>
     </div>
     <HomeNewsBar onOpen={onOpenNews} />

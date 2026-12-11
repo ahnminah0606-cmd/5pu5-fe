@@ -1,8 +1,9 @@
 .account-menu { position:relative;order:1; }
-.account-menu-popover { position:absolute;right:0;top:calc(100% + 10px);z-index:100;width:180px;padding:8px;border:1px solid var(--theme-line);border-radius:12px;background:var(--theme-surface);box-shadow:0 8px 24px #00000014; }
-.account-menu-popover p { margin:0 8px 6px;padding:8px 0;border-bottom:1px solid var(--theme-line);color:var(--theme-secondary);font-size:12px;overflow-wrap:anywhere; }
-.account-menu-popover :is(button,a) { display:block;width:100%;padding:10px 12px;border:0;border-radius:7px;background:transparent;color:var(--theme-text);text-align:left;font:inherit;font-size:14px;cursor:pointer;box-sizing:border-box;text-decoration:none; }
-.account-menu-popover :is(button,a):hover { background:var(--theme-soft); }
+.gpu-preview-shell > .gpu-navigation:has(.account-menu-popover) { z-index: 100; }
+.account-menu-popover { position:absolute;right:48px;top:calc(100% + 10px);z-index:100;width:208px;box-sizing:border-box;padding:6px;border:1px solid #d7e0ee;border-radius:12px;background:#fff;box-shadow:0 10px 30px #050f2540; }
+.account-menu-popover p { margin:0 6px 5px;padding:10px 6px 11px;border-bottom:1px solid #e3e9f2;color:#52627a;font-size:12px;overflow-wrap:anywhere; }
+.account-menu-popover :is(button,a) { display:block;width:100%;padding:10px 12px;border:0;border-radius:7px;background:transparent;color:#263650;text-align:left;font:inherit;font-size:13px;cursor:pointer;box-sizing:border-box;text-decoration:none; }
+.account-menu-popover :is(button,a):hover { background:#eff4fc; }
 .account-menu-popover .account-withdraw-link { color:#b33d3d; }
 .account-withdraw-dialog { box-sizing:border-box;width:min(384px,calc(100vw - 32px));max-height:calc(100svh - 48px);overflow:auto;margin:auto;padding:28px;border:1px solid var(--theme-line);border-radius:14px;background:var(--theme-surface);color:var(--theme-text);font:inherit;box-shadow:0 24px 80px #0002; }
 .account-withdraw-dialog::backdrop { background:#11182766;backdrop-filter:blur(5px); }
