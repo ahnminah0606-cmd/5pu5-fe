@@ -11,6 +11,7 @@ import PriceDataState from './PriceDataState.jsx';
 import './product-search-results.css';
 import SearchAiBriefing from './SearchAiBriefing.jsx';
 import { resolveSearchInput } from '../utils/searchQuery.js';
+import { regionLabel } from '../utils/regionLabel.js';
 
 function NewsHighlights({ text }) {
   // Emphasize reported events and quantities, rather than repeated GPU names.
@@ -19,13 +20,14 @@ function NewsHighlights({ text }) {
     ? <mark className="product-search-highlight" key={index}>{part}</mark> : part);
 }
 
-export default function ProductSearchResults({ model, query = '', models, favorites, onSearch, onAsk, onBack, onDashboard, onProviders, onProvider, onNews, onCost, onProduct }) {
+export default function ProductSearchResults({ model, query = '', models, favorites, region = 'all', onSearch, onAsk, onBack, onDashboard, onProviders, onProvider, onNews, onCost, onProduct }) {
   const [value, setValue] = useState(query || model || '');
   const question = query || `${model}의 현재 GPU 시장가격과 계약 유형별 차이, 비교할 때 확인할 점을 알려 주세요.`;
   const suggestions = useId();
   const display = useChartCurrency();
-  const summary = usePriceData('summary', { gpu_model: model, region: 'all', billing_type: 'on_demand' }, { enabled:Boolean(model) });
-  const providers = usePriceData('providers', { gpu_model: model, region: 'all', billing_type: 'all', include_unknown_stock: true }, { enabled:Boolean(model) });
+  const summary = usePriceData('summary', { gpu_model: model, region, billing_type: 'on_demand' }, { enabled:Boolean(model) });
+  const providers = usePriceData('providers', { gpu_model: model, region, billing_type: 'all', include_unknown_stock: true }, { enabled:Boolean(model) });
+  const regionName = region === 'all' ? '전체 국가' : region === 'KR' ? '국내' : region === 'overseas' ? '국외' : regionLabel(region);
   const { markRead } = useNewsFeed();
   const { articles, status: newsStatus } = useNewsPages(model || 'all');
   const failed = newsStatus === 'error';
@@ -64,7 +66,7 @@ export default function ProductSearchResults({ model, query = '', models, favori
           <p className="product-result-description">현재 가격 범위와 중앙값, 가격 분포와 변화를 한눈에 살펴보세요.</p>
           <PriceDataState state={summary}>
             <dl className="product-result-prices">{[['최저가', 'min'], ['중앙값', 'median'], ['최고가', 'max']].map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{key === 'median' ? <mark className="product-search-highlight">{price(summary.data?.[key])}</mark> : price(summary.data?.[key])}</dd></div>)}</dl>
-            <p className="product-result-basis">On-Demand · 전체 지역 · {display.currency} / GPU 1장 / 1시간{summary.data?.snapshot_date ? ` · 기준일 ${summary.data.snapshot_date}` : ''}</p>
+            <p className="product-result-basis">On-Demand · {regionName} · {display.currency} / GPU 1장 / 1시간{summary.data?.snapshot_date ? ` · 기준일 ${summary.data.snapshot_date}` : ''}</p>
           </PriceDataState>
           <button type="button" className="product-result-link" onClick={onDashboard}>가격 분포·추이 보기</button>
         </section>

@@ -47,6 +47,9 @@ import { comparisonFromSnapshot, resolveFilterChanges } from './utils/workspaceA
 import { getPriceData } from './services/priceApi.js';
 import { fixedUsdGpuHour } from './utils/workspaceContract.js';
 import { verifyResolvedOffering } from './services/workspaceOfferings.js';
+import { regionLabel } from './utils/regionLabel.js';
+import { Globe } from 'lucide-react';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger } from './components/ui/select.jsx';
 
 const sections = [
   { id: 'price-history', label: '가격 현황' },
@@ -248,9 +251,10 @@ function DashboardApp() {
   const favoriteOfferings = { ...savedOfferings, detailsState };
   // # 2026-11-05 | 적용한 조건은 모델별로 부모에서 보관. 실제 가격 조회는 API 연결 후 구현
   const [filtersByModel, setFiltersByModel] = useState({});
+  const [selectedRegion, setSelectedRegion] = useState('all');
   // # 2026-11-13 | 조회 전 005 약정 목록 확인. 메타데이터 오류는 가격 영역에서 재시도
   const filterMetadataState = usePriceData('filters', { gpu_model: selectedGpu });
-  const savedFilters = filtersByModel[selectedGpu] || createDefaultFilters();
+  const savedFilters = { ...(filtersByModel[selectedGpu] || createDefaultFilters()), region: selectedRegion };
   const storedFilters = savedFilters.currency === display.currency || (!savedFilters.currency && display.currency === 'USD') ? savedFilters : { ...savedFilters, price:null, ranges:{ ...savedFilters.ranges,price:null } };
   const modelFilters = filterMetadataState.data ? filtersFromMetadata(filterMetadataState.data, storedFilters) : null;
   // # 2026-11-13 | 패널을 열지 않은 첫 조회도 서버 전체 범위를 기본으로 사용
@@ -281,6 +285,7 @@ function DashboardApp() {
   // # 2026-12-08 | AI가 계약 방식·약정 기간을 지정하면(contractChosen) 값이 같아도 목록 탭을 맞춘다(AI dfbc877: 다른 필터만 바꿀 때는 이 값을 보내지 않음).
   function applyGpuFilters(model, filters, { contractChosen = false } = {}) {
     setSelectedGpu(model);
+    setSelectedRegion(filters.region || 'all');
     setFiltersByModel(current => {
       const previous = current[model] || createDefaultFilters();
       const contractChanged = contractChosen || filters.billingType !== previous.billingType
@@ -405,7 +410,7 @@ function DashboardApp() {
       const metadata = target === selectedGpu && filterMetadataState.status === 'success'
         ? filterMetadataState.data
         : await getPriceData('filters', { gpu_model: target, currency: display.currency }, { signal });
-      const previous = target === selectedGpu ? currentFilters : filtersByModel[target] || createDefaultFilters();
+      const previous = target === selectedGpu ? currentFilters : { ...(filtersByModel[target] || createDefaultFilters()), region: selectedRegion };
       const { model, filters } = resolveFilterChanges({ action, model: selectedGpu, models, currentFilters: previous, metadata,
         currency: display.currency });
       setDistributionSelection(null);
@@ -443,7 +448,7 @@ function DashboardApp() {
           showDashboard();
         }}
         onHome={showDashboard}
-        filtersByModel={filtersByModel}
+        filtersByModel={Object.fromEntries(models.map(model => [model, { ...(filtersByModel[model] || createDefaultFilters()), region: selectedRegion }]))}
         onApplyFilters={(model, filters) => {
           applyGpuFilters(model, filters);
           showDashboard();
@@ -475,11 +480,19 @@ function DashboardApp() {
         models={models}
         selectedGpu={selectedGpu}
         onGpuChange={gpu => { setSelectedGpu(gpu); if (workspace !== 'picker') showPriceData(); }}
-        filtersByModel={filtersByModel}
+        filtersByModel={Object.fromEntries(models.map(model => [model, { ...(filtersByModel[model] || createDefaultFilters()), region: selectedRegion }]))}
         onApplyFilters={(model, filters) => { applyGpuFilters(model, filters); if (workspace !== 'picker') showPriceData(); }}
       />
       <div className="gpu-workspace-page">
-      <DataStoryScene kind="intro" active={workspace === 'home'} portal={<PortalSearch key={entrance ? 'vault' : 'home'} arrival={!entrance && searchArrival} onArrivalDone={() => setSearchArrival(false)} models={models} onModel={showSearchResults} onCost={() => requestTool('cost')} onReport={openCostReport} onAsk={(prompt)=>{if(prompt?.trim())askFromSearch(prompt);else requestTool('agent-selection');}}/>} news={<HomeUpdates active={workspace === 'home'} models={models} onOpenNews={showNews} onCompare={showPriceData} onModelSelect={model => { setSelectedGpu(model); showPriceData(); }} />} />
+      <DataStoryScene kind="intro" active={workspace === 'home'} portal={<PortalSearch key={entrance ? 'vault' : 'home'} arrival={!entrance && searchArrival} onArrivalDone={() => setSearchArrival(false)} models={models} onModel={showSearchResults} onCost={() => requestTool('cost')} onReport={openCostReport} onAsk={(prompt)=>{if(prompt?.trim())askFromSearch(prompt);else requestTool('agent-selection');}}/>} news={<HomeUpdates active={workspace === 'home'} models={models} region={selectedRegion} onOpenNews={showNews} onCompare={showPriceData} onModelSelect={model => { setSelectedGpu(model); showPriceData(); }} />} />
+      {!entrance && <div className="home-region-picker"><Select value={selectedRegion} onValueChange={value => { if (value) setSelectedRegion(value); }}>
+        <SelectTrigger className="home-region-trigger" aria-label="사업자 국가 선택" title="사업자 국가 선택"><Globe size={19} aria-hidden="true"/></SelectTrigger>
+        <SelectContent className="home-region-popup" side="top" align="end" alignOffset={-48} sideOffset={10} alignItemWithTrigger={false}><SelectGroup>
+          <SelectItem value="all">전체 국가</SelectItem><SelectItem value="KR">국내 (한국)</SelectItem><SelectItem value="overseas">국외 (한국 제외)</SelectItem>
+          {(filterMetadataState.data?.regions || []).filter(item => item.code !== 'KR').map(item => <SelectItem key={item.code} value={item.code}>{regionLabel(item.code, item.label)}</SelectItem>)}
+          {!['all', 'KR', 'overseas'].includes(selectedRegion) && !filterMetadataState.data?.regions?.some(item => item.code === selectedRegion) && <SelectItem value={selectedRegion}>{regionLabel(selectedRegion)}</SelectItem>}
+        </SelectGroup></SelectContent>
+      </Select></div>}
       <main hidden={workspace === 'home'} id="main-content" className="gpu-preview-content price-dashboard-content" tabIndex={-1}>
         <div className="workspace-panel" role="region" id="workspace-prices" tabIndex={-1} aria-label="가격 비교" hidden={workspace !== 'prices'}>
         <div className="gpu-section-stack">
@@ -510,7 +523,7 @@ function DashboardApp() {
                   document.getElementById('comparison-guide')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
                 }}
                 onBillingTypeChange={(billingType, months) => applyGpuFilters(selectedGpu, {
-                  ...(filtersByModel[selectedGpu] || createDefaultFilters()),
+                  ...currentFilters,
                   billingType,
                   contractMonths: months ? String(months) : 'all',
                 })}
@@ -520,7 +533,7 @@ function DashboardApp() {
         </div>
         </div>
         <div className="workspace-panel" role="region" id="workspace-search" aria-label="제품 검색 결과" tabIndex={-1} hidden={workspace !== 'search'}>
-          {workspace === 'search' && <ProductSearchResults key={`${searchModel}:${searchQuestion}`} model={searchQuestion ? searchModelInText(searchQuestion,models) : searchModel} query={searchQuestion} models={models} favorites={savedOfferings.favorites}
+          {workspace === 'search' && <ProductSearchResults key={`${searchModel}:${searchQuestion}`} model={searchQuestion ? searchModelInText(searchQuestion,models) : searchModel} query={searchQuestion} models={models} favorites={savedOfferings.favorites} region={selectedRegion}
             onSearch={showSearchResults} onAsk={askFromSearch} onBack={() => { if (window.history.state?.searchFromHome) window.history.back(); else selectWorkspace('home'); }}
             onDashboard={() => openSearchPrices()} onProviders={() => openSearchPrices({ comparison: true })}
             onProvider={provider => openSearchPrices({ provider, comparison: true })} onNews={() => showNews(searchQuestion && !searchModelInText(searchQuestion,models) ? 'all' : searchModel)}
@@ -557,7 +570,7 @@ function DashboardApp() {
       <AgentChat onFillCostExamples={() => setCostExampleRequest({ id: crypto.randomUUID(), sessionRevision: session.revision })} onSellersToggle={() => {
         if (dock.has('sellers') && dock.state.active.includes('sellers')) dock.close('sellers');
         else dock.open('sellers');
-      }} sellersOpen={dock.state.active.includes('sellers')} workspacePage={agentPage} selectionRequest={selectionRequest} onSelectionConsumed={() => setSelectionRequest(null)} panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen && canUseTools} onOpenChange={value => { if (value || !dock.state.active.includes('agent')) requestTool('agent'); else { setAgentOpen(false); setPendingTool(null); } }} model={selectedGpu} filters={filtersByModel[selectedGpu] || createDefaultFilters()}
+      }} sellersOpen={dock.state.active.includes('sellers')} workspacePage={agentPage} selectionRequest={selectionRequest} onSelectionConsumed={() => setSelectionRequest(null)} panelWidth={agentPanelWidth} onPanelWidthChange={setAgentPanelWidth} onResizeStateChange={setAgentResizing} open={agentOpen && canUseTools} onOpenChange={value => { if (value || !dock.state.active.includes('agent')) requestTool('agent'); else { setAgentOpen(false); setPendingTool(null); } }} model={selectedGpu} filters={currentFilters}
         homeSelected={workspace === 'home'} onHomeSelect={() => { setPendingTool(null); setAgentOpen(false); setFavoritesOpen(false); selectWorkspace('home'); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })); }}
         costSelected={workspace === 'cost'} onCostSelect={() => requestTool('cost')}
         reportSelected={workspace === 'report'} onReportSelect={openCostReport}
