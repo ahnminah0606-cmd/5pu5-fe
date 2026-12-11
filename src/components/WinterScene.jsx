@@ -52,8 +52,19 @@ function WinterPlayground() {
           for (const rect of range.getClientRects()) remember(rect);
         }
       }
-      for (const element of document.querySelectorAll('.gpu-navigation,.portal-search,.product-results-search,.market-history-plot,.price-distribution-chart,input,textarea,select'))
-        remember(element.getBoundingClientRect());
+      // 공통 카드·사이드패널은 글자 사이의 빈 공간까지 전부 눈에서 제외한다.
+      const panels = new Set(document.querySelectorAll('[data-slot="card"],[data-snow-block],aside,dialog,[role="dialog"],[role="menu"],.gpu-navigation,.portal-search,.product-results-search,.market-history-plot,.price-distribution-chart,.cost-report-controls,.cost-report-preview,.cost-report-sheet,.cost-card,.agent-chat,.tool-dock-tabs,input,textarea,select,button'));
+      // 화면별로 별도 만든 패널도 실제 배경/테두리를 기준으로 찾아 공통 적용한다.
+      for (const element of document.querySelectorAll('section,article,form,details,[class*="panel"],[class*="card"]')) {
+        const style = getComputedStyle(element);
+        const bordered = ['Top','Right','Bottom','Left'].some(side => parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== 'none');
+        const filled = style.backgroundColor !== 'transparent' && !/rgba\([^)]*,\s*0\s*\)$/.test(style.backgroundColor);
+        if (bordered || (filled && parseFloat(style.borderRadius) > 0)) panels.add(element);
+      }
+      for (const element of panels) {
+        const style = getComputedStyle(element);
+        if (style.visibility !== 'hidden' && style.display !== 'none') remember(element.getBoundingClientRect());
+      }
 
       const search = document.querySelector('.portal-search');
       const rect = search?.getBoundingClientRect();

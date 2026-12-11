@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import useCostSession, { costApiEnabled } from '../hooks/useCostSession.js';
 import useApiResource from '../hooks/useApiResource.js';
 import CostReportSheet from './CostReportSheet.jsx';
@@ -26,6 +26,20 @@ export function ReportEditor({ api, onBack, initialRecordId = null }) {
   const [selectedId, setSelectedId] = useState(() => /^\d+$/.test(String(initialRecordId)) && Number(initialRecordId) > 0 ? String(initialRecordId) : '');
   const [audience, setAudience] = useState('internal');
   const [controlsOpen, setControlsOpen] = useState(true);
+  const preview = useRef(null);
+  const [fullView, setFullView] = useState(false);
+  useEffect(() => {
+    const escape = event => { if (event.key === 'Escape') setFullView(false); };
+    document.addEventListener?.('keydown', escape);
+    return () => { document.removeEventListener?.('keydown', escape); };
+  }, []);
+  useEffect(() => {
+    if (!fullView) return;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = before; };
+  }, [fullView]);
+  function toggleFullView() { setFullView(value => !value); }
   const [selected, setSelected] = useState(() => [...reportPresets.pricing]);
   const [customerSelected, setCustomerSelected] = useState(() => customerSections.map(([key]) => key));
   const [customer, setCustomer] = useState({ name: '', supplier: '', quantity: '', service: '', terms: '' });
@@ -103,7 +117,7 @@ export function ReportEditor({ api, onBack, initialRecordId = null }) {
         </>}
         <div className="cost-report-control-note">{audience === 'internal' ? '원가와 이익률이 포함된 내부 검토 문서입니다.' : '고객용 문서에는 내부 원가·이익률·청구서 원본·경쟁사 가격이 포함되지 않습니다.'}</div>
       </aside>
-      <section className="cost-report-preview" aria-label="보고서 미리보기"><div className="cost-report-preview-bar"><h2>{audience === 'internal' ? '회사 보관용 미리보기' : '고객 제출용 미리보기'}</h2><span>A4 · 두 쪽 보기</span></div>
+      <section ref={preview} className={`cost-report-preview${fullView ? ' is-full-view' : ''}`} aria-label="보고서 미리보기"><div className="cost-report-preview-bar"><h2>{audience === 'internal' ? '회사 보관용 미리보기' : '고객 제출용 미리보기'}</h2><div className="cost-report-viewer-actions"><span>A4 · 두 쪽 보기</span><button type="button" onClick={toggleFullView} aria-pressed={fullView}>{fullView ? '전체화면 닫기' : '전체화면'}</button></div></div>
         {selectedId && detail.status === 'loading' ? <div className="cost-report-access" role="status">계산 기록을 불러오는 중…</div>
           : selectedId && (detail.status === 'error' || (detail.status === 'success' && !record)) ? <div className="cost-report-access" role="alert"><h2>보고서를 불러오지 못했어요.</h2>
             <p>{detail.error?.message || '저장된 기록 형식을 확인할 수 없어요.'}</p><button type="button" onClick={detail.retry}>다시 시도</button></div>

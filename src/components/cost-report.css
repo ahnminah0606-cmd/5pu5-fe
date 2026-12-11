@@ -145,3 +145,18 @@
   .cost-report-spread{grid-template-columns:repeat(var(--report-visible-pages,2),minmax(0,var(--report-page-width,1fr)));justify-content:center;min-width:0}
   .cost-report-preview-page{height:auto}
 }
+
+.cost-report-viewer-actions{display:flex;align-items:center;gap:14px}
+.cost-report-workspace .cost-report-viewer-actions button{padding:5px 10px;font-size:12px}
+@media screen{
+ .cost-report-preview.is-full-view,.cost-report-preview:fullscreen{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;margin:0;border:0;border-radius:0;z-index:200;box-sizing:border-box;background:var(--theme-soft,#f4f4f6);overflow:hidden}
+ .cost-report-preview.is-full-view .cost-report-preview-bar,.cost-report-preview:fullscreen .cost-report-preview-bar{padding:12px 20px;min-height:46px;box-sizing:border-box}
+ .cost-report-preview.is-full-view .cost-report-spread{padding-top:12px}
+}
+
+@media screen{.cost-report-preview{overflow-anchor:none}.cost-report-preview.is-full-view .cost-report-spread{padding-top:12px}.cost-report-preview.is-full-view{box-shadow:none}}
+
+@media screen{
+ .cost-report-preview.is-full-view{overflow:auto}
+ .cost-report-preview.is-full-view .cost-report-preview-bar{position:sticky;top:0;z-index:2;background:var(--theme-soft,#f4f4f6)}
+}

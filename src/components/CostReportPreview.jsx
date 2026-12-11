@@ -42,8 +42,7 @@ export default function CostReportPreview({ children }) {
     const fit = () => {
       const count = Math.max(1, host.querySelectorAll('.cost-report-preview-page').length);
       const availableWidth = Math.max(1, (host.clientWidth - 32 - 16 * (count - 1)) / count);
-      const availableHeight = Math.max(1, window.innerHeight - Math.max(54, host.getBoundingClientRect().top) - 60);
-      const width = Math.min(availableWidth, availableHeight * 210 / 297);
+      const width = host.closest('.is-full-view') ? availableWidth : Math.min(794, availableWidth);
       host.style.setProperty('--report-visible-pages', String(count));
       host.style.setProperty('--report-page-width', `${width}px`);
       host.style.setProperty('--report-preview-scale', String(width / 794));
@@ -51,8 +50,9 @@ export default function CostReportPreview({ children }) {
     const observer = new ResizeObserver(fit);
     observer.observe(host);
     window.addEventListener('resize', fit);
+    document.addEventListener('fullscreenchange', fit);
     fit();
-    return () => { observer.disconnect(); window.removeEventListener('resize', fit); };
+    return () => { observer.disconnect(); window.removeEventListener('resize', fit); document.removeEventListener('fullscreenchange', fit); };
   }, [pages, spreadIndex]);
   return <>
     <div ref={source} className="cost-report-measure" aria-hidden="true" inert>{children}</div>

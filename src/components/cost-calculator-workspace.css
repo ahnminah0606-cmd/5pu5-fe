@@ -350,3 +350,25 @@
 .cost-record-in-use ul { margin: 0 0 8px; padding-left: 18px; color: var(--theme-text); }
 .cost-record-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .cost-records .cost-record-detail-actions .cost-quote-button { border-color: var(--cost-action); background: var(--cost-action); color: #fff; font-weight: 600; }
+
+/* 큰 파일 아이콘과 안내를 묶은 전체 클릭 업로드 영역. */
+.cost-invoice-dropzone{padding:0;border-color:color-mix(in srgb,var(--theme-secondary) 55%,transparent);background:var(--theme-surface)}
+.cost-invoice-dropzone .cost-invoice-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:100%;min-height:156px;box-sizing:border-box;border:0;border-radius:8px;padding:22px 18px;background:transparent;color:var(--theme-text);text-align:left;font:inherit;cursor:pointer}
+.cost-invoice-dropzone .cost-invoice-placeholder:not(:disabled):hover{filter:none;background:color-mix(in srgb,var(--theme-soft) 45%,transparent)}
+.cost-invoice-upload-main{display:flex;align-items:center;justify-content:center;gap:18px;max-width:100%}
+.cost-invoice-document-icon{flex-shrink:0;color:#8fb3fc}
+.cost-invoice-upload-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+.cost-invoice-upload-copy strong{font-size:16px;font-weight:600;line-height:1.5}
+.cost-invoice-upload-copy>span{font-size:12px;line-height:1.65;color:var(--theme-secondary);word-break:keep-all}
+.cost-invoice-privacy{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:16px;font-size:12px;line-height:1.5;color:var(--theme-secondary)}
+:root[data-season="winter"] .cost-invoice-dropzone{background:#0d213c;border-color:#5d7b9e}
+.cost-invoice-placeholder:focus-visible{outline:2px solid var(--cost-action);outline-offset:3px}
+@media(max-width:500px){.cost-invoice-upload-main{gap:12px}.cost-invoice-upload-copy strong{font-size:15px}.cost-invoice-upload-copy>span{font-size:11px}}
+
+.cost-input-stack{align-items:stretch}
+.cost-input-stack>.cost-card{height:100%;box-sizing:border-box}
+.cost-input-stack>.cost-card:last-child{display:flex;flex-direction:column}
+.cost-input-stack>.cost-card:last-child .cost-submit-row{margin-top:auto}
+.cost-invoice-import{min-width:0}
+.cost-invoice-import .cost-invoice-dropzone{margin-bottom:0}
+.cost-invoice-import .cost-invoice-feedback{margin:12px 0 0}

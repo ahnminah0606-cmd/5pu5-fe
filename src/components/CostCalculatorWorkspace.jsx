@@ -308,9 +308,7 @@ function AccountCostCalculator({ session, exampleRequest, active = true, models,
     <p className="cost-card-note cost-fx-basis-note">원가 환율은 당일 은행 고시 기준이며 직접 수정할 수 있어요. 대시보드는 수집 전날까지의 고시 환율을 사용하므로 값이 다를 수 있습니다.</p>
     {activeRestored && <p className="cost-restored-notice" role="status">‘{activeRestored.label}’의 입력값과 저장 당시 계산 결과를 불러왔어요. 값을 수정하면 다시 계산해 주세요.</p>}
     <div className="cost-workspace-grid">
-      <div className="cost-input-stack">
-        <section className="cost-card" aria-labelledby={`${id}-invoice-title`}>
-          <div className="cost-card-heading"><h2 id={`${id}-invoice-title`}>월 운영비</h2><span>원 / 월</span></div>
+      <div className="cost-invoice-import">
           {/* # 2026-11-24 | 파일은 브라우저에서만 읽는다. 서버 분석과 계산 API는 담당 팀의 연동 이후 연결한다. */}
           <input ref={fileInput} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={importInvoice} aria-label="청구서 엑셀 파일" />
           <div className={`cost-invoice-dropzone${invoiceDragging ? ' is-dragging' : ''}`} role="group" aria-label="청구서 엑셀 파일 놓기" aria-busy={reading}
@@ -318,14 +316,13 @@ function AccountCostCalculator({ session, exampleRequest, active = true, models,
             onDragOver={event=>{if(!isFileDrag(event))return;event.preventDefault();event.dataTransfer.dropEffect=reading?'none':'copy';}}
             onDragLeave={event=>{event.preventDefault();invoiceDragDepth.current=Math.max(0,invoiceDragDepth.current-1);if(!invoiceDragDepth.current)setInvoiceDragging(false);}}
             onDrop={dropInvoice}>
-          <div className="cost-invoice-picker">
             <button type="button" className="cost-invoice-placeholder" onClick={() => fileInput.current.click()} disabled={reading} aria-label="청구서 엑셀 가져오기" aria-describedby={`${id}-invoice-help`}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M7 3h7l4 4v14H6V3h1Zm7 0v5h5M9 12h6m-6 4h6" /></svg>
-              <span>{reading ? '읽는 중…' : '엑셀 불러오기'}</span>
+              <span className="cost-invoice-upload-main">
+                <svg className="cost-invoice-document-icon" width="42" height="48" viewBox="0 0 42 48" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true"><path d="M7 2h18l11 11v32H7zM25 2v12h11M13 23h17v15H13zM13 28h17m-17 5h17m-11-10v15"/></svg>
+                <span className="cost-invoice-upload-copy"><strong>{reading ? '엑셀 파일 읽는 중…' : '엑셀 파일 불러오기'}</strong><span id={`${id}-invoice-help`}>{invoiceDragging ? '여기에 놓으면 엑셀을 불러옵니다.' : '여기를 클릭하거나 .xlsx 파일을 끌어다 놓으세요.'}</span></span>
+              </span>
+              <span className="cost-invoice-privacy"><svg width="12" height="14" viewBox="0 0 16 18" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><rect x="3" y="8" width="10" height="8" rx="1.5"/><path d="M5 8V5a3 3 0 0 1 6 0v3m-3 3v2"/></svg>파일은 브라우저에서만 처리돼요.</span>
             </button>
-
-          </div>
-          <p className="cost-invoice-help" id={`${id}-invoice-help`}>{invoiceDragging ? '여기에 놓으면 엑셀을 불러옵니다.' : '파일을 이곳에 끌어다 놓아도 돼요. 브라우저에서만 읽습니다.'}</p>
           </div>
           {invoice.status === 'loading' && <p className="cost-invoice-feedback" role="status">금액 확인 중</p>}
           {invoice.status === 'error' && <p className="cost-invoice-feedback cost-invoice-error" role="alert">{invoice.message} 기존 입력값은 유지했어요.</p>}
@@ -334,6 +331,10 @@ function AccountCostCalculator({ session, exampleRequest, active = true, models,
             {invoice.count < monthlyCostFields.length + 1 && <p>엑셀에 없는 비용은 기존 입력값을 유지합니다.</p>}
             {invoice.warnings.length > 0 && <details><summary>확인할 항목 {invoice.warnings.length}개</summary><ul>{invoice.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>}
           </div>}
+      </div>
+      <div className="cost-input-stack">
+        <section className="cost-card" aria-labelledby={`${id}-invoice-title`}>
+          <div className="cost-card-heading"><h2 id={`${id}-invoice-title`}>월 운영비</h2><span>원 / 월</span></div>
           <div className="cost-fields-grid">
             {monthlyCostFields.map(([key, label]) => <CostNumberField key={key} disabled={reading} id={`${id}-${key}`} label={label} unit="원" step={0.01} placeholder={costExampleValues[key]} value={draft[key]} error={errors[key]} provenance={provenance(key)} onChange={value => update(key, value)} />)}
             <CostNumberField disabled={reading} id={`${id}-billingHours`} label="월 시간" unit="시간" min={0.01} max={744} step={0.01}
