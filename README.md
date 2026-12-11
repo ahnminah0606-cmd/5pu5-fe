@@ -148,9 +148,13 @@ npm run preview
 
 ## 요구사항 추적 <a name="요구사항-추적"></a>
 
-| 요구사항 ID | 요구사항과 화면 동작 | 구현 코드 | 검증 테스트 |
-|---|---|---|---|
-| F-09 | 가격 비교 결과와 조회 조건을 엑셀로 내려받습니다. 달러 보기에서 목록이 준비되면 다운로드할 수 있습니다. | [가격 비교 다운로드 버튼과 조회](src/components/ProviderList.jsx), [엑셀 시트 생성](src/services/exportMarketReport.js) | [엑셀 데이터·조회 조건 검증](tests/exportMarketReport.test.mjs) |
+**요구사항 → 구현 → 검증**
+
+| ID | 요구사항 | 구현 코드 | 테스트 |
+|:---:|---|---|---|
+| **F-09** | 가격 비교 결과와 조회 조건을 Excel로 내려받기 | [다운로드 버튼·데이터 조회](src/components/ProviderList.jsx)<br>[엑셀 파일 생성](src/services/exportMarketReport.js) | [데이터·조회 조건 검증](tests/exportMarketReport.test.mjs) |
+
+달러 보기에서 조회 결과가 준비되면 다운로드할 수 있습니다.
 
 원가 계산의 청구서 불러오기는 별도 기능입니다. 브라우저에서 `.xlsx`를 읽는 [청구서 파서](src/services/readCostInvoice.js)와 [청구서 파싱 테스트](tests/readCostInvoice.test.mjs)를 참고하세요.
 
