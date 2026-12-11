@@ -1,6 +1,6 @@
 <div align="center">
 
-# 5PUS Frontend
+# 5PU5 Frontend
 
 **GPU 클라우드 가격 비교부터 원가 계산, 견적과 AI 질문까지.**
 
@@ -14,7 +14,7 @@ GPU 임대 가격과 운영 원가를 한곳에서 살펴보는 React 대시보�
 
 ## 한눈에 보기
 
-![5PUS 서비스 흐름: GPU 가격 비교 → 운영 원가 계산 → 견적과 AI 질문](docs/assets/readme-flow.svg)
+![5PU5 서비스 흐름: GPU 가격 비교 → 운영 원가 계산 → 견적과 AI 질문](docs/assets/readme-flow.svg)
 
 - **가격 비교** · 판매처별 GPU 가격과 계약 조건
 - **원가 계산** · 청구서와 운영 조건을 반영한 시간당 원가
@@ -28,9 +28,25 @@ GPU 임대 가격과 운영 원가를 한곳에서 살펴보는 React 대시보�
 
 ## 주요 화면 <a name="주요-화면"></a>
 
-![가격 비교, 판매처 비교, 원가 계산, AI 채팅 기능을 표현한 일러스트](docs/assets/readme-features-illustration.png)
+### GPU 가격 대시보드
 
-*화면의 이해를 돕기 위한 기능 소개 일러스트입니다. 실제 서비스 화면과 데이터는 다를 수 있습니다.*
+모델과 계약 조건별 가격 분포와 추이를 확인합니다.
+
+![GPU 가격 대시보드 실제 화면](docs/assets/readme-price-screen.jpg)
+
+### 원가 계산
+
+청구서를 불러오거나 비용과 GPU 운영 조건을 직접 입력합니다.
+
+![원가 계산 실제 화면](docs/assets/readme-cost-screen.jpg)
+
+### 오푸냥이에게 질문
+
+<img src="public/assets/5pus-mascot.svg" width="36" alt="오푸냥이 마스코트"> 화면에서 보고 있는 가격과 원가에 관해 질문할 수 있습니다.
+
+<img src="docs/assets/readme-agent-screen.jpg" width="350" alt="오푸냥이 추천 질문과 입력창 실제 화면">
+
+<sub>화이트 모드 실제 화면 캡처 · 가격과 표시 내용은 조회 시점에 따라 달라질 수 있습니다.</sub>
 
 | 기능 | 설명 |
 |---|---|

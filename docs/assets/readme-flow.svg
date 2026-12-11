@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-labelledby="title description">
-<title id="title">5PUS 서비스 흐름</title><desc id="description">GPU 가격 비교에서 운영 원가 계산을 거쳐 견적과 AI 질문으로 이어지는 과정</desc>
+<title id="title">5PU5 서비스 흐름</title><desc id="description">GPU 가격 비교에서 운영 원가 계산을 거쳐 견적과 AI 질문으로 이어지는 과정</desc>
 <rect width="1200" height="300" rx="24" fill="#ffffff" stroke="#e2e8f0"/>
 <g font-family="-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans-serif">
-<text x="54" y="57" font-size="17" font-weight="700" letter-spacing="3" fill="#2563eb">5PUS · WORKFLOW</text>
+<text x="54" y="57" font-size="17" font-weight="700" letter-spacing="3" fill="#2563eb">5PU5 · WORKFLOW</text>
 <g fill="#f8fafc" stroke="#d9e2ef"><rect x="40" y="89" width="320" height="163" rx="17"/><rect x="440" y="89" width="320" height="163" rx="17"/><rect x="840" y="89" width="320" height="163" rx="17"/></g>
 <g font-size="14" font-weight="700" fill="#2563eb"><text x="65" y="125">01 / MARKET</text><text x="465" y="125">02 / COST</text><text x="865" y="125">03 / DECISION</text></g>
 <g font-size="28" font-weight="700" fill="#111827"><text x="65" y="169">GPU 가격 비교</text><text x="465" y="169">운영 원가 계산</text><text x="865" y="169">견적 · AI 질문</text></g>
