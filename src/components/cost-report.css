@@ -13,7 +13,7 @@
 .cost-report-workspace button.is-primary{background:#315efb;color:white;border-color:#315efb}
 .cost-report-workspace :is(button,input,textarea,select):focus-visible{outline:2px solid #315efb;outline-offset:3px}
 .cost-report-layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:26px;align-items:start}
-.cost-report-controls{border:1px solid var(--theme-line);background:var(--theme-card,var(--theme-bg));border-radius:14px;overflow:hidden;font-size:12px}
+.cost-report-controls{border:1px solid var(--theme-line);background:var(--theme-card,var(--theme-bg));border-radius:14px;overflow:hidden;font-size:12px;word-break:keep-all;overflow-wrap:normal}
 .cost-report-controls>header{padding:22px;border-bottom:1px solid var(--theme-line)}
 .cost-report-controls h2,.cost-report-preview h2{margin:0;font-size:18px;font-weight:600}
 .cost-report-controls h2{font-size:16px;font-weight:500}

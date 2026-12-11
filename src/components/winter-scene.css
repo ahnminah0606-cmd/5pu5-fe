@@ -36,3 +36,8 @@
 :root[data-season="winter"] .agent-rail-tab img{filter:invert(1)}
 
 @media print{.winter-ground{display:none!important}}
+
+/* 겨울 모드의 바깥 패널은 같은 남색을 사용한다. 문서·차트·AI 브리핑의 흰 판은 유지한다. */
+:root[data-theme="dark"][data-season="winter"]{--winter-panel:#12213f;--theme-panel:var(--winter-panel)}
+:root[data-theme="dark"][data-season="winter"] .gpu-preview-shell :is(.agent-chat,.cost-result-panel,.cost-report-controls,.cost-report-preview,.cost-card,.comparison-selection-panel,.offering-comparison-chart,.provider-offering-panel,.product-results-aside,.tool-dock-tabs,.cost-invoice-dropzone){background-color:var(--winter-panel);background-image:none}
+:root[data-theme="dark"][data-season="winter"] :is(.agent-chat,.cost-result-panel,.tool-dock-tabs,.cost-result-panel .cost-card,.cost-result-panel .cost-records>.cost-card-heading){background-color:var(--winter-panel);background-image:none}
