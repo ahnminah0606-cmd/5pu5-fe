@@ -37,17 +37,18 @@ export default function OfferingComparisonHistory({ model, selections, selectedP
   const cadence = historyCadence(priceDataMode);
   const historyQuery = { ...filters, period_months: months, interval: cadence.interval, tz: cadence.timeZone, statistic: 'median' };
   const preview = priceDataMode === 'demo';
-  const fetched = useProviderHistory(selectedProviders, historyQuery, !product && !preview && ready && selectedProviders.length > 0, retry);
-  const productHistory = useFavoriteHistory(targets, historyQuery, Boolean(product) && !preview && ready, retry);
+  const isCustom = query.billing_type === 'custom';
+  const fetched = useProviderHistory(selectedProviders, historyQuery, !isCustom && !product && !preview && ready && selectedProviders.length > 0, retry);
+  const productHistory = useFavoriteHistory(targets, historyQuery, !isCustom && Boolean(product) && !preview && ready, retry);
   const validProviders = providers.map(provider => ({ ...provider, configurations: provider.configurations.filter(row => row.billing_type !== 'custom'
     && (preview || ['valid', 'VALID', 'confirmed'].includes(row.price_status))) }));
   const currentOffers = favoriteGraphOffers(validProviders, activeSelections, model, hues, { term: query.contract_months });
-  const history = preview ? { status: ready ? 'success' : 'loading', results: demoComparisonHistories(targets, currentOffers, months) } : product ? productHistory : fetched;
+  const history = isCustom ? { status: 'success', results: [] } : preview ? { status: ready ? 'success' : 'loading', results: demoComparisonHistories(targets, currentOffers, months) } : product ? productHistory : fetched;
   const demoSeries = demoProviderContractSeries(targets, preview ? history.results : [], currentOffers, { ...query,contract_months:null }, colors);
-  const series = product ? favoriteHistorySeries(targets, history.results).map(line => ({ ...line, solid: true })) : preview ? demoSeries.series : providerHistorySeries(selectedProviders, history.results, colors);
-  const current = preview ? product ? currentOffers : demoSeries.current : [];
+  const series = isCustom ? [] : product ? favoriteHistorySeries(targets, history.results).map(line => ({ ...line, solid: true })) : preview ? demoSeries.series : providerHistorySeries(selectedProviders, history.results, colors);
+  const current = isCustom ? [] : preview ? product ? currentOffers : demoSeries.current : [];
   const snapshotDate = series.map(line => line.snapshotDate).filter(Boolean).sort().at(-1) || null;
-  const pending = activeCount > 0 && (!ready || ((product || selectedProviders.length > 0) && history.status === 'loading'));
+  const pending = !isCustom && activeCount > 0 && (!ready || ((product || selectedProviders.length > 0) && history.status === 'loading'));
   const failures = history.results.filter(result => result.status === 'error').length;
   const noHistory = history.status === 'success' && activeCount > 0 && !series.length && !failures;
   const legend = [...new Map(series.map(line => [comparisonCompanyKey(line.offer), { key:comparisonCompanyKey(line.offer),provider:line.offer.providerName,
@@ -61,7 +62,7 @@ export default function OfferingComparisonHistory({ model, selections, selectedP
     {!product && series.length > 0 && <div className="comparison-contract-legend" aria-label="사업자별 계약 유형 범례">{legend.map(group => <div key={group.key}>
       <strong>{group.provider}</strong>{[...new Map(group.lines.map(line => [line.key,line])).values()].map(line => <span key={line.key}><i style={{background:line.color}}/>{({ON_DEMAND:'On-Demand',SPOT:'Spot',RESERVATION:'Reserved'})[line.key]}{line.key==='RESERVATION'?` · ${line.offer.contractMonths==null?'기간 미확인':contractTermLabel(line.offer.contractMonths)}`:''}</span>)}
     </div>)}</div>}
-    <div className="comparison-chart-status" role="status" aria-live="polite">{pending ? '선택한 대상의 가격 이력을 불러오는 중…' : !activeCount ? ''
+    <div className="comparison-chart-status" role="status" aria-live="polite">{isCustom ? '' : pending ? '선택한 대상의 가격 이력을 불러오는 중…' : !activeCount ? ''
       : product ? failures || history.status === 'error' ? <>상품 가격 이력을 불러오지 못했어요. <button type="button" onClick={() => setRetry(value => value + 1)}>다시 시도</button></>
         : noHistory ? '선택한 상품의 공개 가격 이력이 없어요.' : `${product.providerName} · ${offeringName(product.name, model, product.gpu_count)} · ${cadence.label} 단가`
       : !selectedProviders.length ? '비교할 사업자를 선택하세요.'
@@ -69,7 +70,7 @@ export default function OfferingComparisonHistory({ model, selections, selectedP
           : noHistory ? current.length ? '가격 이력이 없어 현재 중앙값만 표시합니다.' : '선택한 사업자의 공개 가격 이력이 없어요.' : `사업자·계약 유형별 ${cadence.label} 중앙값 · Reserved는 최근 관측 상품 수가 가장 많은 약정`}</div>
     {series.some(line=>historyGaps(line.rows,cadence.interval).length>0) && <p className="comparison-gap-caption">점선: 관측 없는 구간의 앞뒤 관측 연결</p>}
     <PriceHistoryPlot priceRangePadding={display.currency === 'USD' ? 0.5 : null} priceTickStep={display.currency === 'USD' ? 0.5 : null} minPlotHeight={460} currency={display.currency} conversionFactor={display.factor} compact balancedInsets keepEmptyFrame fillContainer independentReveal connectGaps key={JSON.stringify([model, historyQuery, product ? favoriteOfferingKey(product) : 'providers'])} series={series} currentOffers={current} snapshotDate={snapshotDate} months={months}
-      emptyMessage={!activeCount ? '비교할 사업자나 상품을 선택하세요' : ''}
+      emptyMessage={isCustom ? 'Custom 상품은 가격 추이를 제공하지 않아요.' : !activeCount ? '비교할 사업자나 상품을 선택하세요' : ''}
       interval={cadence.interval} timeZone={cadence.timeZone} description={`${model} ${title}`} overlayKey={JSON.stringify([series, current])} />
     </CardContent>
   </Card>;
