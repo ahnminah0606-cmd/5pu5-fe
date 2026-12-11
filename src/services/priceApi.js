@@ -237,7 +237,7 @@ export function normalizePriceResponse(resource, data) {
     }).filter(Boolean);
     const ids = rows.map(row => `${row.date}:${row.billing_type}:${row.reservation_months}`);
     if (new Set(ids).size !== ids.length) return invalid();
-    return { rows, snapshotDate: data.snapshot_date || null, ...(data.currency ? { currency:data.currency } : {}) };
+    return { rows, snapshotDate: data.snapshot_date || null, ...(isoDate(data.earliest_date) ? { earliestDate: data.earliest_date } : {}), ...(data.currency ? { currency:data.currency } : {}) };
   }
   if (resource === 'providers') {
     if (!['USD/GPU-hour', 'KRW/GPU-hour'].includes(data.unit) || !Array.isArray(data.providers)) return invalid();

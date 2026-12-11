@@ -40,3 +40,12 @@ test('외부 주간 추이는 고른 약정만 남기고 출처가 없으면(데
   assert.deepEqual(marketHistorySeries(kinds, { ...market, source: null }), []);
   assert.deepEqual(marketHistorySeries(kinds, null), []);
 });
+
+
+test('대표 약정은 최신 관측일의 상품 수가 가장 많은 기간이며 동수면 짧은 기간이다', async () => {
+  const { representativeReservedTerm } = await import('../src/utils/historySeries.js');
+  const row = (date, term, count) => ({date, billing_type:'RESERVATION', reservation_months:term, offering_count:count});
+  assert.equal(representativeReservedTerm([row('2026-12-01',12,100), row('2026-12-02',36,8), row('2026-12-02',12,8)]),12);
+  assert.equal(representativeReservedTerm([row('2026-12-02',12,3),row('2026-12-02',36,7)]),36);
+  assert.equal(representativeReservedTerm([]),null);
+});

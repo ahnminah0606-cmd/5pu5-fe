@@ -2,12 +2,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { useNewsFeed } from '../hooks/useNewsFeed.jsx';
 import useNewsAlerts from '../hooks/useNewsAlerts.js';
-import { newsDateLabel } from '../services/newsArticles.js';
+import { authEnabled } from '../services/authSession.js';
 import NewsAlertItem from './NewsAlertItem.jsx';
 import './news-bell.css';
 
-export default function NewsBell() {
-  const { articles, failed, readIds, markRead, arrival, dismissArrival } = useNewsFeed();
+export default function NewsBell({ onLogin } = {}) {
+  const { articles } = useNewsFeed();
   const alerts = useNewsAlerts();
   const [open, setOpen] = useState(false), [settingsOpen, setSettingsOpen] = useState(false), [keyword, setKeyword] = useState('');
   const [now, setNow] = useState(Date.now);
@@ -15,9 +15,7 @@ export default function NewsBell() {
   const panelId = useId();
   const accountMode = ['ready', 'checking'].includes(alerts.access);
   const ready = alerts.access === 'ready';
-  const unread = articles?.filter(article => !readIds.has(article.id)) ?? [];
-  const count = accountMode ? alerts.unreadCount : unread.length;
-  const notice = !accountMode && arrival && unread.some(article => article.id === arrival.id) ? arrival : null;
+  const count = ready ? alerts.unreadCount : 0;
   useEffect(() => { if (!alerts.settings) setKeyword(''); }, [alerts.settings]);
   useEffect(() => {
     if (!open) return;
@@ -46,7 +44,7 @@ export default function NewsBell() {
   }
   return <div ref={root} className="news-bell">
     <button ref={toggle} type="button" className="news-bell-button" aria-label={count > 0 ? `뉴스 알림, 읽지 않은 기사 ${count}건` : '뉴스 알림'}
-      aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => { setOpen(!open); dismissArrival(); }}>
+      aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen(!open)}>
       <Bell size={22} strokeWidth={1.6} aria-hidden="true" />
       {count > 0 && <span className="news-bell-count" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
     </button>
@@ -81,13 +79,11 @@ export default function NewsBell() {
           {alerts.nextBeforeId != null && <button type="button" disabled={alerts.loadingMore} onClick={alerts.loadMoreNotifications}>{alerts.loadingMore ? '불러오는 중…' : '더 보기'}</button>}
           {alerts.actionError && <p role="alert">{alerts.actionError}</p>}
         </>}
-      </> : <>
-        {unread.length ? <ul>{unread.map(article => <li key={article.id}><a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => { toggle.current.focus(); markRead(article.id); }}>
-          <strong>{article.title}</strong><small>{article.source} · {newsDateLabel(article)}</small>
-        </a></li>)}</ul> : <p>{articles === null ? (failed ? '뉴스를 불러오지 못했어요.' : '뉴스를 불러오는 중이에요.') : '새 기사가 없어요.'}</p>}
-      </>}
-      <a className="news-bell-all" href="#gpu-news" onClick={() => setOpen(false)}>전체 뉴스 보기</a>
+      </> : <div className="news-bell-login"><p>로그인하고 관심 키워드의 새 소식을 받아보세요.</p>
+        {authEnabled ? <button type="button" onClick={() => { setOpen(false); onLogin?.(); }}>로그인</button> : <a href="/previews/auth/index.html">로그인</a>}
+      </div>}
+      {ready && <a className="news-bell-all" href="#gpu-news" onClick={() => setOpen(false)}>전체 뉴스 보기</a>}
     </section>}
-    <div role="status">{notice && !open && <a className="news-bell-toast" href={notice.url} target="_blank" rel="noopener noreferrer" onClick={() => markRead(notice.id)}><small>새 뉴스</small><strong>{notice.title}</strong></a>}</div>
+
   </div>;
 }

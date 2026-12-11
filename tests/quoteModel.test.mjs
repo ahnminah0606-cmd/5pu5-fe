@@ -2,7 +2,7 @@
 // 2026-12-07 | BE PR #118 계약(품목 네 칸, Merge Patch 수정) 기준으로 다시 썼다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bandScale, buildPatch, buildQuote, draftFromQuote, emptyDraft, emptyLine, isExpired, krwCompact, mapQuoteErrors, priceInput } from '../src/utils/quoteModel.js';
+import { bandScale, buildPatch, buildQuote, draftFromQuote, emptyDraft, emptyLine, isExpired, krwCompact, mapQuoteErrors, pickQuoteCalculation, priceInput } from '../src/utils/quoteModel.js';
 
 const line = patch => emptyLine({ calculationId: '12', gpuCount: '16', unitPrice: '14,000', ...patch });
 const saved = {
@@ -61,4 +61,30 @@ test('큰 금액 줄임과 시장 띠 축', () => {
   const scale = bandScale({ min: 10000, p25: 11000, median: 12000, p75: 13000, max: 14000 }, [9000]);
   assert.ok(scale.at(9000) > 0 && scale.at(14000) < 100);
   assert.equal(scale.at(null), null);
+});
+
+
+test('원가 기록 A에서 B로 바꾸면 자동 단가도 B로 갱신한다', () => {
+ const a = pickQuoteCalculation(emptyLine(), '1', {selected_price_krw:100});
+ const b = pickQuoteCalculation(a, '2', {selected_price_krw:200,recommended_price_krw:300});
+ assert.equal(b.calculationId,'2'); assert.equal(b.unitPrice,'200'); assert.equal(b.unitPriceEdited,false);
+ assert.equal(buildQuote(emptyDraft({lines:[{...b,gpuCount:'1'}]})).body.lines[0].unit_price_krw,200);
+});
+test('기록 변경은 직접 수정한 단가를 유지하고 빈칸은 새 권장 단가로 채운다', () => {
+ const manual = emptyLine({unitPrice:'150',unitPriceEdited:true});
+ assert.equal(pickQuoteCalculation(manual,'2',{recommended_price_krw:300}).unitPrice,'150');
+ const blank = pickQuoteCalculation({...manual,unitPrice:''},'2',{selected_price_krw:null,recommended_price_krw:300.123});
+ assert.equal(blank.unitPrice,'300.13'); assert.equal(blank.unitPriceEdited,false);
+});
+test('품목별 직접 수정 상태가 독립적이고 저장 견적의 단가는 보존한다', () => {
+ const restored=draftFromQuote(saved).lines[0];
+ assert.equal(restored.unitPriceEdited,true);
+ assert.equal(pickQuoteCalculation(restored,'2',{selected_price_krw:200}).unitPrice,'14000');
+ assert.equal(pickQuoteCalculation(emptyLine({unitPrice:'100'}),'2',{selected_price_krw:200}).unitPrice,'200');
+});
+test('새 기록에 단가가 없거나 기록 선택을 해제하면 이전 자동 단가는 지운다', () => {
+ const a=emptyLine({calculationId:'1',unitPrice:'100'});
+ assert.equal(pickQuoteCalculation(a,'2',{}).unitPrice,'');
+ assert.equal(pickQuoteCalculation(a,'',undefined).unitPrice,'');
+ assert.equal(pickQuoteCalculation(a,'2',{selected_price_krw:0,recommended_price_krw:300}).unitPrice,'0');
 });

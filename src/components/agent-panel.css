@@ -347,3 +347,7 @@
 :is(html,.gpu-workspace-page,.agent-chat-messages,.agent-chat-faq,.agent-related-questions,.favorites-list,.cost-result-panel-body)::-webkit-scrollbar { width:3px; }
 :is(html,.gpu-workspace-page,.agent-chat-messages,.agent-chat-faq,.agent-related-questions,.favorites-list,.cost-result-panel-body)::-webkit-scrollbar-track { background:transparent; }
 :is(html,.gpu-workspace-page,.agent-chat-messages,.agent-chat-faq,.agent-related-questions,.favorites-list,.cost-result-panel-body)::-webkit-scrollbar-thumb { min-height:60px;border-radius:2px;background:#34363a; }
+
+/* 답변에서 에이전트가 강조한 내용에 은은한 형광펜을 적용한다. */
+.agent-chat .agent-answer :is(p,li,td) strong{background:linear-gradient(transparent 48%,#f5df83 48% 92%,transparent 92%);color:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+:root[data-theme="dark"] .agent-chat .agent-answer :is(p,li,td) strong{background:linear-gradient(transparent 48%,#8b733d 48% 92%,transparent 92%);color:inherit}

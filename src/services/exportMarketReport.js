@@ -76,7 +76,7 @@ export async function createMarketReport({ model, groups, mode, query = {}, hide
   const numeric=value=>Number.isFinite(value)?value:null;
   const configurations=currentProviders.flatMap(provider=>(provider.configurations||[]).map(item=>{
     const checkedAt=item.fetched_at||provider.checkedAt;
-    return [provider.name,model,item.name??null,item.gpu_count??null,numeric(item.memory_gb_per_gpu),numeric(item.vcpu),numeric(item.ram_gb),
+    return [provider.name,model,typeof item.name === 'string' && item.name.trim() ? item.name : model,item.gpu_count??null,numeric(item.memory_gb_per_gpu),numeric(item.vcpu),numeric(item.ram_gb),
       labels[item.billing_type]||item.billing_type,item.contract_months??null,
       numeric(item.normalized_price_usd_per_gpu_hour),numeric(item.node_price_usd_per_hour),
       availability[item.availability]||'미확인',priceStatuses[item.price_status]||item.price_status||'상태 미제공',

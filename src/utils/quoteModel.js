@@ -32,7 +32,7 @@ export function isExpired(quote, today = todayKst()) {
 let lineSeq = 0;
 export function emptyLine(patch = {}) {
   lineSeq += 1;
-  return { key: `line-${Date.now().toString(36)}-${lineSeq}`, calculationId: '', gpuCount: '', months: '1', unitPrice: '', ...patch };
+  return { key: `line-${Date.now().toString(36)}-${lineSeq}`, calculationId: '', gpuCount: '', months: '1', unitPrice: '', unitPriceEdited: false, ...patch };
 }
 export function emptyDraft(patch = {}) {
   return { title: '', customerName: '', validUntil: '', note: '', lines: [], ...patch };
@@ -40,10 +40,16 @@ export function emptyDraft(patch = {}) {
 export function draftFromQuote(quote) {
   return emptyDraft({ title: quote.title || '', customerName: quote.customer_name || '', validUntil: quote.valid_until || '', note: quote.note || '',
     lines: quote.lines.map(line => emptyLine({ calculationId: String(line.calculation.calculation_id), gpuCount: String(line.gpu_count),
-      months: String(line.months), unitPrice: String(line.unit_price_krw) })) });
+      months: String(line.months), unitPrice: String(line.unit_price_krw), unitPriceEdited: true })) });
 }
 // 원가 기록의 판매가는 소수가 길 수 있다. 단가 칸은 소수 둘째 자리까지라 올림해서 채운다(권장 판매가 아래로 내려가지 않게).
 export function priceInput(value) { return finite(value) ? String(Math.ceil(value * 100 - 1e-9) / 100) : ''; }
+
+export function pickQuoteCalculation(line, calculationId, record) {
+  if (line.unitPriceEdited && String(line.unitPrice ?? '').trim()) return { ...line, calculationId };
+  return { ...line, calculationId, unitPrice: priceInput(record?.selected_price_krw ?? record?.recommended_price_krw), unitPriceEdited: false };
+}
+
 
 const plain = value => String(value ?? '').replaceAll(',', '').trim();
 const decimal = (value, digits) => new RegExp(`^\\d{1,15}(?:\\.\\d{1,${digits}})?$`).test(value);

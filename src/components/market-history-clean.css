@@ -35,3 +35,5 @@
 .market-history-source-description{font-size:13px;line-height:1.7;word-break:keep-all;color:var(--theme-secondary)}
 .market-history-source-description p{margin:0 0 12px}
 .market-history-source-description nav{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px}
+
+.market-history-stock-toggle{display:flex;align-items:center;gap:6px;margin:8px 0;color:var(--theme-secondary);font-size:12px;cursor:pointer}.market-history-stock-toggle input{accent-color:#3165f5}

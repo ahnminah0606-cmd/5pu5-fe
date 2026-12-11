@@ -5,7 +5,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import GroupedNumberInput from '../GroupedNumberInput.jsx';
 import useApiResource from '../../hooks/useApiResource.js';
-import { buildPatch, buildQuote, emptyLine, krw, limits, mapQuoteErrors, priceInput, todayKst } from '../../utils/quoteModel.js';
+import { buildPatch, buildQuote, emptyLine, krw, limits, mapQuoteErrors, pickQuoteCalculation, priceInput, todayKst } from '../../utils/quoteModel.js';
 
 function Field({ label, error, hint, children, wide = false }) {
   return <label className={`cost-field${wide ? ' quote-field-wide' : ''}`}><span>{label}</span>{children}
@@ -18,7 +18,7 @@ function LineEditor({ index, line, records, errors = {}, onChange, onRemove }) {
   const set = patch => onChange({ ...line, ...patch });
   const pick = value => {
     const next = records.find(item => String(item.calculation_id) === value);
-    set({ calculationId: value, ...(next && !String(line.unitPrice).trim() ? { unitPrice: priceInput(next.selected_price_krw ?? next.recommended_price_krw) } : {}) });
+    onChange(pickQuoteCalculation(line, value, next));
   };
   const quick = [['고른 판매가', record?.selected_price_krw], ['권장 판매가', record?.recommended_price_krw]].filter(([, value]) => Number.isFinite(value));
   return <div className="quote-line quote-line-editor" role="group" aria-labelledby={`${id}-title`}>
@@ -35,8 +35,8 @@ function LineEditor({ index, line, records, errors = {}, onChange, onRemove }) {
       <Field label="GPU 수" error={errors.gpu_count}><span className="cost-input-wrap"><GroupedNumberInput inputMode="numeric" value={line.gpuCount} placeholder="8" onChange={value => set({ gpuCount: value })} aria-invalid={!!errors.gpu_count} /><span>장</span></span></Field>
       <Field label="기간" error={errors.months} hint="비우면 1개월"><span className="cost-input-wrap"><GroupedNumberInput inputMode="numeric" value={line.months} placeholder="1" onChange={value => set({ months: value })} aria-invalid={!!errors.months} /><span>개월</span></span></Field>
       <Field label="제안 단가" error={errors.unit_price_krw} hint="GPU 1장 1시간 기준이에요." wide>
-        <span className="cost-input-wrap"><GroupedNumberInput value={line.unitPrice} placeholder={record ? String(Math.round(record.recommended_price_krw)) : '15000'} onChange={value => set({ unitPrice: value })} aria-invalid={!!errors.unit_price_krw} /><span>원</span></span>
-        {!!quick.length && <span className="quote-quick-prices">{quick.map(([label, value]) => <button key={label} type="button" className="quote-link" onClick={() => set({ unitPrice: priceInput(value) })}>{label} {krw(value)} 넣기</button>)}</span>}
+        <span className="cost-input-wrap"><GroupedNumberInput value={line.unitPrice} placeholder={record ? String(Math.round(record.recommended_price_krw)) : '15000'} onChange={value => set({ unitPrice: value, unitPriceEdited: true })} aria-invalid={!!errors.unit_price_krw} /><span>원</span></span>
+        {!!quick.length && <span className="quote-quick-prices">{quick.map(([label, value]) => <button key={label} type="button" className="quote-link" onClick={() => set({ unitPrice: priceInput(value), unitPriceEdited: true })}>{label} {krw(value)} 넣기</button>)}</span>}
       </Field>
     </div>
   </div>;

@@ -40,7 +40,7 @@ export default function GpuNavigation({ preferences, models = GPU_MODELS, select
         onHover={model => { keepOpen(); setHoveredModel(model); }} onMenuOpen={() => { keepOpen(); setHoveredModel(null); }} />
       <div className="gpu-navigation-actions">
         {snapshot}
-        <NewsBell />
+        <NewsBell onLogin={session.requireLogin} />
         <ThemeToggle />
         {!authEnabled && <a className="gpu-account-button gpu-profile-button" href="/previews/auth/index.html" aria-label="로그인" title="로그인">{loginProfileIcon}</a>}
         {authEnabled && (session.status === 'signed-in' ? (

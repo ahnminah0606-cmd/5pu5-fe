@@ -36,3 +36,5 @@
 .news-alert-meta { line-height: 1.6; overflow-wrap: anywhere; }
 /* 열린 설정은 도구 패널 위에 놓여 입력과 버튼이 가려지지 않는다. */
 .gpu-preview-shell .gpu-navigation:has(.news-bell-panel) { z-index: 75; }
+
+.news-bell-login{padding:12px 16px 18px}.news-bell-login p{margin:0 0 14px}.news-bell-login :is(button,a){display:inline-block;padding:8px 14px;border:0;border-radius:6px;background:#315efb;color:#fff;font:inherit;text-decoration:none;cursor:pointer}

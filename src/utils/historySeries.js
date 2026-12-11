@@ -34,3 +34,11 @@ export function joinedMarketHistory(current, historical, boundary) {
     return {...(recent || past), id, external:false, interval:'weekly', rows};
   });
 }
+
+// 최신 관측일에서 상품 수가 가장 많은 약정을 대표로 고른다. 동수면 짧은 약정을 쓴다.
+export function representativeReservedTerm(rows) {
+  const reserved = rows.filter(row => row.billing_type === 'RESERVATION' && row.reservation_months != null && Number.isFinite(row.offering_count));
+  if (!reserved.length) return null;
+  const latest = reserved.reduce((date, row) => row.date > date ? row.date : date, '');
+  return reserved.filter(row => row.date === latest).sort((a, b) => b.offering_count - a.offering_count || a.reservation_months - b.reservation_months)[0].reservation_months;
+}

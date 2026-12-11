@@ -94,3 +94,11 @@ test('추이 사업자명은 현재 목록 대신 날짜별 집계 응답을 쓰
  assert.equal(missing.getCell('K2').value,'사업자명 미제공');
  assert.equal(missing.getCell('K3').value,'사업자명 미제공');
 });
+
+
+test('상품명 누락 시 모델명을 쓰고 미제공 CPU·RAM은 빈칸으로 유지한다',async()=>{
+ const {workbook}=await open({currentProviders:[{name:'판매처',configurations:[{name:'  ',vcpu:null,ram_gb:null,billing_type:'on_demand'},{name:'실제 상품',vcpu:32,ram_gb:128,billing_type:'on_demand'}]}]});
+ const sheet=workbook.getWorksheet('상품 구성');
+ assert.equal(sheet.getCell('C2').value,'B300');assert.equal(sheet.getCell('F2').value,null);assert.equal(sheet.getCell('G2').value,null);
+ assert.equal(sheet.getCell('C3').value,'실제 상품');assert.equal(sheet.getCell('F3').value,32);assert.equal(sheet.getCell('G3').value,128);
+});

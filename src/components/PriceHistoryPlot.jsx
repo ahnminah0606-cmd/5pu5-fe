@@ -20,7 +20,7 @@ function HistorySeriesReveal({ entered, width, height, children }) {
   </g>;
 }
 
-export default function PriceHistoryPlot({ priceTickStep = null, priceRangePadding = null, minPlotHeight = 0, currency = 'USD', conversionFactor = 1, series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, independentReveal = false, showExtrema = true, lineStyleBoundary = null, dividerDate = null, balancedInsets = false, connectGaps = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
+export default function PriceHistoryPlot({ priceTickStep = null, priceRangePadding = null, minPlotHeight = 0, currency = 'USD', conversionFactor = 1, series, snapshotDate, months, description, overlayKey, interval = 'weekly', timeZone = 'UTC', compact = false, keepEmptyFrame = false, fillContainer = false, independentReveal = false, showExtrema = true, lineStyleBoundary = null, dividerDate = null, joinExternal = false, balancedInsets = false, connectGaps = false, emptyMessage = '', currentOffers = [], axisSeries = series, axisCurrentOffers = currentOffers }) {
   const format = value => formatChartPrice(value, currency);
   const rawAxisWindow = historyPlotWindow(axisSeries, snapshotDate, months, interval);
   const rawAxisOffers = axisCurrentOffers;
@@ -128,7 +128,15 @@ export default function PriceHistoryPlot({ priceTickStep = null, priceRangePaddi
   const labelPositions = historyLabelPositions(market.flatMap(line => extrema(line).map(({ row, label, offset }) => ({
     id: labelId(line, label, row), text: `${label} ${format(row.median_price)}`, x: x(row.date), y: y(row.median_price) + offset, anchor: anchorFor(row),
   }))), { scale: fontScale * 1.2, bottom: Math.min(plotBottom + 22, viewHeight - 40) });
+  const sourceJoins = joinExternal ? filtered.filter(line => line.external).flatMap(past => {
+    const recent = filtered.find(line => !line.external && !line.favorite && line.id === past.id.replace(/^external:/, ''));
+    const before = past.rows.at(-1), after = recent?.rows[0];
+    return before && after && before.date < after.date ? [{ id: past.id, color: past.color, before, after }] : [];
+  }) : [];
   const renderLayer = lines => <>
+    {lines === market && sourceJoins.map(join => <path key={`join:${join.id}`} data-source-join={join.id}
+      d={`M${x(join.before.date)},${y(join.before.median_price)} L${x(join.after.date)},${y(join.after.median_price)}`}
+      fill="none" stroke={join.color} strokeWidth="2.6" strokeDasharray="3 5" strokeLinecap="round" opacity=".55" pointerEvents="none" />)}
     {lines.map(line => <g key={line.id} opacity={line.external ? .55 : undefined} data-favorite-key={line.offer?.id} data-favorite-line={line.favorite ? line.id : undefined}>
       {connectGaps && historyGaps(line.rows,interval).map((gap,index) => <g key={`${gap.before.date}:${gap.after.date}`} data-history-gap={index}
         role="img" tabIndex="0" aria-label={`${line.label} · ${gap.firstMissing}~${gap.lastMissing} 관측 없음 · 점선 연결`}
