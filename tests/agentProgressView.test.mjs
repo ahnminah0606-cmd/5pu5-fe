@@ -21,14 +21,20 @@ test('현재 단계는 화면 문구와 회전 표시, 직전 단계는 완료 �
   assert.match(html, /aria-current="step"/);
   assert.equal((html.match(/class="agent-progress-spinner"/g) || []).length, 1);
   assert.doesNotMatch(html, /질문 분석|근거 확인|화면 확인용 예시 진행/);
+  assert.doesNotMatch(html, /agent-progress-step-status|agent-progress-elapsed|응답 경과 시간/);
 });
 
-test('실패·중단 화면은 마지막 단계와 멈춘 초를 보존하고 회전 표시를 끝낸다', () => {
+test('답변이 완료되면 진행 단계 전체를 숨긴다', () => {
+  const progress = finishAgentProgress(receiveAgentStage(createAgentProgress(0), 'querying', 100), 'completed', 1000);
+  assert.equal(render(progress), '');
+});
+
+test('실패·중단 화면은 마지막 단계만 보이고 시간과 회전 표시는 숨긴다', () => {
   for (const status of ['failed', 'cancelled']) {
     const progress = finishAgentProgress(receiveAgentStage(createAgentProgress(1000), 'querying', 2000), status, 6500);
     const html = render(progress);
     assert.match(html, /가격 조회 단계에서/);
-    assert.match(html, />5초</);
+    assert.doesNotMatch(html, />5초</);
     assert.doesNotMatch(html, /class="agent-progress-spinner"|aria-current="step"/);
   }
 });
