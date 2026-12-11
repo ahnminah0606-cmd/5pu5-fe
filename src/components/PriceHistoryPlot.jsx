@@ -75,7 +75,7 @@ export default function PriceHistoryPlot({ priceTickStep = null, priceRangePaddi
   }, [hasRows]);
   // 선을 전부 숨겨도 전체 표본으로 계산한 눈금·날짜·높이는 유지한다.
   if (currency === 'KRW' && conversionFactor === null) return <div className="price-data-state" role="status">원화 미제공 · 수집 당시 저장된 원화 값이 없어 추이를 표시하지 않습니다.</div>;
-  if (!keepEmptyFrame && !hasRows && !axisRows.length && !axisCurrentOffers.length) return <div className="price-data-state">{currency === 'KRW' ? '원화 없음 · 수집 당시 저장된 원화 이력이 없어요.' : '표시할 가격 이력이 없어요. 계약 유형이나 즐겨찾기 표시를 확인해 주세요.'}</div>;
+  if (!keepEmptyFrame && !hasRows && !axisRows.length && !axisCurrentOffers.length) return <div className="price-data-state">{emptyMessage || (currency === 'KRW' ? '원화 없음 · 수집 당시 저장된 원화 이력이 없어요.' : '표시할 가격 이력이 없어요. 계약 유형이나 즐겨찾기 표시를 확인해 주세요.')}</div>;
   // 나란히 배치할 때도 SVG 좌표·포인터·클립 영역을 함께 줄여 글자와 선을 왜곡하지 않는다.
   const { plot: basePlot, viewWidth, viewHeight, fontScale, dateTicks, priceTicks } = historyPlotLayout(size.width, minPlotHeight ? false : size.stacked, compact, Math.max(size.height, minPlotHeight));
   const inset = 30 * fontScale;
@@ -214,9 +214,10 @@ export default function PriceHistoryPlot({ priceTickStep = null, priceRangePaddi
         <text className="history-axis-label" x={plot.left - 14 * fontScale} y={y(tick) + 4 * fontScale} textAnchor="end">{formatChartPrice(tick, currency, true)}</text>
       </g>)}
       {dateTicks.map(tick => <text className="history-axis-label" key={tick} x={plot.left + plot.width * tick / 4} y={viewHeight - (balancedInsets ? 20.5 * fontScale : 20)} textAnchor={tick === 0 ? 'start' : tick === 4 ? 'end' : 'middle'}>{dateLabel(start + (end - start) * tick / 4)}</text>)}
-      {dividerDate && timestamp(dividerDate) >= start && timestamp(dividerDate) <= end &&
-        <line data-history-divider={dividerDate} x1={x(dividerDate)} x2={x(dividerDate)} y1={plot.top} y2={plotBottom}
-          stroke="#b5bdca" strokeWidth="1" pointerEvents="none" />}
+      {dividerDate && timestamp(dividerDate) >= start && timestamp(dividerDate) <= end && <g pointerEvents="none">
+        <line data-history-divider={dividerDate} x1={x(dividerDate)} x2={x(dividerDate)} y1={plot.top} y2={plotBottom} stroke="#b5bdca" strokeWidth="1" />
+        <text x={Math.min(x(dividerDate) + 5 * fontScale, plotRight - 85 * fontScale)} y={plot.top + 12 * fontScale} fontSize={10 * fontScale} fill="#59677a">수집 시작 {Number(dividerDate.slice(5, 7))}/{Number(dividerDate.slice(8, 10))}</text>
+      </g>}
       <g data-history-layer="market" clipPath={`url(#${clipId})`}>{renderLayer(market)}</g>
       {favorites.length > 0 && <g data-history-layer="favorites" clipPath={independentReveal ? undefined : `url(#${clipId}-favorites)`}>
         {independentReveal ? favorites.map(line => <HistorySeriesReveal key={line.id} entered={entered} width={viewWidth} height={viewHeight}>{renderLayer([line])}</HistorySeriesReveal>) : renderLayer(favorites)}

@@ -75,6 +75,9 @@ export default function AgentChat({ onFillCostExamples, onSellersToggle, sellers
   const launcher = useRef(null);
   const restoreFocus = useRef(false);
   const bottom = useRef(null);
+  const messageList = useRef(null);
+  const latestAnswer = useRef(null);
+  const previousMessage = useRef(null);
   // 목적과 모델을 고른 뒤 구체적인 첫 질문을 전송한다.
   // # 2026-11-10 | 선택 조건은 데모용. 실제 AI 서버에는 질문 본문만 전송
   const chat = useAgentChat({
@@ -153,7 +156,18 @@ export default function AgentChat({ onFillCostExamples, onSellersToggle, sellers
       launcher.current?.focus({ preventScroll: true });
     }
   }, [open]);
-  useEffect(() => { if (open) bottom.current?.scrollIntoView({ block: 'nearest' }); }, [open, chat.messages, chat.pending, chat.stage, chat.error]);
+  useLayoutEffect(() => {
+    const last = chat.messages.at(-1);
+    const previous = previousMessage.current;
+    previousMessage.current = last ? { id: last.id, status: last.status } : null;
+    if (!open || !last) return;
+    if (last.role === 'assistant' && last.status === 'completed' && last.content && previous?.status === 'streaming' && previous.id === last.id) {
+      const list = messageList.current, answer = latestAnswer.current;
+      if (list && answer) list.scrollTop += answer.getBoundingClientRect().top - list.getBoundingClientRect().top - 12;
+    } else if (last.id !== previous?.id && last.status === 'streaming') {
+      bottom.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [open, chat.messages]);
   function close() { restoreFocus.current = true; onOpenChange(false); }
   const selectQuestion = prompt => {
     if (workspacePage === 'cost' && prompt === '원가계산 입력해줘' && onFillCostExamples) {
@@ -202,14 +216,14 @@ export default function AgentChat({ onFillCostExamples, onSellersToggle, sellers
         }}><span aria-hidden="true" /></div>}
       <header className="agent-chat-header"><img className="agent-chat-brand" src="/assets/5PUS-master.svg" alt="5PUS" width="56" height="24" /><button type="button" onClick={close} aria-label="채팅 닫기">×</button></header>
       {!authorized ? <div className="agent-chat-faq"><p>{session.status === 'checking' ? '로그인 상태를 확인하고 있어요…' : '채팅을 이용하려면 로그인해 주세요.'}</p><button type="button" onClick={session.requireLogin}>로그인</button></div> : <>
-      <div className="agent-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
+      <div ref={messageList} className="agent-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
         {chat.messages.map(message => {
           const answer = workspaceAnswerText(message.content, message.workspace);
           return <div key={message.id} className={`agent-message agent-message-${message.role}`}>
           {message.role === 'assistant' && <img className="agent-answer-mascot" src="/assets/story/mascot.svg" width="28" height="28" alt="오푸냥이" draggable="false" />}
           {message.role === 'assistant' && message.progress && <AgentProgress progress={message.progress} preview={isAgentPreview} />}
           {(answer || (message.role === 'assistant' && message.sources?.length > 0)) && (message.role === 'assistant'
-            ? <div className="agent-answer"><ReactMarkdown remarkPlugins={answerRemarkPlugins(message.sources)} components={answerComponents} skipHtml>{answer || ''}</ReactMarkdown></div>
+            ? <div ref={message.id === chat.messages.at(-1)?.id ? latestAnswer : undefined} className="agent-answer"><ReactMarkdown remarkPlugins={answerRemarkPlugins(message.sources)} components={answerComponents} skipHtml>{answer || ''}</ReactMarkdown></div>
             : <p>{message.content}</p>)}
           {message.status === 'cancelled' && <small>{message.presentationOnly ? '답변 표시 중단' : '답변 생성 중단'}{message.content ? ' · 일부 답변' : ''}</small>}
           {message.status === 'failed' && <small>답변 미완료</small>}
