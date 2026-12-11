@@ -1,103 +1,145 @@
 # 5PUS Frontend
 
-<!-- # 2026-11-13 | 현재 가격 API·SSE 연동과 실제 검증 범위에 맞춰 실행 안내 갱신 -->
+GPU 클라우드 임대 가격을 비교하고, 자사 GPU 운영 원가와 권장 판매가를 계산하는 React 대시보드입니다. 관심 상품을 저장하거나 화면에서 보고 있는 가격을 Agent에 질문할 수 있습니다. [운영 서비스](https://p8-5.skala-ai.com/#dashboard) | [공개 데모](https://opus-5pus.amina258066.chatgpt.site/)
 
-GPU 클라우드 가격을 **USD / GPU 1장 / 1시간** 기준으로 비교하는 React 프론트엔드입니다. 가격 현황·가격 추이·사업자 비교·상품 상세·필터·상품 즐겨찾기와 Agent 채팅을 제공합니다. 엑셀 다운로드 코드는 유지하되 공개 배포 빌드에서는 비활성화하며 개발 서버에서만 사용할 수 있습니다.
+## 📚 목차 <a name="목차"></a>
 
-## 실행
+[프로젝트 구조](#프로젝트-구조) | [기술 스택](#기술-스택) | [주요 화면](#주요-화면) | [화면과 API 연결](#화면과-api-연결) | [로컬 실행](#로컬-실행) | [기능별 연결 설정](#기능별-연결-설정) | [테스트와 빌드](#테스트와-빌드)
 
-Node.js 20.19 이상(22 버전은 22.12 이상)이 필요합니다.
+<br>
+<br>
 
-```sh
-npm install
-npm run dev
-```
+## 📁 프로젝트 구조 <a name="프로젝트-구조"></a>
 
-http://127.0.0.1:3000/ 에서 확인합니다. 저장한 변경은 개발 서버에 반영됩니다. 3000 포트를 다른 프로그램이 사용하면 서버가 시작되지 않습니다. 실행 스크립트는 포트를 자동 변경하지 않습니다.
+~~~text
+src/
+├── App.jsx       화면과 선택 상태 연결
+├── components/   가격 비교, 원가 계산, 견적, 뉴스, 채팅 화면
+├── hooks/        가격 조회, 즐겨찾기, 채팅 상태 관리
+├── services/     API 호출, SSE 수신, 청구서 파일 읽기
+└── utils/        가격 표시, 원가 입력 변환, 응답 처리
 
-## 데이터 연결
+public/assets/   로고, 글꼴, 사업자 이미지
+tests/           화면 로직과 데이터 처리 테스트
+docs/            화면별 동작과 API 연동 문서
+vite.config.js   개발 서버와 로컬 API 프록시
+~~~
 
-가격과 채팅은 각각 독립적인 데모/API 모드를 사용합니다. `.env.example`을 참고해 개인 설정은 `.env.local`에 저장하고 변경 후 개발 서버를 재시작합니다.
+<br>
+<br>
 
-로컬 개발 프록시 예시:
+## 🛠️ 기술 스택 <a name="기술-스택"></a>
 
-```dotenv
+| 분류 | 기술 | 버전 | 사용 목적 |
+|---|---|---|---|
+| 실행 환경 | Node.js | `^20.19.0 \|\| >=22.12.0` | Vite 개발 서버, 테스트와 빌드를 실행합니다. |
+| UI | React / React DOM | 19.3.1 / 19.3.1 | 선택한 모델과 과금 방식에 맞춰 가격표와 차트를 갱신합니다. |
+| 개발과 빌드 | Vite | 7.3.7 | 로컬 API 요청을 중계하고 정적 파일을 빌드합니다. |
+| 스타일과 입력 요소 | Tailwind CSS / Base UI | 4.3.5 / 1.9.0 | 대시보드 레이아웃과 공통 필터, 선택창을 구성합니다. |
+| 청구서 입력 | ExcelJS | 4.4.0 | 브라우저에서 청구서 셀을 읽어 원가 입력란을 채웁니다. |
+| 채팅 스트리밍 | eventsource-parser | 4.1.3 | 생성 중인 텍스트, 최종 결과, 오류 이벤트를 구분합니다. |
+| 답변 표시 | react-markdown / remark-gfm | 10.1.0 / 4.0.1 | 답변의 가격 비교표와 출처 링크를 렌더링합니다. |
+| 테스트 | Node.js Test Runner | Node.js 내장 | 청구서 파싱, 가격 변환, 원가 요청과 채팅 수신을 검증합니다. |
+
+라이브러리 버전은 `npm ci`가 설치하는 [패키지 잠금 파일](package-lock.json)을 따릅니다.
+
+<br>
+<br>
+
+## 🖥️ 주요 화면 <a name="주요-화면"></a>
+
+| 기능 | 설명 |
+|---|---|
+| 가격 대시보드 | GPU 모델과 과금 방식을 선택합니다. 가격 분포와 추이를 보고 사업자별 상품 상세에서 GPU 수량, 계약 조건, 가격 출처를 확인합니다. |
+| 즐겨찾기와 상품 비교 | 상품을 저장해 다시 비교합니다. 데모 또는 비로그인 상태에서는 브라우저 목록을 사용합니다. 실제 가격 API와 인증이 활성화된 상태에서 로그인하면 계정 목록을 사용합니다. |
+| IDC 원가 계산 | 청구서 파일을 열거나 비용을 직접 입력합니다. GPU 운영 조건을 적용해 시간당 원가와 권장 판매가를 확인합니다. |
+| 견적 | 저장한 원가 기록을 선택하고 GPU 수량과 이용 기간을 입력해 견적을 작성합니다. |
+| Agent 채팅 | 화면에서 보고 있는 가격이나 저장한 원가 기록에 대해 질문합니다. 답변을 생성 순서대로 읽고 같은 대화에서 조건을 바꿔 질문할 수 있습니다. |
+| GPU 뉴스 | 시장 관련 기사의 제목과 출처를 확인하고 원문으로 이동합니다. |
+
+<br>
+<br>
+
+## 🔌 화면과 API 연결 <a name="화면과-api-연결"></a>
+
+~~~mermaid
+flowchart LR
+    P["가격 비교"] -->|"가격과 추이 조회"| B["Spring API"]
+    X["청구서 또는 직접 입력"] --> R["브라우저에서 확인 및 수정"]
+    R -->|"원가 계산 또는 계정 기록 저장"| B
+    C["Agent 채팅"] --> I["Ingress 로그인 확인"] --> A["FastAPI"]
+    A -->|"SSE 응답"| C
+~~~
+
+청구서는 5MB 이하의 원화 `.xlsx`를 지원합니다. 브라우저에서 청구서 비용 네 항목과 월 시간을 읽고, 사용자가 확인한 값을 서버에 보냅니다. 추가 운영비와 GPU 운영 조건은 직접 입력합니다. [청구서 입력 규칙](docs/cost-invoice-import.md)
+
+가격과 채팅의 데이터 모드는 독립적입니다. 가격만 실제 API에 연결해도 데모 채팅을 사용할 수 있습니다. 실제 가격 추이는 한국 날짜 기준의 일별 관측을 사용하고, API 오류는 화면에 오류 상태로 표시합니다. [가격 연동](docs/price-api.md) | [즐겨찾기](docs/favorites.md) | [채팅 SSE](docs/agent-api.md)
+
+<br>
+<br>
+
+## 🚀 로컬 실행 <a name="로컬-실행"></a>
+
+### 1. 의존성 설치
+
+Node.js 22.12 이상인 22.x 또는 20.19 이상인 20.x 환경에서 저장소 루트로 이동해 실행합니다.
+
+~~~bash
+npm ci
+~~~
+
+### 2. 확인할 기능에 맞게 연결 설정 <a name="기능별-연결-설정"></a>
+
+| 기능 | 먼저 준비할 서비스 | 외부 API 키 |
+|---|---|---|
+| 데모 대시보드 | 기본 설정으로 3단계를 진행합니다. | 필요 없습니다. |
+| 실제 가격 조회와 계정별 원가 기록 | 백엔드와 PostgreSQL을 실행하고 가격 샘플을 적재합니다. [백엔드 로컬 실행](https://github.com/5PU5/backend/tree/dev#로컬-실행) | 저장된 가격 조회에는 필요 없습니다. 최신 고시 환율 조회용 키는 백엔드에 설정합니다. [백엔드 환율 키](https://github.com/5PU5/backend/tree/dev#기능별-api-키) |
+| 로그인 후 실제 AI 채팅 | 백엔드와 같은 DB에 연결한 AI 서버를 실행합니다. [AI 로컬 실행](https://github.com/5PU5/ai/tree/dev#로컬-실행) | OpenAI 키는 AI 서버에 설정합니다. [AI 기능별 키와 발급처](https://github.com/5PU5/ai/tree/dev#기능별-api-키) |
+
+실제 API를 연결할 때는 아래 값을 프론트 저장소 루트의 `.env.local`에 넣습니다. `VITE_` 변수는 브라우저에 공개되므로 서비스 주소와 모드만 설정합니다.
+
+~~~dotenv
 VITE_PRICE_DATA_MODE=api
 VITE_PRICE_API_BASE_URL=/price-api/api/v1/prices
 VITE_PRICE_PROXY_TARGET=http://127.0.0.1:8080
+
+VITE_AUTH_ENABLED=true
+VITE_AUTH_API_BASE_URL=/api/v1
+VITE_API_PROXY_TARGET=http://127.0.0.1:8080
+VITE_COST_API_ENABLED=true
+VITE_COST_API_BASE_URL=/api/v1
+
 VITE_AGENT_MODE=api
 VITE_AGENT_ENDPOINT=/ai-api/api/v1/chat/stream
-```
+VITE_AI_PROXY_TARGET=http://127.0.0.1:8000
+~~~
 
-- 가격: `/price-api`를 제거해 지정한 BE로 전달합니다. 기본 대상은 8080이며 별도 검증 서버가 8081이면 FE 프록시 대상만 맞춥니다.
-- Agent: `/ai-api`를 제거해 로컬 8000으로 전달합니다. 실제 요청은 `POST /api/v1/chat/stream`, 본문은 `message`만 사용합니다.
-- 뉴스: `VITE_NEWS_DATA_MODE`를 비우면 가격 모드를 따릅니다. api이면 BE `GET /api/v1/news?limit=50`(가격 API 주소에서 `/prices`를 뗀 곳), demo이면 `public/news-articles.json` 예시 기사를 읽습니다. 뉴스만 실제로 보려면 `VITE_NEWS_DATA_MODE=api`와 `VITE_API_PROXY_TARGET`을 BE 주소로 둡니다.
-- API 모드에서 오류가 나도 데모 답변·가격으로 대체하지 않습니다. 가격 모드 기본값은 demo이며 채팅은 명시적 모드 또는 endpoint 유무로 선택합니다.
-- Vite 프록시는 개발 서버 전용입니다. 공개 연결에는 HTTPS API·배포 프록시·CORS 확인이 필요하며 localhost를 배포 주소로 쓰지 않습니다.
-- `VITE_` 값은 공개됩니다. DB 비밀번호·서버 API 키를 넣지 않습니다. 백엔드·AI 서버의 코드·환경변수는 각 담당자가 관리합니다.
+GPU 뉴스는 기본적으로 가격 데이터 모드를 따릅니다. API 모드에서는 가격 API 주소에서 `/prices`를 뗀 경로의 `GET /news?limit=50`을 호출하고, 데모 모드에서는 `public/news-articles.json`을 읽습니다. 뉴스만 백엔드에 연결하려면 `VITE_NEWS_DATA_MODE=api`로 설정하고 `VITE_API_PROXY_TARGET`을 백엔드 주소로 지정합니다.
 
-## 현재 구현과 검증 범위
+### 3. 프론트 시작과 연결 확인
 
-- 최신 기준은 [API 명세 v0.3](https://app.notion.com/p/API_-v0-3_261119-41d690624d2380bd9e2bfac380c2fc5b)와 BE 확정 안내입니다. PRICE-001~006 및 OPS-002를 화면에 사용하며, PRICE-007 클라이언트·응답 검증은 유지하지만 현재 화면에서는 호출하지 않습니다. 모델·선택지·범위는 API를 사용하며 가격·상품 구성의 null과 오류를 구분합니다.
-- 실제 가격 추이는 `interval=daily&tz=Asia/Seoul`로 요청하고 한국 날짜를 그대로 표시합니다. 기존 데모는 주간·UTC 표본을 유지하며 일별 관측처럼 바꾸지 않습니다.
-- 즐겨찾기는 상품 ID·모델별로 현재 브라우저에 저장합니다. 상품 추이는 PRICE-002 offering_id, 목록 상태는 PRICE-004 listing_status/fetched_at을 사용합니다. 서버에 즐겨찾기를 저장하지 않습니다.
-- 제공된 시험 데이터 기준 연동과 당시 dev의 6개 모델 정상 동작을 확인했습니다. BE팀은 11/16 주말 데이터를 넣은 로컬 BE와 당시 fav 화면도 정상 통신했다고 공유했습니다. 이후 변경·새 정식 데이터·공개 HTTPS 환경은 별도 재검증 대상입니다.
-- 현재 공개 시안은 배포용 API 준비 전까지 데모 모드입니다. 데모에는 공개 표본과 UI 확인용 합성 상품 구성이 섞여 있으며 실제 계약·견적 자료가 아닙니다.
-- Agent는 실제 SSE 처리, Markdown 답변, 중단·재시도, Enter 전송·Shift+Enter 줄바꿈, 모바일 전체화면을 지원합니다. 로컬 실제 스트림 완료는 확인했으나 정식 데이터 근거·공개 배포 검증은 별도입니다.
-- v0.3 PRICE-008은 BE 구현 완료, FE 미연결입니다. MST는 내부용으로 공개 화면에서 사용하지 않습니다. 원가 계산·기록 API와 로그인은 로컬 BE 계약에 맞춰 연결했으며 기본 비활성화입니다. [연동 안내](docs/cost-api-review.md)의 별도 활성화·공개 데모 경계를 따릅니다.
-- 공통 로그인·원가 기록 저장은 준비된 API에서 활성화합니다. 공개 Sites 시안은 데모 모드를 유지합니다.
+~~~bash
+npm run dev
+~~~
 
-## 주요 파일
+설정을 바꿨다면 개발 서버를 재시작합니다. 데모 모드에서는 로컬 대시보드가 열리는지 확인합니다. 실제 API 모드에서는 B300 가격을 선택한 뒤 브라우저 개발자 도구의 Network에서 `/price-api/api/v1/prices/`로 시작하는 요청과 응답을 확인합니다. 채팅은 가입 또는 로그인 후 가격 질문을 보내 답변이 표시되는지 확인합니다. [로컬 대시보드](http://127.0.0.1:3000/) | [환경 변수 예시](.env.example) | [원가 API](docs/cost-api-review.md)
 
-| 파일 | 역할 |
-|---|---|
-| `src/App.jsx` | 모델·적용 필터·화면 상태와 영역 연결 |
-| `src/services/priceApi.js` | 가격/수집 현황 API, 쿼리·응답 검증, 데모 분리 |
-| `src/hooks/usePriceData.js` | 요청 취소·로딩·오류·재시도 |
-| `src/components/GpuFilterPanel.jsx` | 서버 선택지·범위, 적용 전 결과 개수 |
-| `src/components/PriceSummary.jsx` | 가격 요약과 예상 이용요금 연결 |
-| `src/components/MarketPriceHistory.jsx`, `src/hooks/useFavoriteHistory.js` | 시장·즐겨찾기 상품의 가격 추이 |
-| `src/hooks/useFavoriteOfferings.js`, `src/hooks/useFavoriteDetails.js` | 브라우저 즐겨찾기 저장·상품 목록 상태 조회 |
-| `src/components/PriceChanges.jsx` | 현재 화면에서 사용하지 않는 가격 변경 이력 컴포넌트 |
-| `src/components/ProviderList.jsx`, `src/components/ProviderDetails.jsx` | 사업자 순위·구성·상품 상세 |
-| `src/services/exportProviders.js` | 전체 조회 목록의 XLSX 다운로드 |
-| `src/services/agentApi.js`, `src/services/agentStream.js` | 채팅 모드·SSE 처리 |
-| `src/hooks/useAgentChat.js`, `src/components/AgentChat.jsx` | 대화 상태·채팅 화면 |
-| `src/styles.css`, `src/components/landing.css` | 스타일·반응형 배치 |
-| `public/assets/` | 로고·캐릭터·글꼴 |
+<br>
+<br>
 
-## 연동 문서
+## 🧪 테스트와 빌드 <a name="테스트와-빌드"></a>
 
-- [가격 API 연동 안내](docs/price-api.md): 현재 경로·쿼리·null·범위·약정·출처·엑셀
-- [Agent SSE 연동 안내](docs/agent-api.md): 이벤트 계약·로컬 설정·검증 범위
-- [운영 및 수집 API 검토](docs/ops-api-review.md): 공개용 갱신 안내와 내부 API 구분
-- [MST API 검토](docs/master-api-review.md): 내부용 API 미사용 합의
-- [원가·권장 판매가 검토](docs/cost-api-review.md): 확정 전 보류 범위
-- [상품 즐겨찾기](docs/favorites.md): 브라우저 저장·상품별 추이·목록에서 내려간 상품 처리
-
-## 확인과 빌드
-
-```sh
+~~~bash
 node --test tests/*.test.mjs
 npm run build
 npm run preview
-```
+~~~
 
-빌드는 `dist/`를 생성합니다. 빌드·커밋·푸시만으로 공개 사이트가 자동 갱신되지는 않습니다. 공개 배포와 모드 전환은 별도 작업입니다. 자동 테스트 통과도 정식 데이터·운영 서버 검증을 대신하지 않습니다.
+첫 명령은 가격과 원가 데이터 처리, 청구서 파싱, 스트림 이벤트 등 프론트엔드 테스트를 실행합니다. `npm run build`는 `dist/`를 생성하고 `npm run preview`는 빌드 결과를 로컬에서 제공합니다.
 
-## GitHub Actions 배포
+<br>
+<br>
 
-`main` 대상 PR은 GitHub 호스팅 러너에서 테스트와 Linux 이미지 빌드를 실행합니다. `main` push가 같은 검사를 통과하면 `opuo` 그룹의 캠퍼스 러너가 ECR에 `frontend-<전체 커밋 SHA>` 이미지를 발행합니다. 이후 GitHub 호스팅 러너가 `5PU5/infra`의 `main`을 대상으로 `deploy/frontend-<SHA 앞 12자리>` PR을 엽니다. 같은 커밋을 재실행하면 기존 이미지와 PR을 재사용합니다.
+## ☁️ 배포 <a name="배포"></a>
 
-첫 발행 전 `infra/main`에 `bootstrap/frontend/`와 프론트엔드 배포 워크플로우를 준비합니다. 첫 태그 PR은 Deployment와 Service를 `k8s/frontend/`로 옮기고 실제 ECR 태그를 기록합니다. 이후 태그 PR은 Deployment의 이미지만 갱신합니다. 태그 PR이 병합되면 infra Actions가 EKS에 적용하고 새 Pod의 준비 상태를 확인합니다.
-
-인증에는 프론트엔드 저장소의 Actions 변수 `INFRA_APP_CLIENT_ID`와 Secret `INFRA_APP_PRIVATE_KEY`를 사용합니다. 앱은 `5PU5/infra`에 설치하며 Contents와 Pull requests 쓰기 권한이 필요합니다.
-
-배포 이미지는 Nginx로 정적 파일을 8080 포트에서 제공합니다. Docker 이미지의 기본 경로는 가격 조회 `/api/v1/prices`와 채팅 `/api/v1/chat/stream`입니다. 각 API에는 해당 Ingress 경로와 서비스가 필요합니다.
-
-EKS에서는 `5PU5/infra`의 `k8s/frontend/runtime-config.json`이 ConfigMap을 통해 제공됩니다. 가격 조회는 `priceDataMode`와 `priceApiBaseUrl`, 채팅은 `agentMode`와 `agentEndpoint`, 로그인은 `authEnabled`와 `authApiBaseUrl`, 원가는 `costApiEnabled`와 `costApiBaseUrl`로 설정합니다. 켜짐 값은 JSON 문자열 `"true"`/`"false"`입니다. 이 파일의 값은 브라우저에 공개됩니다. 설정 PR 배포 후 페이지를 새로고침하면 같은 이미지에 새 값이 적용됩니다.
-
-`npm run dev`는 기존 `.env`의 `VITE_*` 설정을 사용하며, 기본은 데모입니다. 배포 빌드에도 빈 `runtime-config.json`이 포함되므로 ConfigMap 없이 실행하면 기존 빌드 기본값을 사용합니다.
-
-
-전체 런타임 키와 로컬 검증 방법은 [런타임 설정 안내](docs/runtime-config.md)를 참고하세요.
+[인프라 배포 가이드](https://github.com/5PU5/infra#readme)
