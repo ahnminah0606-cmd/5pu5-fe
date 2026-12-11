@@ -2,10 +2,13 @@
 // 2026-12-07 | BE PR #118 기준. 미리 계산 API가 없어 금액과 이익률은 저장한 뒤 상세에서 보인다.
 // 고치기는 초안일 때만 열린다. 보낸 견적은 BE가 더 바꾸지 않는다.
 // 입력 칸은 원가계산 화면과 같은 cost-field, cost-input-wrap, cost-submit-row를 쓴다.
+// 2026-12-11 | AI #115 견적 품목 단가 수정 연결: 고른 품목을 채팅 quote_line으로 알리고 edit_quote_draft를 저장 전 폼에만 넣는다.
 import { useEffect, useId, useRef, useState } from 'react';
 import GroupedNumberInput from '../GroupedNumberInput.jsx';
 import useApiResource from '../../hooks/useApiResource.js';
-import { buildPatch, buildQuote, emptyLine, krw, limits, mapQuoteErrors, pickQuoteCalculation, priceInput, todayKst } from '../../utils/quoteModel.js';
+import { useWorkspaceSource } from '../../hooks/useWorkspaceBridge.js';
+import { applyQuoteLineEdit, buildPatch, buildQuote, emptyLine, krw, limits, mapQuoteErrors, pickQuoteCalculation, priceInput, quoteLineForAgent,
+  todayKst } from '../../utils/quoteModel.js';
 
 function Field({ label, error, hint, children, wide = false }) {
   return <label className={`cost-field${wide ? ' quote-field-wide' : ''}`}><span>{label}</span>{children}
@@ -55,7 +58,8 @@ function useCostRecords(costApi) {
   }, [costApi]);
 }
 
-export default function QuoteEditor({ mode = 'create', api, costApi, quote, initialDraft, onCancel, onDone }) {
+// draftKey: 새 견적 폼의 로컬 ID(편집기 생명주기 동안 같음). active: 견적 화면이 보이고 AI 화면 동작을 쓸 수 있을 때만 true.
+export default function QuoteEditor({ mode = 'create', api, costApi, quote, initialDraft, draftKey = null, active = false, onCancel, onDone }) {
   const id = useId();
   const [draft, setDraft] = useState(initialDraft);
   const [touched, setTouched] = useState(false);
@@ -74,6 +78,25 @@ export default function QuoteEditor({ mode = 'create', api, costApi, quote, init
 
   const set = patch => { setDraft(current => ({ ...current, ...patch })); setServer({ errors: {}, lineErrors: {}, general: [] }); };
   const setLine = (index, line) => set({ lines: draft.lines.map((item, position) => position === index ? line : item) });
+
+  // AI 화면 연결. 품목이 하나면 그 품목을 고른 것으로 본다. 여러 품목 중 고르는 표시는 화면 설계 뒤 selectedIndex만 바꾸면 된다.
+  // 고른 품목이 없거나 입력이 아직 틀리면 quote_line과 edit_quote_draft를 둘 다 알리지 않는다(AI는 계산 결과만 답한다).
+  const selectedIndex = draft.lines.length === 1 ? 0 : -1;
+  const selectedLine = draft.lines[selectedIndex];
+  const quoteLine = quoteLineForAgent({ draftId: mode === 'edit' ? quote?.quote_id : draftKey, lineNo: selectedIndex + 1, line: selectedLine,
+    record: selectedLine && recordList.find(item => String(item.calculation_id) === String(selectedLine.calculationId)) });
+  useWorkspaceSource('quote', { order: 20,
+    read: base => base?.page === 'quote' && active && quoteLine ? { quoteLine } : null,
+    handlers: active && quoteLine && !submitting ? {
+      // 같은 견적·같은 품목에 온 명령만 넣는다. 다른 문서·품목, 새 폼 열기, 모델 변경은 실행하지 않고 이유를 보여 준다.
+      async edit_quote_draft(action) {
+        if (!action.draftId) throw new Error('지금은 열린 견적의 고른 품목만 바꿀 수 있어요. 새 견적은 "새 견적"에서 만들어 주세요.');
+        if (action.draftId !== quoteLine.draft_id || action.lineNo !== quoteLine.line_no) throw new Error('지금 열린 견적 품목과 달라 바꾸지 않았어요.');
+        if (action.model && action.model !== quoteLine.model) throw new Error('GPU 모델은 원가 기록을 다시 골라야 바꿀 수 있어요.');
+        setLine(selectedIndex, applyQuoteLineEdit(selectedLine, action));
+      },
+    } : {},
+  });
 
   async function save() {
     setTouched(true);

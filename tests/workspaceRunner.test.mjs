@@ -190,3 +190,43 @@ test('목록 탭과 상단 계약 필터는 별도 전송하고 탭 변경은 re
   assert.notEqual(changed.context.revision, initial.context.revision);
   assert.equal(registry.capture({sector:'trend'}).context.revision, changed.context.revision);
 });
+
+// 2026-12-11 | AI #115: 견적 편집기 구역이 고른 품목을 알리고, 같은 품목에 온 edit_quote_draft만 실행한다.
+function fakeQuoteScreen() {
+  const screen = { page: 'quote', price: 8170, calls: [] };
+  const registry = createWorkspaceRegistry({ settle: async () => {}, quietTimeoutMs: 1000 });
+  registry.register('app', { current: { base: true, order: 0,
+    handlers: { navigate: async ({ page }) => { screen.calls.push(['navigate', page]); screen.page = page; } },
+    read: () => ({ page: screen.page, pages: ['prices', 'cost', 'quote'], currency: 'KRW', account: 1, filters: { model: 'H100' } }) } });
+  const quoteLine = () => ({ draft_id: '311', line_no: 1, model: 'H100', gpu_count: 4, contract_months: 12, unit_price_krw: screen.price });
+  registry.register('quote', { current: { order: 20,
+    read: base => base?.page === 'quote' ? { quoteLine: quoteLine() } : null,
+    handlers: { edit_quote_draft: async action => {
+      if (action.draftId !== '311' || action.lineNo !== 1) throw new Error('지금 열린 견적 품목과 달라 바꾸지 않았어요.');
+      screen.calls.push(['edit_quote_draft', action.unitPrice.amount]); screen.price = action.unitPrice.amount;
+    } } } });
+  return { screen, registry };
+}
+const editAction = { type: 'edit_quote_draft', draft_id: '311', line_no: 1, unit_price: { currency: 'KRW', amount: 7761.5 } };
+
+test('견적 화면: 고른 품목을 quote_line으로 보내고 edit_quote_draft를 한 번 실행한다', async () => {
+  const { screen, registry } = fakeQuoteScreen();
+  const snapshot = registry.capture();
+  assert.equal(snapshot.context.quote_line.unit_price_krw, 8170);
+  assert.ok(snapshot.context.capabilities.includes('edit_quote_draft'));
+  const result = await registry.execute({ requestId: 'q1', batch: parse(snapshot, [editAction]), snapshot });
+  assert.equal(result.status, 'completed');
+  assert.equal(screen.price, 7761.5);
+  assert.deepEqual(screen.calls.filter(call => call[0] === 'edit_quote_draft'), [['edit_quote_draft', 7761.5]]);
+});
+
+test('견적 화면: 질문 뒤 사용자가 단가를 직접 고쳤으면 늦게 온 편집 명령은 0회(stale)', async () => {
+  const { screen, registry } = fakeQuoteScreen();
+  const snapshot = registry.capture();
+  const batch = parse(snapshot, [editAction]);
+  screen.price = 8000;
+  const result = await registry.execute({ requestId: 'q2', batch, snapshot });
+  assert.equal(result.status, 'stale');
+  assert.equal(screen.price, 8000);
+});
+

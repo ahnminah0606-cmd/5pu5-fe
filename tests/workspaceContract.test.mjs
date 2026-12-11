@@ -1,8 +1,8 @@
 // 2026-12-08 | AI feat/85 V3 화면 상태(view_context)·화면 동작(result.workspace) 계약 검증. 서버 pydantic 규칙과 같은 판정을 FE에서 한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildViewContext, calculatedCostForContext, costDraftForContext, marketFiltersForContext, parseWorkspaceBatch, selectionForContext,
-  workspaceActionLabel, workspaceProtocolVersion } from '../src/utils/workspaceContract.js';
+import { buildViewContext, calculatedCostForContext, costDraftForContext, marketFiltersForContext, parseWorkspaceBatch, quoteLineForContext, selectionForContext,
+  workspaceActionLabel, workspaceCapabilities, workspaceProtocolVersion } from '../src/utils/workspaceContract.js';
 
 const item = (id, extra = {}) => ({ id, model: 'B300', providerId: `p-${id}`, providerName: id, name: null, gpu_count: 8, memory_gb_per_gpu: 288,
   billing_type: 'on_demand', contract_months: null, ...extra });
@@ -159,4 +159,50 @@ test('apply_filters는 계약에 있는 필터 키만, 약정 개월은 reserved
   assert.throws(() => parseWorkspaceBatch({ revision: 'f1', actions: [{ type: 'apply_filters', changes: { billingType: 'spot', contractMonths: 36 } }] }, context), /약정/);
   assert.throws(() => parseWorkspaceBatch({ revision: 'f1', actions: [{ type: 'apply_filters', changes: { price: [5, 1] } }] }, context), /필터/);
   assert.throws(() => parseWorkspaceBatch({ revision: 'f1', actions: [{ type: 'apply_filters', changes: { sort: 'asc' } }] }, context), /필터/);
+});
+
+// 2026-12-11 | AI #115 견적 품목 단가 수정(quote_line·edit_quote_draft).
+const quoteLine = { draft_id: '311', line_no: 1, model: 'H100', gpu_count: 4, contract_months: 12, unit_price_krw: 8170, unit_cost_krw: 888.89 };
+const quoteBase = { ...base, page: 'quote', offerings: [], capabilities: [...workspaceCapabilities] };
+
+test('quote_line은 견적 화면에서 형식이 맞을 때만 싣고, 단가가 바뀌면 revision도 바뀐다', () => {
+  const { context } = buildViewContext({ ...quoteBase, quoteLine });
+  assert.deepEqual(context.quote_line, quoteLine);
+  assert.equal(Object.hasOwn(buildViewContext({ ...quoteBase, page: 'cost', quoteLine }).context, 'quote_line'), false, '다른 화면이면 서버가 400으로 거절하므로 뺀다');
+  assert.equal(Object.hasOwn(buildViewContext({ ...quoteBase, quoteLine: { ...quoteLine, unit_price_krw: 8170.555 } }).context, 'quote_line'), false);
+  const changed = buildViewContext({ ...quoteBase, quoteLine: { ...quoteLine, unit_price_krw: 7761.5 } }).context;
+  assert.notEqual(changed.revision, context.revision);
+});
+
+test('quoteLineForContext는 필수 칸이 틀리면 null, 원가·목표는 알 때만 싣는다', () => {
+  assert.equal(quoteLineForContext({ ...quoteLine, model: 'A100' }), null);
+  assert.equal(quoteLineForContext({ ...quoteLine, line_no: 0 }), null);
+  assert.equal(quoteLineForContext({ ...quoteLine, gpu_count: 100001 }), null);
+  assert.equal(quoteLineForContext({ ...quoteLine, draft_id: ' ' }), null);
+  assert.deepEqual(quoteLineForContext({ ...quoteLine, unit_cost_krw: undefined, target_margin_percent: 25 }),
+    { draft_id: '311', line_no: 1, model: 'H100', gpu_count: 4, contract_months: 12, unit_price_krw: 8170, target_margin_percent: 25 });
+  assert.equal(Object.hasOwn(quoteLineForContext({ ...quoteLine, target_margin_percent: 100 }), 'target_margin_percent'), false);
+});
+
+test('동작 11개를 모두 광고할 수 있다(서버 max_length 11)', () => {
+  const { context } = buildViewContext(quoteBase);
+  assert.equal(workspaceCapabilities.length, 11);
+  assert.equal(context.capabilities.length, 11);
+  assert.ok(context.capabilities.includes('edit_quote_draft'));
+});
+
+test('edit_quote_draft: 품목 지정 편집과 새 폼 열기를 해석하고, 반쪽 지정·통화·범위 오류는 묶음 전체를 버린다', () => {
+  const { context } = buildViewContext({ ...quoteBase, quoteLine, revision: 'quote-14' });
+  const parse = action => parseWorkspaceBatch({ revision: 'quote-14', actions: [action] }, context).actions[0];
+  const scoped = parse({ type: 'edit_quote_draft', draft_id: '311', line_no: 1, unit_price: { currency: 'KRW', amount: 7761.5 } });
+  assert.deepEqual(scoped, { type: 'edit_quote_draft', draftId: '311', lineNo: 1, unitPrice: { amount: 7761.5, currency: 'KRW' } });
+  assert.equal(workspaceActionLabel(scoped), '미저장 견적 초안 · 품목 1 수정');
+  assert.deepEqual(parse({ type: 'edit_quote_draft', model: 'B300', gpu_count: 8, contract_months: 12, unit_price: { amount: 3.3915, currency: 'USD' } }),
+    { type: 'edit_quote_draft', model: 'B300', gpuCount: 8, contractMonths: 12, unitPrice: { amount: 3.3915, currency: 'USD' } });
+  assert.throws(() => parse({ type: 'edit_quote_draft', draft_id: '311' }), /견적 품목/);
+  assert.throws(() => parse({ type: 'edit_quote_draft', draft_id: '311', line_no: 1, unit_price: { amount: 1, currency: 'JPY' } }), /단가/);
+  assert.throws(() => parse({ type: 'edit_quote_draft', gpu_count: 0 }), /GPU 수/);
+  assert.throws(() => parse({ type: 'edit_quote_draft', note: 'x' }), /견적 품목/);
+  const withoutQuote = buildViewContext({ ...base, revision: 'sel-1' }).context;
+  assert.throws(() => parseWorkspaceBatch({ revision: 'sel-1', actions: [{ type: 'edit_quote_draft' }] }, withoutQuote), /지원하지 않는/);
 });

@@ -69,6 +69,33 @@ export function buildLine(line) {
   return { body, errors };
 }
 
+// 2026-12-11 | AI #115(ai #118 배포) 견적 품목 단가 수정 연결. AI docs/fe-workspace-handoff.md "열린 견적의 특정 품목 수정".
+// 편집기에서 고른 품목 하나 → 채팅 view_context.quote_line 입력. 형식이 아직 틀린 칸이 있거나 원가 기록을 모르면 null(보내지 않음).
+// 원가 기록 목록(COST 요약)에는 목표 이익률이 없어 target_margin_percent는 싣지 않는다. AI는 이때 BE에 저장된 적용 목표를 쓴다.
+export function quoteLineForAgent({ draftId, lineNo, line, record }) {
+  if (!draftId || !line || !record || String(record.calculation_id) !== plain(line.calculationId)) return null;
+  const count = plain(line.gpuCount), months = plain(line.months) || '1', price = plain(line.unitPrice);
+  if (!wholeIn(count, 1, limits.gpuCount) || !wholeIn(months, 1, limits.months) || !decimal(price, 2) || Number(price) <= 0) return null;
+  return { draft_id: String(draftId), line_no: lineNo, model: record.gpu_model, gpu_count: Number(count), contract_months: Number(months),
+    unit_price_krw: Number(price), ...(finite(record.cost_per_gpu_hour_krw) && record.cost_per_gpu_hour_krw >= 0 ? { unit_cost_krw: record.cost_per_gpu_hour_krw } : {}) };
+}
+
+// AI edit_quote_draft(정리된 동작)의 값만 품목 입력에 넣는다. 저장은 하지 않는다(저장과 발송은 사용자가 정한다).
+// 폼 단가는 원화 소수 둘째 자리까지라 KRW만 받는다. USD는 원가 기록 요약에 환율이 없어 환산하지 않고 거절한다.
+export function applyQuoteLineEdit(line, { gpuCount, contractMonths, unitPrice } = {}) {
+  const next = { ...line };
+  if (gpuCount != null) next.gpuCount = String(gpuCount);
+  if (contractMonths != null) next.months = String(contractMonths);
+  if (unitPrice) {
+    if (unitPrice.currency !== 'KRW') throw new Error('견적 폼 단가는 원화로만 바꿀 수 있어요.');
+    const cents = Math.round(unitPrice.amount * 100);
+    if (cents <= 0 || Math.abs(unitPrice.amount * 100 - cents) > 1e-6) throw new Error('견적 단가는 소수 둘째 자리까지만 넣을 수 있어요.');
+    next.unitPrice = String(cents / 100);
+    next.unitPriceEdited = true;
+  }
+  return next;
+}
+
 function textField(value, limit, label, errors, field) {
   const text = String(value ?? '').trim();
   if (text.length > limit) errors[field] = `${label}은 ${limit.toLocaleString('ko-KR')}자 이하로 넣어 주세요.`;
