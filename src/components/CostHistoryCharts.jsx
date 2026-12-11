@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { costAmount } from '../utils/costFormat.js';
-const resultFields = [['result.cost_per_gpu_hour_krw','시간당 원가','원 / 장·시간'],['result.recommended_price_krw','권장 판매가','원 / 장·시간'],['selected_price_krw','선택 판매가','원 / 장·시간']];
+const resultFields = [['result.cost_per_gpu_hour_krw','시간당 원가','원 / 장·시간'],['result.recommended_price_krw','최저 판매가 (목표 이익률 유지)','원 / 장·시간'],['selected_price_krw','선택 판매가','원 / 장·시간']];
 const expenseFields = [['result.monthly_total_cost_krw','월 총원가'],['result.monthly_opex_krw','월 운영비 합계'],['result.monthly_depreciation_krw','월 감가상각비'],...Object.entries({facility_krw:'상면·전력·냉각',network_krw:'네트워크',operations_krw:'운영·부가서비스',usage_krw:'종량·초과 요금',labor_krw:'운영인건비',software_license_krw:'소프트웨어·라이선스',maintenance_support_krw:'유지보수·기술지원'}).map(([key,label])=>[`input.monthly_opex.${key}`,label])].map(([key,label])=>[key,label,'원 / 월']);
 const operationFields = [['gpu_count','GPU 수량','장'],['unit_price_krw','GPU 1장 취득가','원'],['useful_life_months','내용연수','개월'],['billing_hours','월 시간','시간'],['availability_rate','서비스 가용률','%'],['paid_utilization_rate','유상가동률','%'],['target_margin_rate','목표 매출총이익률','%'],['fx_krw_per_usd','환율','원 / USD']].map(([key,label,unit])=>[`input.${key}`,label,unit]);
 export const recordDay = value => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date(value));

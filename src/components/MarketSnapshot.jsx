@@ -4,18 +4,22 @@ import { priceDataMode } from '../services/priceApi.js';
 import { fetchUsdKrw } from '../services/fxApi.js';
 import { getPublicSettings } from '../services/publicSettings.js';
 import { GPU_MODELS } from '../utils/gpuModels.js';
-import useMarketTicker from '../hooks/useMarketTicker.js';
+import useMarketTicker, { availableTickerModels } from '../hooks/useMarketTicker.js';
 import { useChartCurrency } from './ChartCurrencyToggle.jsx';
 import { formatChartPrice } from '../utils/chartCurrency.js';
 import { snapshotChange, snapshotFx } from '../utils/marketSnapshot.js';
 import './market-snapshot.css';
 
 const settings = getPublicSettings();
-function ModelQuote({ model, active, visible, onNext, strip = false }) {
+function ModelQuote({ model, active, visible, onNext, onAvailability, strip = false }) {
   const display = useChartCurrency();
   // 주식 시세처럼 모델 간 같은 조건을 비교한다. 본문 필터·선택 모델은 바꾸지 않는다.
   const summary = usePriceData('summary', { gpu_model: model, currency: display.currency,
-    billing_type: 'on_demand', region: 'all', provider: 'all' }, { enabled: active });
+    billing_type: 'on_demand', region: 'all', provider: 'all', tz: 'Asia/Seoul' }, { enabled: active });
+  // 2026-12-11 | 조회에 성공했지만 가격이 없는 모델만 순환 시세에서 제외한다.
+  useEffect(() => {
+    if (summary.status === 'success') onAvailability?.(model, display.currency, Number.isFinite(summary.data?.median));
+  }, [model, display.currency, summary.status, summary.data?.median]);
   const ready = summary.status === 'success';
   const change = ready ? snapshotChange(summary.data) : {text:'—',direction:'unknown'};
   const price = ready && Number.isFinite(summary.data?.median) ? formatChartPrice(summary.data.median,display.currency)
@@ -35,7 +39,13 @@ function ModelQuote({ model, active, visible, onNext, strip = false }) {
 
 export default function MarketSnapshot({ active, model, models = GPU_MODELS, mode = 'single' }) {
   const names = [...new Set((models.length ? models : GPU_MODELS))];
-  const ticker = useMarketTicker(names, model, active && mode === 'single');
+  const display = useChartCurrency();
+  const [availability, setAvailability] = useState({});
+  const ticker = useMarketTicker(availableTickerModels(names, display.currency, availability), model, active && mode === 'single');
+  const onAvailability = (name, currency, hasPrice) => setAvailability(previous => {
+    const key = `${currency}:${name}`;
+    return previous[key] === hasPrice ? previous : { ...previous, [key]: hasPrice };
+  });
   const [fxState,setFxState] = useState({status:'idle',data:null});
   useEffect(() => {
     if (!active || mode === 'strip' || priceDataMode !== 'api') return;
@@ -51,7 +61,7 @@ export default function MarketSnapshot({ active, model, models = GPU_MODELS, mod
       onFocus={() => ticker.setFocused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) ticker.setFocused(false); }}>
       <div className="market-snapshot-viewport" tabIndex={mode === 'strip' ? 0 : undefined} aria-label={mode === 'strip' ? 'GPU 모델별 시세 · 좌우로 이동' : undefined}>
         <div className="market-snapshot-track" data-paused={!ticker.playing || ticker.reducedMotion}>
-          {names.map(name => <ModelQuote key={name} model={name} active={active} strip={mode === 'strip'} visible={mode === 'strip' || ticker.current === name} onNext={ticker.next} />)}
+          {names.map(name => <ModelQuote key={name} model={name} active={active} strip={mode === 'strip'} visible={mode === 'strip' || ticker.current === name} onNext={ticker.next} onAvailability={onAvailability} />)}
         </div>
       </div>
     </div>}

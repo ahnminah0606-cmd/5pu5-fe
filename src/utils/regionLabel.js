@@ -8,3 +8,11 @@ export function regionLabel(code, label) {
     return code;
   }
 }
+
+// 2026-12-11 | 화면과 엑셀에서 사업자 국가 필터를 같은 이름으로 표시한다.
+export function providerRegionLabel(code) {
+  if (!code || code === 'all') return '전체 국가';
+  if (code === 'KR') return '국내 (한국)';
+  if (code === 'overseas') return '국외 (한국 제외)';
+  return regionLabel(code);
+}

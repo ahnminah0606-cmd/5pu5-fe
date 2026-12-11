@@ -5,7 +5,7 @@ import HomeNewsBar from './HomeNewsBar.jsx';
 
 function ModelQuote({ model, region, active, onSelect }) {
   const display = useChartCurrency();
-  const state = usePriceData('summary', { gpu_model: model, region, billing_type: 'on_demand', currency:display.currency }, { enabled: active });
+  const state = usePriceData('summary', { gpu_model: model, region, billing_type: 'on_demand', currency:display.currency, tz: 'Asia/Seoul' }, { enabled: active });
   const value = state.data?.min;
   const price = value => Number.isFinite(value) ? formatChartPrice(value,display.currency) : '미제공';
   return <button type="button" className="home-model-quote" data-agent-model={model} data-workspace-sector="market"

@@ -6,7 +6,7 @@ export default function CostCalculationFlow({ result }) {
     ? `${costAmount(result.applied_target_margin_rate * 100)}%` : '—';
   return <section className="cost-calculation-flow" aria-label="계산 흐름">
     <h3>계산 흐름</h3>
-    <p className="cost-flow-intro">입력한 비용이 시간당 원가와 권장 판매가로 이어지는 과정이에요.</p>
+    <p className="cost-flow-intro">입력한 비용이 시간당 원가와 최저 판매가 (목표 이익률 유지)로 이어지는 과정이에요.</p>
     <ol>
       <li>
         <div className="cost-flow-heading"><h4>월 총원가</h4><strong>{costAmount(result.monthly_total_cost_krw)}<small>원 / 월</small></strong></div>
@@ -22,7 +22,7 @@ export default function CostCalculationFlow({ result }) {
         <p>월 총원가를 월 유상 GPU 시간으로 나눈 값이에요.</p>
       </li>
       <li>
-        <div className="cost-flow-heading"><h4>권장 판매가</h4><strong>{costAmount(result.recommended_price_krw)}<small>원 / GPU 1장 / 1시간</small></strong></div>
+        <div className="cost-flow-heading"><h4>최저 판매가 (목표 이익률 유지)</h4><strong>{costAmount(result.recommended_price_krw)}<small>원 / GPU 1장 / 1시간</small></strong></div>
         <p>시간당 원가 ÷ (1 − 적용 목표 매출총이익률)</p>
         <p>계산에 적용된 목표 매출총이익률 <b>{appliedMargin}</b></p>
       </li>

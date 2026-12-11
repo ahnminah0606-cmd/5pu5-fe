@@ -1,4 +1,4 @@
-import { formatChartPrice } from '../utils/chartCurrency.js';
+import { formatChartPrice, formatChartPriceRange } from '../utils/chartCurrency.js';
 export default function CompanionSummary({ currency, state, snapshotDate, fxBasis }) {
   const name = currency === 'KRW' ? '원화' : '달러';
   const data = state.data;
@@ -9,7 +9,7 @@ export default function CompanionSummary({ currency, state, snapshotDate, fxBasi
     title={currency === 'KRW' && available ? fxBasis : undefined} tabIndex={currency === 'KRW' && available && fxBasis ? 0 : undefined}>
     <span className="price-overview-companion-label">{name} 중앙값{data?.snapshot_date && snapshotDate !== data.snapshot_date ? ` · ${data.snapshot_date}` : ''}</span>
     <strong>{available ? formatChartPrice(data.median, currency) : missing}</strong>
-    {available && <span className="price-overview-companion-range">가격 범위 {formatChartPrice(data.min, currency)} – {formatChartPrice(data.max, currency)}</span>}
+    {available && <span className="price-overview-companion-range">가격 범위 {formatChartPriceRange(data.min, data.max, currency)}</span>}
     {state.status === 'error' && <button type="button" onClick={state.retry}>다시 시도</button>}
   </div>;
 }

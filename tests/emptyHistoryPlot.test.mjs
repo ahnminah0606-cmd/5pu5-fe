@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { mkdtemp, mkdir, rm } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { countryHistoryDivider } from '../src/utils/countryHistoryNotice.js';
 await mkdir('node_modules/.cache', { recursive: true });
 const directory = await mkdtemp(`${process.cwd()}/node_modules/.cache/empty-history-`);
 after(() => rm(directory, { recursive: true, force: true }));
@@ -88,4 +89,11 @@ test('판매처 축은 표시 가격 최저·최고에 0.5 여백을 두고 높�
   assert.equal((html.match(/<line /g) || []).length, 5);
   assert.match(html, /\$2\.5/);
   assert.doesNotMatch(html, /\$0\.5/);
+});
+
+test('국내 선택에서는 세로선을 숨기고 전체 국가에서는 표시한다', () => {
+  const series = [{...axisSeries[0], snapshotDate:'2026-12-10', rows:[{date:'2026-12-01',median_price:9.09},{date:'2026-12-02',median_price:9.09}]}];
+  const props = {series, months:1, snapshotDate:'2026-12-10'};
+  assert.doesNotMatch(render({...props,...countryHistoryDivider('KR','2026-11-24')}), /data-history-divider/);
+  assert.match(render({...props,...countryHistoryDivider('all','2026-11-24')}), /data-history-divider="2026-11-24"/);
 });

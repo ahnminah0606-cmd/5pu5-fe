@@ -38,7 +38,7 @@ test('빈 목록·동일 가격·0원·소수점 구간을 유지하고 없는 �
   assert.deepEqual(priceDistribution([null, undefined, NaN, Infinity, -1]), []);
   assert.deepEqual(priceDistribution([0, 0]), [{ lower: 0, upper: 0, count: 2, range: [0, 0] }]);
   assert.equal(distributionLabel({ lower: 0.25, upper: 0.5 }), '$0.25–0.5');
-  assert.equal(distributionLabel({ lower: 7.123456, upper: 7.123456 }), '$7.123456');
+  assert.equal(distributionLabel({ lower: 7.123456, upper: 7.123456 }), '$7.12');
 });
 
 test('선택한 가격대의 데모 목록과 구성 개수·대표 단가가 일치하며 원본을 변경하지 않음', () => {
@@ -53,4 +53,9 @@ test('선택한 가격대의 데모 목록과 구성 개수·대표 단가가 �
   assert.deepEqual(all[0].configurations.map(item => item.id), ['b', 'c']);
   assert.deepEqual(all[0].prices, { on_demand: 3, spot: 4 });
   assert.equal(JSON.stringify(providers), before);
+});
+
+test("국내 단일 가격 분포는 달러 소수 둘째 자리로 표시한다", () => {
+  assert.equal(distributionLabel({lower: 9.09090909, upper: 9.09090909}), "$9.09");
+  assert.equal(distributionLabel({lower: 5, upper: 10}), "$5–10");
 });

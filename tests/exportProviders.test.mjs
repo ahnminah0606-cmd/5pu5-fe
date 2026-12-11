@@ -12,7 +12,7 @@ test('엑셀은 실제 조회 조건과 전체 필터 목록을 보존', async (
   await workbook.xlsx.load(bytes);
   const conditions = new Map();
   workbook.getWorksheet('조회 조건').eachRow(row => conditions.set(row.getCell(1).value, row.getCell(2).value));
-  assert.equal(conditions.get('사업자 국가'), 'eu');
+  assert.equal(conditions.get('사업자 국가'), '유럽 연합');
   assert.equal(conditions.get('사업자'), 'one');
   assert.equal(conditions.get('약정기간 (개월)'), 36);
   assert.equal(conditions.get('GPU 수량 최솟값'), 2);

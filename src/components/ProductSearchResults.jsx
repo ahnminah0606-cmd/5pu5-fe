@@ -25,7 +25,7 @@ export default function ProductSearchResults({ model, query = '', models, favori
   const question = query || `${model}의 현재 GPU 시장가격과 계약 유형별 차이, 비교할 때 확인할 점을 알려 주세요.`;
   const suggestions = useId();
   const display = useChartCurrency();
-  const summary = usePriceData('summary', { gpu_model: model, region, billing_type: 'on_demand' }, { enabled:Boolean(model) });
+  const summary = usePriceData('summary', { gpu_model: model, region, billing_type: 'on_demand', tz: 'Asia/Seoul' }, { enabled:Boolean(model) });
   const providers = usePriceData('providers', { gpu_model: model, region, billing_type: 'all', include_unknown_stock: true }, { enabled:Boolean(model) });
   const regionName = region === 'all' ? '전체 국가' : region === 'KR' ? '국내' : region === 'overseas' ? '국외' : regionLabel(region);
   const { markRead } = useNewsFeed();

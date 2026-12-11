@@ -87,7 +87,7 @@ export default function QuoteEditor({ mode = 'create', api, costApi, quote, init
   // AI 화면 연결. 사용자가 고른 품목만 쓴다.
   // 품목이 없거나 입력이 아직 틀리면 quote_line은 생략하고 명령은 안전하게 거절한다.
   const selectedIndex = aiTargetIndex(draft.lines, aiTargetKey);
-  const choosingTarget = active && draft.lines.length > 0;
+  const choosingTarget = active && draft.lines.length > 1;
   const selectedLine = draft.lines[selectedIndex];
   const quoteLine = quoteLineForAgent({ draftId: mode === 'edit' ? quote?.quote_id : draftKey, lineNo: selectedIndex + 1, line: selectedLine,
     record: selectedLine && recordList.find(item => String(item.calculation_id) === String(selectedLine.calculationId)) });

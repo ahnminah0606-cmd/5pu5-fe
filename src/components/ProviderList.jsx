@@ -36,7 +36,7 @@ export default function ProviderList({ sellerDock, model, filters, filterMetadat
   const listFilters = listSelection?.scope === listScope ? { ...filters, ...listSelection.filters,currency:display.currency,ranges:filters.ranges,price:listSelection.filters.currency === display.currency ? listSelection.filters.price : filters.price } : filters;
   const [sortOrder, setSortOrder] = useState('price-asc');
   // 계약 선택과 가격 분포 선택만 목록 탭을 맞춘다. 다른 필터는 사용자가 고른 탭을 유지한다.
-  const synchronizedBillingType = filters.comparisonBillingType || 'all';
+  const synchronizedBillingType = filters.comparisonBillingType || filters.billingType || 'all';
   const selectionKey = JSON.stringify([model, synchronizedBillingType, filters.billingSelectionRevision || 0]);
   const [tabSelection, setTabSelection] = useState(null);
   const selectedTab = tabSelection?.key === selectionKey ? tabSelection.tab : synchronizedBillingType;

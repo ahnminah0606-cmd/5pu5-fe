@@ -16,7 +16,7 @@ import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.jsx';
 import { Button } from './ui/button.jsx';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from './ui/select.jsx';
 import PricePeriodPicker from './PricePeriodPicker.jsx';
-import { countryHistoryEmptyReason } from '../utils/countryHistoryNotice.js';
+import { countryHistoryEmptyReason, countryHistoryDivider, historyKindHasData } from '../utils/countryHistoryNotice.js';
 import './market-history-clean.css';
 
 const kinds = [
@@ -33,7 +33,8 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const terms = filters.contractOptions || [];
   const selectedTerm = selectedReservedTerm(terms, term, true);
   useEffect(() => { onPeriodChange?.({ months, contractMonths:selectedTerm }); },[months,selectedTerm,onPeriodChange]);
-  const [excludeOutOfStock, setExcludeOutOfStock] = useState(true);
+  // 2026-12-11 | 기본 그래프는 상단 중앙값과 동일하게 품절 상품을 포함한다.
+  const [excludeOutOfStock, setExcludeOutOfStock] = useState(false);
   const [visible, setVisible] = useState({ ON_DEMAND: true, SPOT: true, RESERVATION: true });
   const showExternal = priceDataMode === 'api' && (!filters.region || filters.region === 'all');
   const externalState = useMarketHistory(model, { periodMonths: months, contractMonths: selectedTerm, enabled: priceDataMode === 'api' && showExternal });
@@ -58,6 +59,8 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
   const representativeTerm = selectedTerm ?? representativeReservedTerm(history?.rows || []);
   const rows = (history?.rows || []).filter(row => row.billing_type !== 'RESERVATION' || (representativeTerm !== null && row.reservation_months === representativeTerm));
   const displayedExternal = externalSeries.filter(line => line.key !== 'RESERVATION' || (representativeTerm !== null && line.id === `external:RESERVATION:${representativeTerm}`));
+  // 2026-12-11 | 국가 선택 시 표시할 시장·외부 이력이 없는 계약 유형은 선택할 수 없다.
+  const hasKindData = key => historyKindHasData(key, rows, displayedExternal);
   const marketSeries = historySeries(kinds, rows).map(line => ({ ...line, label: `시장 · ${line.label}`, snapshotDate: history?.snapshotDate }));
   const providerState = usePriceData('providers', { ...priceFilterQuery(model, filters), currency:display.currency, billing_type: 'all', contract_months: selectedTerm, include_unknown_stock: true },
     { enabled: metadataReady && favorites.length > 0 });
@@ -89,7 +92,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
       <ToggleGroup className="market-history-legend" aria-label="표시할 계약 유형" multiple spacing={2}
         value={kinds.filter(kind => visible[kind.key]).map(kind => kind.key)}
         onValueChange={values => setVisible(Object.fromEntries(kinds.map(kind => [kind.key, values.includes(kind.key)])))}>
-        {kinds.map(kind => <ToggleGroupItem key={kind.key} value={kind.key}>
+        {kinds.map(kind => <ToggleGroupItem key={kind.key} value={kind.key} disabled={!hasKindData(kind.key)} aria-disabled={!hasKindData(kind.key)} title={!hasKindData(kind.key) ? '현재 조건에 데이터 없음' : undefined}>
           <i style={{ background: kind.color }} />{kind.label}{kind.key === 'RESERVATION' && representativeTerm !== null ? ` · ${contractTermLabel(representativeTerm)}` : ''}
         </ToggleGroupItem>)}
       </ToggleGroup>
@@ -117,7 +120,7 @@ export default function MarketPriceHistory({ model, filters, filterMetadataState
     <label className="market-history-stock-toggle"><input type="checkbox" checked={excludeOutOfStock} onChange={event => setExcludeOutOfStock(event.target.checked)} /> 재고 있는 상품만</label>
     <PriceDataState state={chartState}>
       <div className="market-history-unit market-history-sr-only">{display.currency} / GPU 1장 / 1시간 · {favoriteSeries.length ? `시장 ${cadence.label} 중앙값 · 상품 ${cadence.label} 단가` : `${cadence.label} 중앙값`} · {cadence.dateLabel}</div>
-      <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} showExtrema={false} balancedInsets dividerDate={boundary} joinExternal={Boolean(boundary)} emptyMessage={emptyReason} compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
+      <PriceHistoryPlot currency={display.currency} conversionFactor={display.factor} showExtrema={false} balancedInsets {...countryHistoryDivider(filters.region, boundary)} emptyMessage={emptyReason} compact={compact} fillContainer={compact} key={JSON.stringify([model, query, replay])} series={series} currentOffers={currentOffers} axisSeries={axisSeries} axisCurrentOffers={axisCurrentOffers} overlayKey={overlayKey}
         interval={cadence.interval} timeZone={cadence.timeZone} snapshotDate={snapshotDate} months={months} description={`${model} 시장 가격 추이`} />
     </PriceDataState>
     {countrySelected && boundary && <div className="market-history-attribution market-history-country-note">{shortDate(boundary)} 이전은 국가 구분이 없는 외부 주간 자료라 국가를 고르면 보이지 않아요.{firstDate && firstDate > boundary && <> 선택한 기간의 이 국가 추이는 {shortDate(firstDate)}부터 보여요.</>}</div>}

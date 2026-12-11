@@ -95,8 +95,9 @@ export function applyQuoteLineEdit(line, { gpuCount, contractMonths, unitPrice }
   return { ...line, unitPrice: String(cents / 100), unitPriceEdited: true };
 }
 
-// AI에 보낼 품목은 사용자가 고른 행만 사용한다.
+// 2026-12-11 | 품목이 하나면 자동 선택하고, 여러 개면 사용자가 고른 행만 사용한다.
 export function aiTargetIndex(lines, targetKey) {
+  if (lines.length === 1) return 0;
   return targetKey == null ? -1 : lines.findIndex(line => line.key === targetKey);
 }
 

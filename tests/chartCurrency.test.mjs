@@ -44,3 +44,10 @@ test('currency switches preserve normalized line and tick positions including cu
  }
  assert.equal(chartDisplayCeiling(rows,[],1440),14400);
 });
+
+test('표시된 최저가와 최고가가 같으면 가격을 한 번만 표시한다', async () => {
+  const { formatChartPriceRange } = await import('../src/utils/chartCurrency.js');
+  assert.equal(formatChartPriceRange(9.091, 9.094, 'USD'), '$9.09');
+  assert.equal(formatChartPriceRange(12000, 12000, 'KRW'), '₩12,000');
+  assert.equal(formatChartPriceRange(5.42, 18.8, 'USD'), '$5.42 – $18.80');
+});

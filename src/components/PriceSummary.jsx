@@ -1,3 +1,4 @@
+import { providerRegionLabel } from '../utils/regionLabel.js';
 import CompanionSummary from './CompanionSummary.jsx';
 import { companionSummaryQuery } from '../utils/companionSummary.js';
 import { priceFxBasis } from '../utils/priceFxBasis.js';
@@ -10,7 +11,7 @@ import PriceDataState from './PriceDataState.jsx';
 import { selectedReservedTerm, contractTermLabel } from '../utils/contractTerms.js';
 import PriceDistribution from './PriceDistribution.jsx';
 import ChartCurrencyToggle, { useChartCurrency } from './ChartCurrencyToggle.jsx';
-import { formatChartPrice } from '../utils/chartCurrency.js';
+import { formatChartPrice, formatChartPriceRange } from '../utils/chartCurrency.js';
 import './price-summary-overview.css';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group.jsx';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card.jsx';
@@ -54,7 +55,7 @@ export default function PriceSummary({ model, filters, billingType, contractMont
     {/* # 2026-11-20 | 모델·계약·중앙값을 한 묶음으로, 최소·최대는 가격 범위로 표시 */}
     <header className="price-overview-heading">
       <div className={`price-overview-title${model.includes('NVL72') ? ' is-long-model' : ''}`}>
-        <h1 id="price-history-title">{model}<span> · {billingLabel}</span></h1>
+        <h1 id="price-history-title">{model}<span> · {billingLabel}{filters.region && filters.region !== 'all' ? ` · ${providerRegionLabel(filters.region)}` : ''}</span></h1>
       </div>
     <ToggleGroup className="price-overview-tabs" aria-label="가격 현황 계약 유형" value={[billingType]} variant="outline" spacing={0}
       onValueChange={values => { const key = values[0]; if (key) onBillingTypeChange(key, key === 'reserved' ? selectedMonths ?? 'all' : null); }}>
@@ -78,7 +79,7 @@ export default function PriceSummary({ model, filters, billingType, contractMont
     <div className="price-overview-footer">
       <ChartCurrencyToggle {...display} label="가격 표시 통화" /><span className="price-summary-unit">{display.currency} / GPU 1장 / 1시간</span>
     </div>
-    {summary?.empty && <p className="price-overview-empty" role="status">{display.currency === 'KRW' ? '원화 없음 · 수집 당시 저장된 원화 가격이 없어요.' : `선택한 조건으로 집계할 ${billingLabel} 가격이 없어요. 다른 계약 유형이나 필터를 선택해 주세요.`}</p>}
+    {summary?.empty && <p className="price-overview-empty" role="status">{display.currency === 'KRW' ? '원화 없음 · 수집 당시 저장된 원화 가격이 없어요.' : `선택한 ${providerRegionLabel(filters.region)} 조건으로 집계할 ${billingLabel} 가격이 없어요. 다른 계약 유형이나 필터를 선택해 주세요.`}</p>}
     </div>
     </PriceDataState>
     </div>
@@ -139,6 +140,6 @@ export function AnimatedPriceValues({ values, currency = 'USD', factor = 1, fxBa
       <span className="price-overview-median-label" aria-hidden="true">중앙값</span>
       {Number.isFinite(median.value) ? format(median.value * progress) : '—'}
     </strong>
-    <div className="price-overview-range"><span>가격 범위</span><strong>{format(minimum.value)} – {format(maximum.value)}</strong></div>
+    <div className="price-overview-range"><span>가격 범위</span><strong>{formatChartPriceRange(Number.isFinite(minimum.value) ? minimum.value * factor : minimum.value, Number.isFinite(maximum.value) ? maximum.value * factor : maximum.value, currency)}</strong></div>
   </div>;
 }
