@@ -140,7 +140,7 @@ export default function QuoteEditor({ mode = 'create', api, costApi, quote, init
       {records.status === 'error' && <p className="cost-field-error" role="alert">{records.error.message} <button type="button" className="quote-link" onClick={records.retry}>다시 시도</button></p>}
       {records.status === 'success' && !recordList.length && <p className="cost-card-note">아직 저장한 원가 기록이 없어요. 원가계산에서 계산하고 저장하면 여기서 고를 수 있어요.</p>}
       {!draft.lines.length && <p className="cost-card-note">품목 없이도 초안으로 저장할 수 있어요. 보내려면 품목이 하나 이상 있어야 해요.</p>}
-      {choosingTarget && selectedIndex < 0 && <p className="cost-card-note">AI에게 단가를 물어볼 품목을 "AI 수정 대상"으로 골라 주세요.</p>}
+      {choosingTarget && selectedIndex < 0 && <p className="cost-card-note quote-ai-target-note">AI에게 단가를 물어볼 품목을 "AI 수정 대상"으로 골라 주세요.</p>}
       {draft.lines.map((line, index) => <LineEditor key={line.key} index={index} line={line} records={recordList} errors={lineError(index)}
         aiTarget={choosingTarget ? { name: `${id}-ai-target`, selected: index === selectedIndex, onSelect: () => setAiTargetKey(line.key) } : null}
         onChange={next => setLine(index, next)} onRemove={() => set({ lines: draft.lines.filter((_, position) => position !== index) })} />)}
