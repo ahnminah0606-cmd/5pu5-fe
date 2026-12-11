@@ -152,6 +152,10 @@ npm run preview
 
 | ID | 요구사항 | 구현 코드 | 테스트 |
 |:---:|---|---|---|
+| **FR-03** | GPU 시장 가격 비교와 추이 | [가격 요약](src/components/PriceSummary.jsx)<br>[가격 추이](src/components/MarketPriceHistory.jsx) | [가격 API](tests/priceApi.test.mjs)<br>[추이 데이터](tests/historySeries.test.mjs) |
+| **FR-04** | Agent에 가격·원가 질문 | [채팅 요청](src/services/agentApi.js)<br>[스트림 처리](src/services/agentStream.js) | [채팅 스트림](tests/agentStream.test.mjs) |
+| **FR-05** | 청구서 기반 원가와 판매가 확인 | [청구서 읽기](src/services/readCostInvoice.js)<br>[계산 결과 표시](src/components/CostCalculationFlow.jsx) | [청구서 읽기](tests/readCostInvoice.test.mjs)<br>[계산 결과](tests/costCalculationFlow.test.mjs) |
+| **F-08** | 로그인과 즐겨찾기 | [로그인 세션](src/services/authSession.js)<br>[즐겨찾기 API](src/services/favoriteApi.js) | [세션](tests/authSession.test.mjs)<br>[즐겨찾기](tests/favoriteApi.test.mjs) |
 | **F-09** | 가격 비교 결과와 조회 조건을 Excel로 내려받기 | [다운로드 버튼·데이터 조회](src/components/ProviderList.jsx)<br>[엑셀 파일 생성](src/services/exportMarketReport.js) | [데이터·조회 조건 검증](tests/exportMarketReport.test.mjs) |
 
 달러 보기에서 조회 결과가 준비되면 다운로드할 수 있습니다.
