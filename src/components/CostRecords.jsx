@@ -3,6 +3,7 @@ import { costFxSourceLabel } from '../utils/costFx.js';
 import CostWarnings from './CostWarnings.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { costAmount, strategyLabels } from './CostCalculationResult.jsx';
+import { RotateCw } from 'lucide-react';
 const billFields = [['facility_krw', '상면·전력·냉각'], ['network_krw', '네트워크'], ['operations_krw', '운영·부가서비스'], ['usage_krw', '종량·초과 요금'], ['billing_hours', '월 시간']];
 const valueText = (value, key) => value == null ? '미기재' : `${costAmount(value)}${key === 'billing_hours' ? '시간' : '원'}`;
 // 2026-12-04 | 견적 품목이 쓰는 기록(quote_count > 0)은 BE가 409로 지우지 못하게 막는다. 화면도 미리 막고, 그사이 견적이 생긴 경우의 409도 견적 제목과 번호로 안내한다.
@@ -66,9 +67,9 @@ export default function CostRecords({ api, revision, onRestore, view, onSelectRe
     <p className="cost-card-note">이 기록을 쓰는 품목을 견적에서 빼거나 그 견적을 지우면 지울 수 있어요.</p>
     {onShowQuotes && error.record && <button type="button" onClick={() => onShowQuotes()}>견적 화면 열기</button>}</div>
     : error ? <p role="alert" className="cost-field-error">{error}</p> : null;
-  return <div data-view={view} className={`cost-history-layout${recordsOpen?'':' records-closed'}`}><div><CostHistoryCharts records={chartRecords} status={chartStatus} selected={detail?.calculation_id} onSelect={id=>{setRecordsOpen(true);loadDetail(id);onSelectRecord?.();}} recordsOpen={recordsOpen} onToggleRecords={()=>setRecordsOpen(v=>!v)} />{chartError && <p role="alert">{chartError}</p>}<p className="cost-card-note">현재 목록 페이지의 저장 기록 기준 · 점을 선택하면 해당 기록을 확인할 수 있어요.</p></div><section hidden={!recordsOpen} className="cost-card cost-records" aria-label="저장한 원가 기록"><div className="cost-card-heading"><h2>저장 기록</h2><button type="button" onClick={()=>setRecordsOpen(false)} aria-label="저장 기록 닫기">×</button><button type="button" onClick={() => setRefresh(value => value + 1)}>새로고침</button></div>
+  return <div data-view={view} className={`cost-history-layout${recordsOpen?'':' records-closed'}`}><div><CostHistoryCharts records={chartRecords} status={chartStatus} selected={detail?.calculation_id} onSelect={id=>{setRecordsOpen(true);loadDetail(id);onSelectRecord?.();}} recordsOpen={recordsOpen} onToggleRecords={()=>setRecordsOpen(v=>!v)} />{chartError && <p role="alert">{chartError}</p>}<p className="cost-card-note">현재 목록 페이지의 저장 기록 기준 · 점을 선택하면 해당 기록을 확인할 수 있어요.</p></div><section hidden={!recordsOpen} className="cost-card cost-records" aria-label="저장한 원가 기록"><div className="cost-card-heading"><h2>저장 기록</h2><button type="button" onClick={()=>setRecordsOpen(false)} aria-label="저장 기록 닫기">×</button><button className="cost-record-refresh" type="button" aria-label="원가 기록 새로고침" title="새로고침" onClick={() => setRefresh(value => value + 1)}><RotateCw size={9} aria-hidden="true" /></button></div>
     {list.status === 'loading' ? <p role="status">기록을 불러오는 중…</p> : list.status === 'error' ? <p role="alert">{list.message}</p> : <>
-      {!list.data.items.length && <p>저장한 기록이 없어요.</p>}
+      {!list.data.items.length && <p className="cost-record-empty">저장한 기록이 없어요.</p>}
       <ul hidden={!!detail} className="cost-record-list">{list.data.items.map((item,index) => <li key={item.calculation_id}>{(index===0 || recordDay(item.created_at)!==recordDay(list.data.items[index-1].created_at)) && <div className="cost-record-day">{recordDay(item.created_at)}</div>}<button type="button" onClick={() => loadDetail(item.calculation_id)}>
         <strong>{item.label}{item.quote_count > 0 && <em className="cost-record-quote-count">견적 {item.quote_count}건</em>}</strong><span>{item.gpu_model} · 원가 {costAmount(item.cost_per_gpu_hour_krw)}원 / 시간</span>
         <small>{new Date(item.created_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}</small></button>

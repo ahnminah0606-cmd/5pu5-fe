@@ -341,7 +341,7 @@ function AccountCostCalculator({ session, exampleRequest, active = true, models,
               value={draft.billingHours} placeholder="744" provenance={provenance('billingHours')} onChange={value => update('billingHours', value)} onBlur={() => setHoursTouched(true)}
               error={errors.billingHours || (hoursTouched || draft.billingHours !== '' ? billingHoursError(draft.billingHours) : '')} />
           </div>
-          <p className="cost-card-note">월 시간은 청구 기간 기준으로 입력해 주세요. 최대 744시간, 소수 둘째 자리까지 입력할 수 있어요.</p>
+          <p className="cost-card-note cost-month-hours-note">월 시간은 청구 기간 기준으로 입력해 주세요.<br />최대 744시간, 소수 둘째 자리까지 입력할 수 있어요.</p>
           {bill && <details className="cost-invoice-original"><summary>엑셀 원본값 확인</summary>
             <p>입력값을 수정해도 아래 원본값은 유지됩니다. 원본과 같은 값으로 되돌리면 ‘수정됨’ 표시도 사라집니다.</p>
             <dl>{[...monthlyCostFields.map(([key, label]) => [label, bill[`${key}_krw`], '원']), ['월 시간', bill.billing_hours, '시간']].map(([label, value, unit]) =>
@@ -367,7 +367,7 @@ function AccountCostCalculator({ session, exampleRequest, active = true, models,
             </div>
             {operatingFields.map(({ key, ...field }) => <CostNumberField key={key} {...field} placeholder={costExampleValues[key] ?? field.placeholder} info={key === 'exchangeRate' ? <>{fxInfo?.label}{fx.status === 'error' && <button type="button" className="fx-retry-button" onClick={fx.retry}>환율 다시 불러오기</button>}</> : undefined} warnings={key === 'exchangeRate' ? fxInfo?.warnings : undefined} isExample={presetKeys.has(key)} id={`${id}-${key}`} value={draft[key]} error={errors[key]} onChange={value => update(key, value)} />)}
           </div>
-          <p className="cost-card-note">새로고침하면 입력값이 초기화됩니다.</p>
+          <p className="cost-card-note cost-reset-note">새로고침하면 입력값이 초기화됩니다.</p>
           <div className="cost-submit-row"><button type="button" className={costApiEnabled && session.status === 'signed-in' ? 'cost-primary-button' : ''}
             disabled={!costApiEnabled || session.status !== 'signed-in' || reading || currentCalculation.status === 'loading'} onClick={calculate}>
             {currentCalculation.status === 'loading' ? '계산 중…' : '계산하기'}</button></div>
